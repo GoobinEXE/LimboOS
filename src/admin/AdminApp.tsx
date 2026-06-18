@@ -10,9 +10,11 @@ import RetroLoading from '../components/player/RetroLoading';
 // Lazy-load Material Symbols font (admin-only, ~250KB)
 const MATERIAL_SYMBOLS_URL = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap';
 const ADMIN_CODENAME = 'gm.mpg';
+const HARDCODED_ADMINS = ['5TZK6YHmOOTe5padFPqCbXuavPu1', 's5R5cpdbkLMoflRVULomwttrTd33'];
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -24,34 +26,49 @@ export default function App() {
       document.head.appendChild(link);
     }
 
-
-    
     const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
       if (currentUser) {
         const userRef = doc(db, 'users', currentUser.uid);
-        // Execute logging updates in the background to avoid blocking the Admin UI load
         getDoc(userRef)
           .then((userSnap) => {
             if (!userSnap.exists()) {
-              setDoc(userRef, {
-                uid: currentUser.uid,
-                email: currentUser.email,
-                displayName: ADMIN_CODENAME,
-                role: 'admin',
-                createdAt: serverTimestamp(),
-                lastLogin: serverTimestamp(),
-              }).catch(err => console.warn('[AdminApp] Error creating admin user doc:', err));
+              // Only hardcoded admins can auto-create their own admin doc on first login
+              if (HARDCODED_ADMINS.includes(currentUser.uid)) {
+                setDoc(userRef, {
+                  uid: currentUser.uid,
+                  email: currentUser.email,
+                  displayName: ADMIN_CODENAME,
+                  role: 'admin',
+                  createdAt: serverTimestamp(),
+                  lastLogin: serverTimestamp(),
+                }).catch(err => console.warn('[AdminApp] Error creating admin user doc:', err));
+                setIsAdmin(true);
+              } else {
+                setIsAdmin(false);
+              }
             } else {
-              setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true })
-                .catch(err => console.warn('[AdminApp] Error updating admin login timestamp:', err));
+              const data = userSnap.data();
+              const hasAdminAccess = data.role === 'admin' || HARDCODED_ADMINS.includes(currentUser.uid);
+              setIsAdmin(hasAdminAccess);
+              
+              if (hasAdminAccess) {
+                setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true })
+                  .catch(err => console.warn('[AdminApp] Error updating admin login timestamp:', err));
+              }
             }
           })
           .catch((err) => {
             console.warn('[AdminApp] Error fetching admin user doc:', err);
+            setIsAdmin(false);
+          })
+          .finally(() => {
+            setLoading(false);
           });
+      } else {
+        setIsAdmin(false);
+        setLoading(false);
       }
-      setLoading(false);
     });
     return () => unsubscribe();
   }, []);
@@ -60,7 +77,7 @@ export default function App() {
     return <RetroLoading fullScreen message="Inicializando_Protocolos..." subMessage="Acessando Terminal Administrativo RM-84" />;
   }
 
-  if (!user || user.uid !== '5TZK6YHmOOTe5padFPqCbXuavPu1') {
+  if (!user || !isAdmin) {
     window.location.href = '/';
     return null;
   }

@@ -46,8 +46,39 @@ export interface PlayerMeta extends MasterAccount {
 
 // --- Account Management ---
 
+export function withTimeout<T>(promise: Promise<T>, ms: number, errorMsg = 'Timeout'): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(errorMsg)), ms);
+    promise
+      .then((res) => {
+        clearTimeout(timer);
+        resolve(res);
+      })
+      .catch((err) => {
+        clearTimeout(timer);
+        reject(err);
+      });
+  });
+}
+
 export async function loadMasterAccount(uid: string): Promise<MasterAccount> {
-  const snap = await getDoc(doc(db, 'users', uid));
+  const getDocWithTimeout = async () => {
+    return withTimeout(getDoc(doc(db, 'users', uid)), 4000, 'Firestore timeout');
+  };
+
+  let snap;
+  try {
+    snap = await getDocWithTimeout();
+  } catch (err) {
+    console.warn('[Firestore] First attempt failed, will retry:', err);
+  }
+
+  if (!snap || !snap.exists()) {
+    // Retry once after 1.5 seconds in case it was just being created (registration race condition)
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    snap = await getDocWithTimeout();
+  }
+
   if (!snap.exists()) {
     throw new Error('Account not found');
   }
@@ -62,15 +93,25 @@ export async function loadMasterAccount(uid: string): Promise<MasterAccount> {
   } as MasterAccount;
 }
 
+
 export async function createUserDoc(uid: string, email: string, masterId: string): Promise<void> {
-  await setDoc(doc(db, 'users', uid), {
-    uid,
-    email,
-    masterName: masterId,
-    role: 'player',
-    createdAt: serverTimestamp(),
-    lastLogin: serverTimestamp(),
-  });
+  const attemptWrite = () => 
+    setDoc(doc(db, 'users', uid), {
+      uid,
+      email,
+      masterName: masterId,
+      role: 'player',
+      createdAt: serverTimestamp(),
+      lastLogin: serverTimestamp(),
+    });
+
+  try {
+    await attemptWrite();
+  } catch (err) {
+    console.warn('[Firestore] createUserDoc first attempt failed, retrying in 500ms:', err);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await attemptWrite();
+  }
 }
 
 export async function updateLastLogin(uid: string): Promise<void> {

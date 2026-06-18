@@ -2,7 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { collection, onSnapshot, query, orderBy, limit, getDocs, writeBatch, Timestamp } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { useModal } from './ConfirmModal';
-import { wipeAllUserData, type WipeProgress } from '../wipeUsers';
 
 interface LogEntry {
   id: string;
@@ -150,8 +149,6 @@ export default function SystemLogPanel() {
   const [filterCategory, setFilterCategory] = useState('');
   const [filterUser, setFilterUser] = useState('');
   const [searchText, setSearchText] = useState('');
-  const [isWiping, setIsWiping] = useState(false);
-  const [wipeProgress, setWipeProgress] = useState<WipeProgress | null>(null);
   const { showConfirm, showAlert, modal } = useModal();
 
   useEffect(() => {
@@ -214,43 +211,6 @@ export default function SystemLogPanel() {
     }
   };
 
-  const handleWipeUsers = async () => {
-    const ok = await showConfirm(
-      '⚠️ WIPE COMPLETO DE USUÁRIOS', 
-      'ATENÇÃO: Esta operação é IRREVERSÍVEL. Todos os dados de jogadores, personagens, intel, achievements, playEvents, logs e grupos serão PERMANENTEMENTE DESTRUÍDOS. Confirmar?', 
-      'CONFIRMAR WIPE TOTAL'
-    );
-    if (!ok) return;
-
-    // Double confirmation
-    const ok2 = await showConfirm(
-      'CONFIRMAÇÃO FINAL',
-      'Tem CERTEZA ABSOLUTA? Não há como reverter esta operação. Todos os dados de todos os jogadores serão perdidos.',
-      'SIM, DESTRUIR TUDO'
-    );
-    if (!ok2) return;
-
-    setIsWiping(true);
-    setWipeProgress(null);
-    try {
-      const result = await wipeAllUserData((progress) => {
-        setWipeProgress(progress);
-      });
-      if (result.success) {
-        await showAlert('Wipe Concluído', `${result.usersDeleted} usuários foram removidos permanentemente. A página será recarregada.`);
-        window.location.reload();
-      } else {
-        await showAlert('Erro', `Wipe parcial: ${result.usersDeleted} removidos. Erros: ${result.errors.join('; ')}`);
-      }
-    } catch (err) {
-      console.error(err);
-      await showAlert('Erro Crítico', 'Falha na comunicação com o servidor.');
-    } finally {
-      setIsWiping(false);
-      setWipeProgress(null);
-    }
-  };
-
   const handleExportJSON = () => {
     const data = filtered.map(e => ({
       timestamp: e.timestamp?.toDate?.()?.toISOString?.() || null,
@@ -300,19 +260,6 @@ export default function SystemLogPanel() {
           >
             <span className="material-symbols-outlined text-base">download</span>
             Exportar JSON
-          </button>
-
-          <button
-            onClick={handleWipeUsers}
-            disabled={isWiping}
-            className={`px-6 py-2 text-[10px] font-display font-bold uppercase tracking-widest border transition-all flex items-center gap-2 rounded-sm shadow-lg ${
-              isWiping
-                ? 'bg-red-500/20 text-red-400 border-red-500/20 animate-pulse'
-                : 'bg-red-500/5 text-red-500/60 border-red-500/10 hover:bg-red-500/10 hover:text-red-500'
-            }`}
-          >
-            <span className="material-symbols-outlined text-base">delete_forever</span>
-            {isWiping ? (wipeProgress ? `${wipeProgress.phase}: ${wipeProgress.usersProcessed}/${wipeProgress.totalUsers}` : 'APAGANDO...') : 'Wipe de Usuários'}
           </button>
 
           <button

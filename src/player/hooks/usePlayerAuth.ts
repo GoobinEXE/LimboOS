@@ -60,6 +60,13 @@ export function usePlayerAuth(options: UsePlayerAuthOptions) {
         }
       } catch (err) {
         console.warn('[Auth] Error:', err);
+        if (err instanceof Error && err.message === 'Account not found') {
+          try {
+            await logout();
+          } catch (logoutErr) {
+            console.error('[Auth] Self-heal logout failed:', logoutErr);
+          }
+        }
         setMasterAccount(undefined);
         setScreen('login');
       }

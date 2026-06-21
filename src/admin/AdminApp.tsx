@@ -8,9 +8,10 @@ import { ToastProvider } from './components/ToastProvider';
 import RetroLoading from '../components/player/RetroLoading';
 
 // Lazy-load Material Symbols font (admin-only, ~250KB)
-const MATERIAL_SYMBOLS_URL = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap';
+const MATERIAL_SYMBOLS_URL =
+  'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap';
 const ADMIN_CODENAME = 'gm.mpg';
-const HARDCODED_ADMINS = ['5TZK6YHmOOTe5padFPqCbXuavPu1', 's5R5cpdbkLMoflRVULomwttrTd33'];
+const ADMIN_UIDS = (import.meta.env.VITE_ADMIN_UIDS || '').split(',');
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -33,8 +34,8 @@ export default function App() {
         getDoc(userRef)
           .then((userSnap) => {
             if (!userSnap.exists()) {
-              // Only hardcoded admins can auto-create their own admin doc on first login
-              if (HARDCODED_ADMINS.includes(currentUser.uid)) {
+              // Only authorized admins can auto-create their own admin doc on first login
+              if (ADMIN_UIDS.includes(currentUser.uid)) {
                 setDoc(userRef, {
                   uid: currentUser.uid,
                   email: currentUser.email,
@@ -42,19 +43,20 @@ export default function App() {
                   role: 'admin',
                   createdAt: serverTimestamp(),
                   lastLogin: serverTimestamp(),
-                }).catch(err => console.warn('[AdminApp] Error creating admin user doc:', err));
+                }).catch((err) => console.warn('[AdminApp] Error creating admin user doc:', err));
                 setIsAdmin(true);
               } else {
                 setIsAdmin(false);
               }
             } else {
               const data = userSnap.data();
-              const hasAdminAccess = data.role === 'admin' || HARDCODED_ADMINS.includes(currentUser.uid);
+              const hasAdminAccess = data.role === 'admin' || ADMIN_UIDS.includes(currentUser.uid);
               setIsAdmin(hasAdminAccess);
-              
+
               if (hasAdminAccess) {
-                setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true })
-                  .catch(err => console.warn('[AdminApp] Error updating admin login timestamp:', err));
+                setDoc(userRef, { lastLogin: serverTimestamp() }, { merge: true }).catch((err) =>
+                  console.warn('[AdminApp] Error updating admin login timestamp:', err),
+                );
               }
             }
           })
@@ -74,7 +76,13 @@ export default function App() {
   }, []);
 
   if (loading) {
-    return <RetroLoading fullScreen message="Inicializando_Protocolos..." subMessage="Acessando Terminal Administrativo RM-84" />;
+    return (
+      <RetroLoading
+        fullScreen
+        message="Inicializando_Protocolos..."
+        subMessage="Acessando Terminal Administrativo RM-84"
+      />
+    );
   }
 
   if (!user || !isAdmin) {
@@ -82,5 +90,9 @@ export default function App() {
     return null;
   }
 
-  return <ToastProvider><Dashboard user={user} onLogout={logout} /></ToastProvider>;
+  return (
+    <ToastProvider>
+      <Dashboard user={user} onLogout={logout} />
+    </ToastProvider>
+  );
 }

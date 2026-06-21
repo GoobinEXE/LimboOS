@@ -8,12 +8,14 @@ interface RetroLoadingProps {
 }
 
 export default function RetroLoading({
-  message = "SINTONIZANDO...",
-  subMessage = "Buscando sinal na frequência 87.5 MHz",
-  fullScreen = false
+  message = 'SINTONIZANDO...',
+  subMessage = 'Buscando sinal na frequência 87.5 MHz',
+  fullScreen = false,
 }: RetroLoadingProps) {
   return (
-    <div className={`flex flex-col items-center justify-center ${fullScreen ? 'fixed inset-0 z-100 bg-surface' : 'w-full h-full p-8'}`}>
+    <div
+      className={`flex flex-col items-center justify-center ${fullScreen ? 'fixed inset-0 z-100 bg-surface' : 'w-full h-full p-8'}`}
+    >
       <div className="noise-overlay" />
       <div className="scanlines" />
 

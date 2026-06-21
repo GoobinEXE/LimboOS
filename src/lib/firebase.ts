@@ -1,18 +1,21 @@
-
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from 'firebase/firestore';
+import {
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 import { getAnalytics, isSupported } from 'firebase/analytics';
 import type { Analytics } from 'firebase/analytics';
 const firebaseConfig = {
-  apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId:         import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket:     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId:             import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId:     import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
 };
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
 export const auth = getAuth(app);
@@ -37,19 +40,32 @@ export async function getFirebaseAnalytics(): Promise<Analytics | null> {
 }
 
 import { activityLogger } from '../services/ActivityLogger';
-let _isLogging = false; 
+let _isLogging = false;
 function argsToString(args: unknown[]): string {
-  return args.map(a => {
-    if (a instanceof Error) return `${a.message}`;
-    if (typeof a === 'object') try { return JSON.stringify(a); } catch { return String(a); }
-    return String(a);
-  }).join(' ');
+  return args
+    .map((a) => {
+      if (a instanceof Error) return `${a.message}`;
+      if (typeof a === 'object')
+        try {
+          return JSON.stringify(a);
+        } catch {
+          return String(a);
+        }
+      return String(a);
+    })
+    .join(' ');
 }
-function logGlobalBrowserError(tag: string, fullMessage: string, stack?: string, code?: string, extraArgs?: any) {
+function logGlobalBrowserError(
+  tag: string,
+  fullMessage: string,
+  stack?: string,
+  code?: string,
+  extraArgs?: any,
+) {
   const user = auth?.currentUser;
   const lines = fullMessage.split('\n');
   let summary = lines[0] || 'Unknown Error';
-  
+
   if (summary.length > 150) summary = summary.slice(0, 147) + '...';
   const finalMessage = `[${tag}] ${summary}`;
   const metadata: Record<string, unknown> = { fullMessage };
@@ -77,9 +93,13 @@ window.addEventListener('error', (event) => {
   _isLogging = true;
   try {
     logGlobalBrowserError('GLOBAL_ERROR', message, stack, code, {
-      filename: event.filename, lineno: event.lineno, colno: event.colno
+      filename: event.filename,
+      lineno: event.lineno,
+      colno: event.colno,
     });
-  } finally { _isLogging = false; }
+  } finally {
+    _isLogging = false;
+  }
 });
 window.addEventListener('unhandledrejection', (event) => {
   const { message, stack, code } = getErrorDigest(event.reason);
@@ -88,10 +108,13 @@ window.addEventListener('unhandledrejection', (event) => {
     message.includes('Missing or insufficient permissions') ||
     message.includes('permission-denied') ||
     message.includes('access control checks')
-  ) return;
+  )
+    return;
   if (_isLogging) return;
   _isLogging = true;
   try {
     logGlobalBrowserError('PROMISE_ERROR', message, stack, code);
-  } finally { _isLogging = false; }
+  } finally {
+    _isLogging = false;
+  }
 });

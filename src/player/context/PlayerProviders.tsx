@@ -3,7 +3,7 @@ import { usePlayerAuth, usePlayerAuthLoginHandler } from '../hooks/usePlayerAuth
 import { usePlayerIntel } from '../hooks/usePlayerIntel';
 import { useProfileUpdates } from '../hooks/useProfileUpdates';
 import { useActiveCampaign, useShowNokiaShell } from '../hooks/useActiveCampaign';
-import { usePlayerServicesSync, usePlayerScreenAnalytics } from '../hooks/usePlayerSync';
+import { usePlayerServicesSync, usePlayerScreenAnalytics, usePlayerSessionHeartbeat } from '../hooks/usePlayerSync';
 import { useToasts } from '../hooks/useToasts';
 import { useWalkmanPlayback } from '../hooks/useWalkmanPlayback';
 import type { PlayerSessionValue, PlayerPlaybackValue } from '../types';
@@ -97,6 +97,7 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
 
   usePlayerServicesSync(auth, addToast);
   usePlayerScreenAnalytics(screen);
+  usePlayerSessionHeartbeat(playerData);
 
   const sessionValue = useMemo<PlayerSessionValue>(
     () => ({

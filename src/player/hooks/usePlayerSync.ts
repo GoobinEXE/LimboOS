@@ -2,7 +2,12 @@ import { useEffect, useRef } from 'react';
 import { firebaseAnalytics } from '../../services/FirebaseAnalyticsService';
 import { analyticsTracker } from '../../services/AnalyticsTracker';
 import { playerSyncService } from '../../services/PlayerSyncService';
-import type { AppScreen } from '../../types/player';
+import {
+  publishActiveSession,
+  clearActiveSession,
+  SESSION_HEARTBEAT_MS,
+} from '../../store/firestore';
+import type { AppScreen, PlayerData } from '../../types/player';
 import type { Toast } from '../../components/ToastNotification';
 import type { PlayerAuthState } from './usePlayerAuth';
 
@@ -52,4 +57,28 @@ export function usePlayerServicesSync(
       playerSyncService.stopAll();
     };
   }, [playerData?.activeCharacterId, addToast, setPlayerData, setLocalStats, setScreen, setLimboStatus]);
+}
+
+export function usePlayerSessionHeartbeat(playerData: PlayerData | null) {
+  useEffect(() => {
+    if (!playerData?.uid || !playerData.activeCharacterId) return;
+
+    const publish = () => {
+      publishActiveSession(
+        playerData.uid,
+        playerData.activeCharacterId,
+        playerData.character.codinome,
+      ).catch((err) => console.warn('[Session] Heartbeat failed:', err));
+    };
+
+    publish();
+    const interval = setInterval(publish, SESSION_HEARTBEAT_MS);
+
+    return () => {
+      clearInterval(interval);
+      clearActiveSession(playerData.uid).catch((err) =>
+        console.warn('[Session] Clear failed:', err),
+      );
+    };
+  }, [playerData?.uid, playerData?.activeCharacterId, playerData?.character?.codinome]);
 }

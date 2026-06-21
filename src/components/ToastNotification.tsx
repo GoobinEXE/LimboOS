@@ -58,7 +58,9 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
     >
       {toast.icon && <span className="text-xl shrink-0">{toast.icon}</span>}
       <div className="min-w-0">
-        <p className={`text-xs font-bold uppercase tracking-wider truncate ${textColors[toast.type]}`}>
+        <p
+          className={`text-xs font-bold uppercase tracking-wider truncate ${textColors[toast.type]}`}
+        >
           {toast.title}
         </p>
         {toast.subtitle && (

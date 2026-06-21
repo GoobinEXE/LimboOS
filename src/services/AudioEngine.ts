@@ -21,7 +21,7 @@ export class AudioEngine {
     if (!this.audio) {
       this.audio = new Audio();
       this.audio.preload = 'metadata';
-      
+
       this.audio.addEventListener('ended', () => {
         this.setState('idle');
         if (this.onEndedCallback) this.onEndedCallback();
@@ -32,12 +32,12 @@ export class AudioEngine {
       this.audio.addEventListener('pause', () => {
         if (this.state !== 'loading') this.setState('paused');
       });
-      
+
       this.audio.addEventListener('error', (e) => {
         // Ignora erro se não houver SRC (comum ao limpar a faixa)
         if (!this.audio?.src || this.audio.src === window.location.href) return;
-        
-        console.warn("[AudioEngine] Elemento de áudio reportou um problema:", e);
+
+        console.warn('[AudioEngine] Elemento de áudio reportou um problema:', e);
         this.setState('error');
       });
     }
@@ -58,7 +58,7 @@ export class AudioEngine {
         this.audio.src = url;
         this.audio.load();
       } catch (error) {
-        console.error("[AudioEngine] Erro ao carregar faixa:", error);
+        console.error('[AudioEngine] Erro ao carregar faixa:', error);
         this.setState('error');
       }
     }
@@ -75,11 +75,11 @@ export class AudioEngine {
         // Fade in suave (0.15s) para evitar estalos
         const targetVolume = this.audio.volume || 1.0;
         this.audio.volume = 0;
-        
+
         await this.audio.play();
         this.fadeVolume(targetVolume, 150);
       } catch (error) {
-        console.warn("[AudioEngine] Autoplay bloqueado ou erro ao reproduzir:", error);
+        console.warn('[AudioEngine] Autoplay bloqueado ou erro ao reproduzir:', error);
         this.setState('error');
         throw error;
       }
@@ -109,7 +109,7 @@ export class AudioEngine {
 
   private fadeVolume(target: number, duration: number, onComplete?: () => void) {
     if (!this.audio) return;
-    
+
     if (this.fadeInterval) {
       clearInterval(this.fadeInterval);
     }
@@ -127,7 +127,7 @@ export class AudioEngine {
       }
 
       currentStep++;
-      const nextVol = startVol + (volStep * currentStep);
+      const nextVol = startVol + volStep * currentStep;
       this.audio.volume = Math.max(0, Math.min(1, nextVol));
 
       if (currentStep >= steps) {

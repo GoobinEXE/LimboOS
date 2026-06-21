@@ -29,7 +29,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
   useEffect(() => {
     const interval = setInterval(() => {
       // Random chromatic aberration offset
-      setGlitchOffset(Math.random() > 0.7 ? (Math.random() * 4 - 2) : 0);
+      setGlitchOffset(Math.random() > 0.7 ? Math.random() * 4 - 2 : 0);
       // Random flicker
       setFlickerOpacity(Math.random() > 0.85 ? 0.3 + Math.random() * 0.4 : 1);
     }, 100);
@@ -115,7 +115,8 @@ function CorruptedTextRenderer({ text }: { text: string }) {
       <div
         className="absolute left-0 right-0 h-8 pointer-events-none z-10"
         style={{
-          background: 'linear-gradient(transparent, rgba(255, 0, 0, 0.08), rgba(0, 255, 255, 0.04), transparent)',
+          background:
+            'linear-gradient(transparent, rgba(255, 0, 0, 0.08), rgba(0, 255, 255, 0.04), transparent)',
           animation: 'corrupted-scan 4s linear infinite',
         }}
       />
@@ -137,11 +138,13 @@ function CorruptedTextRenderer({ text }: { text: string }) {
           <div
             key={i}
             className="corrupted-line corrupted-glow"
-            style={{
-              '--jitter-delay': `${i * 0.15}s`,
-              color: i % 3 === 0 ? '#ff3333' : i % 3 === 1 ? '#ff6633' : '#cc0000',
-              opacity: 0.7 + Math.random() * 0.3,
-            } as React.CSSProperties}
+            style={
+              {
+                '--jitter-delay': `${i * 0.15}s`,
+                color: i % 3 === 0 ? '#ff3333' : i % 3 === 1 ? '#ff6633' : '#cc0000',
+                opacity: 0.7 + Math.random() * 0.3,
+              } as React.CSSProperties
+            }
           >
             <span className="corrupted-chromatic" data-text={line}>
               {line}
@@ -162,7 +165,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
 
 /**
  * EvidenceReader — Visualizador unificado para todos os tipos de IntelItem.
- * 
+ *
  * Suporta:
  * - TEXT   → Renderiza textContent em estilo terminal verde
  * - VISUAL → Exibe imagem com descrição em estilo ciano
@@ -174,65 +177,115 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
   const isText = evidence instanceof TextIntel;
   const isAudio = evidence instanceof AudioIntel;
   const isMeta = evidence instanceof MetaIntel;
-  
+
   const levelLabel = evidence.getFormattedLevel();
   const details = evidence.getDetails();
 
   // Color scheme per type — corrupted text gets a red/danger scheme
   const isCorrupted = isText && (evidence as TextIntel).isCorrupted();
-  
+
   const scheme = isVisual
-    ? { bg: 'bg-[#0a0a0f]', text: 'text-cyan-400', border: 'border-cyan-400', accent: 'cyan', selBg: 'selection:bg-cyan-400', selText: 'selection:text-[#0a0a0f]', scrollThumb: '#22d3ee' }
+    ? {
+        bg: 'bg-[#0a0a0f]',
+        text: 'text-cyan-400',
+        border: 'border-cyan-400',
+        accent: 'cyan',
+        selBg: 'selection:bg-cyan-400',
+        selText: 'selection:text-[#0a0a0f]',
+        scrollThumb: '#22d3ee',
+      }
     : isMeta
-      ? { bg: 'bg-[#0f0a15]', text: 'text-purple-400', border: 'border-purple-400', accent: 'purple', selBg: 'selection:bg-purple-400', selText: 'selection:text-[#0f0a15]', scrollThumb: '#a855f7' }
+      ? {
+          bg: 'bg-[#0f0a15]',
+          text: 'text-purple-400',
+          border: 'border-purple-400',
+          accent: 'purple',
+          selBg: 'selection:bg-purple-400',
+          selText: 'selection:text-[#0f0a15]',
+          scrollThumb: '#a855f7',
+        }
       : isAudio
-        ? { bg: 'bg-[#0d0a00]', text: 'text-amber-400', border: 'border-amber-400', accent: 'amber', selBg: 'selection:bg-amber-400', selText: 'selection:text-[#0d0a00]', scrollThumb: '#f59e0b' }
+        ? {
+            bg: 'bg-[#0d0a00]',
+            text: 'text-amber-400',
+            border: 'border-amber-400',
+            accent: 'amber',
+            selBg: 'selection:bg-amber-400',
+            selText: 'selection:text-[#0d0a00]',
+            scrollThumb: '#f59e0b',
+          }
         : isCorrupted
-          ? { bg: 'bg-[#0a0000]', text: 'text-red-500', border: 'border-red-500', accent: 'red', selBg: 'selection:bg-red-500', selText: 'selection:text-black', scrollThumb: '#ef4444' }
-          : { bg: 'bg-[#0a0a0a]', text: 'text-[#00ff00]', border: 'border-[#00ff00]', accent: 'green', selBg: 'selection:bg-[#00ff00]', selText: 'selection:text-[#0a0a0a]', scrollThumb: '#00ff00' };
+          ? {
+              bg: 'bg-[#0a0000]',
+              text: 'text-red-500',
+              border: 'border-red-500',
+              accent: 'red',
+              selBg: 'selection:bg-red-500',
+              selText: 'selection:text-black',
+              scrollThumb: '#ef4444',
+            }
+          : {
+              bg: 'bg-[#0a0a0a]',
+              text: 'text-[#00ff00]',
+              border: 'border-[#00ff00]',
+              accent: 'green',
+              selBg: 'selection:bg-[#00ff00]',
+              selText: 'selection:text-[#0a0a0a]',
+              scrollThumb: '#00ff00',
+            };
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 20 }}
       className={`absolute inset-0 z-50 flex flex-col ${scheme.bg} ${scheme.text} font-mono p-4 sm:p-6 sm:rounded-[32px] overflow-hidden`}
     >
       {/* Scanline overlay */}
-      <div className="absolute inset-0 pointer-events-none z-10" style={{
-        background: 'linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02))',
-        backgroundSize: '100% 2px, 3px 100%'
-      }} />
-      <div className="absolute inset-0 pointer-events-none z-20" style={{
-        background: 'radial-gradient(circle, transparent 70%, rgba(0,0,0,0.3) 100%)'
-      }} />
+      <div
+        className="absolute inset-0 pointer-events-none z-10"
+        style={{
+          background:
+            'linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%), linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02))',
+          backgroundSize: '100% 2px, 3px 100%',
+        }}
+      />
+      <div
+        className="absolute inset-0 pointer-events-none z-20"
+        style={{
+          background: 'radial-gradient(circle, transparent 70%, rgba(0,0,0,0.3) 100%)',
+        }}
+      />
       {/* Header */}
-      <div className={`flex items-center justify-between border-b ${scheme.border}/30 pb-4 mb-4 shrink-0`}>
+      <div
+        className={`flex items-center justify-between border-b ${scheme.border}/30 pb-4 mb-4 shrink-0`}
+      >
         <div className="flex items-center gap-3">
           <span className="text-2xl">{evidence.getTypeIcon()}</span>
           <div>
             <h2 className="text-sm font-bold uppercase tracking-widest">{evidence.title}</h2>
             <p className="text-[10px] opacity-70 italic">
-              {isVisual 
-                ? `Categoria: ${details.category || 'Intel'}` 
+              {isVisual
+                ? `Categoria: ${details.category || 'Intel'}`
                 : isAudio
                   ? `Artista: ${details.artist || 'Desconhecido'}`
                   : isMeta
                     ? `Conquista: ${details.condition || 'Sistema'}`
-                    : `Recuperado por: ${details.npc || 'Desconhecido'}`
-              }
+                    : `Recuperado por: ${details.npc || 'Desconhecido'}`}
             </p>
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <span className={`text-[8px] font-bold uppercase tracking-[0.2em] px-2 py-0.5 border rounded ${
-            evidence.level >= 3 
-              ? `${scheme.border}/50 ${scheme.text} ${scheme.bg.replace('bg-', 'bg-')}/10` 
-              : 'border-current/30 opacity-50'
-          }`}>
+          <span
+            className={`text-[8px] font-bold uppercase tracking-[0.2em] px-2 py-0.5 border rounded ${
+              evidence.level >= 3
+                ? `${scheme.border}/50 ${scheme.text} ${scheme.bg.replace('bg-', 'bg-')}/10`
+                : 'border-current/30 opacity-50'
+            }`}
+          >
             {levelLabel}
           </span>
-          <button 
+          <button
             onClick={onClose}
             className={`px-3 py-1 border ${scheme.border} hover:${scheme.bg} text-[10px] transition-colors uppercase font-bold`}
           >
@@ -266,7 +319,9 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
               />
             )}
             {evidence.description && (
-              <div className={`w-full text-sm leading-relaxed whitespace-pre-wrap ${scheme.selBg} ${scheme.selText} text-cyan-300/90`}>
+              <div
+                className={`w-full text-sm leading-relaxed whitespace-pre-wrap ${scheme.selBg} ${scheme.selText} text-cyan-300/90`}
+              >
                 {evidence.description}
               </div>
             )}
@@ -282,11 +337,14 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
             </div>
             {details.duration && (
               <p className="text-[10px] opacity-50 uppercase">
-                Duração: {Math.floor(details.duration / 60)}:{String(details.duration % 60).padStart(2, '0')}
+                Duração: {Math.floor(details.duration / 60)}:
+                {String(details.duration % 60).padStart(2, '0')}
               </p>
             )}
             {evidence.description && (
-              <div className={`w-full text-sm leading-relaxed whitespace-pre-wrap ${scheme.selBg} ${scheme.selText} opacity-80`}>
+              <div
+                className={`w-full text-sm leading-relaxed whitespace-pre-wrap ${scheme.selBg} ${scheme.selText} opacity-80`}
+              >
                 {evidence.description}
               </div>
             )}
@@ -294,32 +352,35 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
         ) : isMeta ? (
           /* META: Achievement/flag display */
           <div className="flex flex-col items-center py-8 gap-4 text-center">
-            <div className="text-6xl">
-              {details.icon || '🏆'}
-            </div>
+            <div className="text-6xl">{details.icon || '🏆'}</div>
             <h3 className="text-lg font-bold uppercase tracking-widest">{evidence.title}</h3>
-            <p className={`text-sm leading-relaxed max-w-xs opacity-80 ${scheme.selBg} ${scheme.selText}`}>
+            <p
+              className={`text-sm leading-relaxed max-w-xs opacity-80 ${scheme.selBg} ${scheme.selText}`}
+            >
               {evidence.description}
             </p>
             {details.hint && (
               <div className="mt-4 p-3 border border-purple-400/30 rounded-lg text-[11px] opacity-60">
-                <span className="font-bold uppercase">Dica: </span>{details.hint}
+                <span className="font-bold uppercase">Dica: </span>
+                {details.hint}
               </div>
             )}
           </div>
+        ) : /* TEXT: Terminal-style text content — with corrupted rendering for damaged files */
+        isCorrupted ? (
+          <CorruptedTextRenderer text={details.body || ''} />
         ) : (
-          /* TEXT: Terminal-style text content — with corrupted rendering for damaged files */
-          isCorrupted ? (
-            <CorruptedTextRenderer text={details.body || ''} />
-          ) : (
-            <div className={`text-sm leading-relaxed whitespace-pre-wrap py-4 ${scheme.selBg} ${scheme.selText}`}>
-              {details.body}
-            </div>
-          )
+          <div
+            className={`text-sm leading-relaxed whitespace-pre-wrap py-4 ${scheme.selBg} ${scheme.selText}`}
+          >
+            {details.body}
+          </div>
         )}
       </div>
       {/* Footer with enriched metadata */}
-      <div className={`mt-4 pt-4 border-t ${scheme.border}/30 text-[9px] opacity-50 flex justify-between uppercase`}>
+      <div
+        className={`mt-4 pt-4 border-t ${scheme.border}/30 text-[9px] opacity-50 flex justify-between uppercase`}
+      >
         <span>Setor: {evidence.metadata.chapter || 'Desconhecido'}</span>
         <span>Nível: {levelLabel}</span>
         <span>{details.npc ? `NPC: ${details.npc}` : 'Checksum: OK'}</span>

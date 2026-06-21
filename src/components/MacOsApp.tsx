@@ -1,7 +1,11 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import AppleIcon from './icons/AppleIcon';
-import { checkMacClosed, firestoreUnlockIntel, firestoreGrantAchievements } from '../store/firestore';
+import {
+  checkMacClosed,
+  firestoreUnlockIntel,
+  firestoreGrantAchievements,
+} from '../store/firestore';
 import { analyticsTracker } from '../services/AnalyticsTracker';
 import { activityLogger } from '../services/ActivityLogger';
 const TEXTO_CORROMPIDO = `S̸e̵ ̸o̸n̵d̴a̷ ̶s̵o̵n̵o̶r̶a̷ ̷a̶t̶i̵n̵g̷e̸ ̴∇̸ ̴∞̵ ̵n̷o̵ ̵m̶i̶l̶i̴s̸s̶e̵g̷u̴n̸d̸o̵ ̴d̵o̴ ̷e̶r̵r̵o̸ ̶t̴e̵m̵p̵o̶r̵a̵l̴.̶.̶.̷
@@ -26,7 +30,9 @@ function WindowTitleBar({ title, onClose }: { title: string; onClose: () => void
   return (
     <div
       className="h-[22px] shrink-0 border-b border-black flex items-center justify-center relative"
-      style={{ background: 'repeating-linear-gradient(to bottom, #ddd, #ddd 1px, #aaa 1px, #aaa 2px)' }}
+      style={{
+        background: 'repeating-linear-gradient(to bottom, #ddd, #ddd 1px, #aaa 1px, #aaa 2px)',
+      }}
     >
       <button
         onClick={onClose}
@@ -59,10 +65,21 @@ const PlatinumButton: React.FC<{
     </button>
   );
 };
-function DesktopIcon({ emoji, label, highlighted, onClick }: { emoji: string; label: string; highlighted?: boolean; onClick?: () => void }) {
+function DesktopIcon({
+  emoji,
+  label,
+  highlighted,
+  onClick,
+}: {
+  emoji: string;
+  label: string;
+  highlighted?: boolean;
+  onClick?: () => void;
+}) {
   return (
     <div className="flex flex-col items-center gap-1 cursor-pointer group" onClick={onClick}>
-      <div className="w-12 h-10 bg-[#eee] border border-black flex items-center justify-center text-xl group-active:invert"
+      <div
+        className="w-12 h-10 bg-[#eee] border border-black flex items-center justify-center text-xl group-active:invert"
         style={{ boxShadow: '1px 1px 0 white' }}
       >
         {emoji}
@@ -79,12 +96,13 @@ function DesktopIcon({ emoji, label, highlighted, onClick }: { emoji: string; la
 }
 interface MacOsAppProps {
   uid: string;
+  characterId: string;
   onClose: () => void;
 }
 import { diskRepairService } from '../services/DiskRepairService';
 import { intelRegistry } from '../data/intel_registry';
 
-export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
+export default function MacOsApp({ uid, characterId, onClose }: MacOsAppProps) {
   const [phase, setPhase] = useState<'login' | 'desktop'>('login');
   const [currentTime, setCurrentTime] = useState(new Date());
   const [activeWindow, setActiveWindow] = useState<ActiveWindow>(null);
@@ -104,9 +122,9 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
 
   const handleClose = useCallback(async () => {
     activityLogger.logAction(uid, 'Sistema', 'macos', 'Solicitou desligamento do MacOS');
-    await checkMacClosed(uid);
+    await checkMacClosed(uid, characterId);
     onClose();
-  }, [uid, onClose]);
+  }, [uid, characterId, onClose]);
 
   const handleLogin = useCallback(() => {
     if (navigator.vibrate) navigator.vibrate(20);
@@ -147,24 +165,30 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
         fontFamily: '"Chicago", "Geneva", sans-serif',
       }}
     >
-
       {phase === 'login' && (
         <div
           className="absolute inset-0 opacity-20 pointer-events-none"
-          style={{ backgroundImage: 'radial-gradient(#000 1px, transparent 0)', backgroundSize: '4px 4px' }}
+          style={{
+            backgroundImage: 'radial-gradient(#000 1px, transparent 0)',
+            backgroundSize: '4px 4px',
+          }}
         />
       )}
 
       <div className="h-6 shrink-0 bg-[#eee] border-b border-black flex items-center justify-between px-3 text-[12px] font-bold relative z-50">
         <div className="flex items-center gap-0 relative">
-    
           <div
             className={`flex items-center px-2 py-px cursor-pointer transition-colors ${appleMenuOpen ? 'bg-black text-white' : ''}`}
-            onClick={(e) => { e.stopPropagation(); setAppleMenuOpen(prev => !prev); }}
+            onClick={(e) => {
+              e.stopPropagation();
+              setAppleMenuOpen((prev) => !prev);
+            }}
           >
-            <span className="text-sm"><AppleIcon /></span>
+            <span className="text-sm">
+              <AppleIcon />
+            </span>
           </div>
-    
+
           <AnimatePresence>
             {appleMenuOpen && (
               <motion.div
@@ -175,10 +199,14 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
                 className="absolute top-full left-0 mt-px w-48 bg-white border border-black shadow-[2px_2px_0_rgba(0,0,0,0.4)] z-50 py-0.5"
                 onClick={(e) => e.stopPropagation()}
               >
-                <div className="px-3 py-1 text-[11px] text-gray-400 cursor-default">Sobre este Macintosh...</div>
+                <div className="px-3 py-1 text-[11px] text-gray-400 cursor-default">
+                  Sobre este Macintosh...
+                </div>
                 <div className="h-px bg-black mx-1 my-0.5" />
                 <div className="px-3 py-1 text-[11px] text-gray-400 cursor-default">System 7.1</div>
-                <div className="px-3 py-1 text-[11px] text-gray-400 cursor-default">Byte Haven - MAC2</div>
+                <div className="px-3 py-1 text-[11px] text-gray-400 cursor-default">
+                  Byte Haven - MAC2
+                </div>
                 <div className="h-px bg-black mx-1 my-0.5" />
                 <div
                   className="px-3 py-1 text-[11px] font-bold cursor-pointer hover:bg-black hover:text-white"
@@ -191,9 +219,15 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
           </AnimatePresence>
           {phase === 'desktop' && (
             <>
-              <div className="cursor-default px-2 hover:bg-black hover:text-white transition-colors">Arquivo</div>
-              <div className="cursor-default px-2 hover:bg-black hover:text-white transition-colors">Editar</div>
-              <div className="cursor-default px-2 hover:bg-black hover:text-white transition-colors">Especial</div>
+              <div className="cursor-default px-2 hover:bg-black hover:text-white transition-colors">
+                Arquivo
+              </div>
+              <div className="cursor-default px-2 hover:bg-black hover:text-white transition-colors">
+                Editar
+              </div>
+              <div className="cursor-default px-2 hover:bg-black hover:text-white transition-colors">
+                Especial
+              </div>
             </>
           )}
         </div>
@@ -202,7 +236,6 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
 
       <div className="flex-1 relative overflow-hidden" onClick={handleDesktopClick}>
         <AnimatePresence mode="wait">
-    
           {phase === 'login' && (
             <motion.div
               key="login"
@@ -211,14 +244,20 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
               exit={{ scale: 1.1, opacity: 0 }}
               className="absolute inset-0 flex items-center justify-center p-6"
             >
-              <div className="w-full max-w-[280px] bg-[#eee] border-2 border-black p-4 flex flex-col items-center gap-4 text-center"
+              <div
+                className="w-full max-w-[280px] bg-[#eee] border-2 border-black p-4 flex flex-col items-center gap-4 text-center"
                 style={{ boxShadow: '2px 2px 0 rgba(0,0,0,1)' }}
               >
-                <div className="text-5xl text-black py-2"><AppleIcon size={48} /></div>
+                <div className="text-5xl text-black py-2">
+                  <AppleIcon size={48} />
+                </div>
                 <h2 className="font-bold text-lg tracking-tight">Bem-vindo ao Macintosh</h2>
                 <div
                   className="w-full h-8 border border-black flex items-center justify-center text-xs font-black tracking-widest uppercase"
-                  style={{ background: 'repeating-linear-gradient(45deg, #eee, #eee 1px, #fff 1px, #fff 2px)' }}
+                  style={{
+                    background:
+                      'repeating-linear-gradient(45deg, #eee, #eee 1px, #fff 1px, #fff 2px)',
+                  }}
                 >
                   Byte Haven - MAC2
                 </div>
@@ -232,7 +271,7 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
               </div>
             </motion.div>
           )}
-    
+
           {phase === 'desktop' && (
             <motion.div
               key="desktop"
@@ -240,18 +279,25 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
               animate={{ opacity: 1 }}
               className="absolute inset-0"
             >
-        
               <div className="absolute right-0 top-0 bottom-0 w-24 p-4 flex flex-col items-center gap-8 z-10">
-                <DesktopIcon emoji="💿" label="Macintosh HD" onClick={() => setActiveWindow('controlPanel')} />
-                <DesktopIcon emoji="💾" label="DiskRepair Pro" highlighted onClick={openDiskRepair} />
+                <DesktopIcon
+                  emoji="💿"
+                  label="Macintosh HD"
+                  onClick={() => setActiveWindow('controlPanel')}
+                />
+                <DesktopIcon
+                  emoji="💾"
+                  label="DiskRepair Pro"
+                  highlighted
+                  onClick={openDiskRepair}
+                />
                 <div className="mt-auto">
                   <DesktopIcon emoji="🗑️" label="Lixo" />
                 </div>
               </div>
-        
+
               <div className="absolute inset-0 flex items-center justify-center pointer-events-none px-4 py-2 z-30">
                 <AnimatePresence>
-            
                   {activeWindow === 'controlPanel' && (
                     <motion.div
                       initial={{ scale: 0.9, opacity: 0 }}
@@ -262,7 +308,9 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
                     >
                       <WindowTitleBar title="Painel de Controle" onClose={closeWindow} />
                       <div className="p-4 bg-white m-1 border border-black text-[11px] font-medium leading-relaxed">
-                        <p className="mb-2 uppercase font-black text-center border-b border-black pb-1">Status do Sistema</p>
+                        <p className="mb-2 uppercase font-black text-center border-b border-black pb-1">
+                          Status do Sistema
+                        </p>
                         <p>Velocidade: 8MHz</p>
                         <p>Memória: 4MB RAM</p>
                         <p>SO: System 7.1</p>
@@ -271,7 +319,7 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
                       </div>
                     </motion.div>
                   )}
-            
+
                   {activeWindow === 'diskRepair' && (
                     <motion.div
                       initial={{ scale: 0.9, opacity: 0 }}
@@ -282,25 +330,26 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
                     >
                       <WindowTitleBar title="DiskRepair Pro 4.0" onClose={closeWindow} />
                       <div className="p-3 sm:p-4 flex flex-col min-h-0 flex-1 overflow-hidden">
-                  
-                        <div className="flex gap-2 mb-3 pb-2 shrink-0" style={{ borderBottom: '2px groove #fff' }}>
-                          <PlatinumButton 
-                            disabled={repairStep !== 'idle'} 
-                            onClick={insertDisk}
-                          >
+                        <div
+                          className="flex gap-2 mb-3 pb-2 shrink-0"
+                          style={{ borderBottom: '2px groove #fff' }}
+                        >
+                          <PlatinumButton disabled={repairStep !== 'idle'} onClick={insertDisk}>
                             Inserir Disquete [A:]
                           </PlatinumButton>
-                          <PlatinumButton 
-                            disabled={repairStep !== 'corrupted'} 
+                          <PlatinumButton
+                            disabled={repairStep !== 'corrupted'}
                             onClick={startRepair}
                           >
                             Reconstruir Setores
                           </PlatinumButton>
                         </div>
-                  
+
                         {repairStep === 'idle' && (
                           <div className="flex-1 flex items-center justify-center text-center text-sm font-bold opacity-60">
-                            Nenhum volume montado.<br />Por favor, insira uma mídia magnética.
+                            Nenhum volume montado.
+                            <br />
+                            Por favor, insira uma mídia magnética.
                           </div>
                         )}
                         {repairStep === 'reading' && (
@@ -309,21 +358,31 @@ export default function MacOsApp({ uid, onClose }: MacOsAppProps) {
                           </div>
                         )}
                         {(repairStep === 'corrupted' || repairStep === 'restored') && (
-                          <div className="flex-1 min-h-0 overflow-y-auto bg-white p-2 font-mono text-[11px] sm:text-[12px] whitespace-pre-wrap"
+                          <div
+                            className="flex-1 min-h-0 overflow-y-auto bg-white p-2 font-mono text-[11px] sm:text-[12px] whitespace-pre-wrap"
                             style={{ border: '2px inset #888' }}
                           >
                             <div className="text-[10px] text-gray-500 mb-2 border-b border-gray-200 pb-1">
-                              EXPLORADOR DE ARQUIVOS - PREVIEW<br />
-                              Arquivo: janelas_cordas.txt ({repairStep === 'corrupted' ? 'CORROMPIDO' : 'RECUPERADO'})
+                              EXPLORADOR DE ARQUIVOS - PREVIEW
+                              <br />
+                              Arquivo: janelas_cordas.txt (
+                              {repairStep === 'corrupted' ? 'CORROMPIDO' : 'RECUPERADO'})
                             </div>
                             {repairStep === 'corrupted' ? TEXTO_CORROMPIDO : TEXTO_LIMPO}
                           </div>
                         )}
                         {repairStep === 'repairing' && (
                           <div className="flex-1 flex flex-col items-center justify-center gap-4">
-                            <div className="text-sm font-bold text-center">Isolando setores defeituosos...<br />Por favor, aguarde.</div>
+                            <div className="text-sm font-bold text-center">
+                              Isolando setores defeituosos...
+                              <br />
+                              Por favor, aguarde.
+                            </div>
                             <div className="w-4/5 h-5 border-2 border-black bg-white p-0.5">
-                              <div className="h-full bg-black transition-all duration-100" style={{ width: `${repairProgress}%` }} />
+                              <div
+                                className="h-full bg-black transition-all duration-100"
+                                style={{ width: `${repairProgress}%` }}
+                              />
                             </div>
                           </div>
                         )}

@@ -16,7 +16,7 @@ import type {
 import type { PlayerIntelCollection } from '../../types/intel';
 import type { Toast } from '../../components/ToastNotification';
 
-const ADMIN_UID = '5TZK6YHmOOTe5padFPqCbXuavPu1';
+const ADMIN_UIDS = (import.meta.env.VITE_ADMIN_UIDS || '').split(',').filter(Boolean);
 
 export interface UsePlayerAuthOptions {
   addToast: (toast: Omit<Toast, 'id'>) => void;
@@ -42,15 +42,21 @@ export function usePlayerAuth(options: UsePlayerAuthOptions) {
     const unsub = onAuthStateChanged(async (user) => {
       try {
         if (user) {
-          if (user.uid === ADMIN_UID) {
+          if (ADMIN_UIDS.includes(user.uid)) {
             window.location.href = '/admin';
             return;
           }
 
           const account = await loadMasterAccount(user.uid);
+
+          if (account.role === 'admin') {
+            window.location.href = '/admin';
+            return;
+          }
+
           setMasterAccount(account);
           setScreen('characterSelection');
-          activityLogger.logAuth('login', `Terminal acessado via ${account.email}`);
+          activityLogger.logAuth('login', 'Acesso autenticado no sistema');
         } else {
           setMasterAccount(undefined);
           setPlayerData(null);
@@ -147,6 +153,10 @@ export function usePlayerAuthLoginHandler(
 ) {
   return useCallback(
     (acc: MasterAccount) => {
+      if (acc.role === 'admin') {
+        window.location.href = '/admin';
+        return;
+      }
       setMasterAccount(acc);
       setScreen('characterSelection');
     },

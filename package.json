@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build --outDir backend/dist --emptyOutDir",
+    "build": "vite build",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "lint": "tsc --noEmit",
+    "lint:types": "tsc --noEmit",
+    "lint:eslint": "eslint .",
+    "lint": "npm run lint:types && npm run lint:eslint",
+    "format": "prettier --write .",
     "deploy": "npm run build && cd backend && firebase deploy --only hosting:main",
     "deploy:beta": "npm run build && cd backend && firebase deploy --only hosting:staging",
     "deploy:full": "npm run build && cd backend && firebase deploy"
@@ -30,15 +33,27 @@
     "vite": "^6.2.0"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^22.14.0",
     "@types/react": "^19.2.15",
     "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.4.21",
+    "eslint": "^10.5.0",
+    "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-prettier": "^5.5.6",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "eslint-plugin-react-refresh": "^0.5.3",
+    "firebase-admin": "^10.3.0",
+    "globals": "^17.6.0",
     "music-metadata": "^11.12.3",
+    "prettier": "^3.8.4",
+    "rollup-plugin-visualizer": "^7.0.1",
     "tailwindcss": "^4.1.14",
     "tsx": "^4.22.4",
     "typescript": "~5.8.2",
-    "vite": "^6.2.0"
+    "typescript-eslint": "^8.61.1",
+    "vite": "^6.2.0",
+    "vite-plugin-svgr": "^5.2.0"
   },
   "overrides": {
     "@tootallnate/once": "3.0.1"

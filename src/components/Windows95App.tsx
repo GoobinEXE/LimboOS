@@ -6,12 +6,13 @@ import DiskRepairApp from './DiskRepairApp';
 
 interface Windows95AppProps {
   uid: string;
+  characterId: string;
   onClose: () => void;
 }
 
 type WindowType = 'myComputer' | 'diskRepair' | 'recycleBin';
 
-export default function Windows95App({ uid, onClose }: Windows95AppProps) {
+export default function Windows95App({ uid, characterId, onClose }: Windows95AppProps) {
   const [activeWindows, setActiveWindows] = useState<WindowType[]>([]);
   const [focusedWindow, setFocusedWindow] = useState<WindowType | null>(null);
   const [startMenuOpen, setStartMenuOpen] = useState(false);
@@ -26,22 +27,34 @@ export default function Windows95App({ uid, onClose }: Windows95AppProps) {
     if (activeWindows.includes(type)) {
       setFocusedWindow(type);
     } else {
-      activityLogger.logAction(uid, 'Sistema', 'windows95', `Abriu janela: ${getWindowLabel(type)}`, { window: type });
-      setActiveWindows(prev => [...prev, type]);
+      activityLogger.logAction(
+        uid,
+        'Sistema',
+        'windows95',
+        `Abriu janela: ${getWindowLabel(type)}`,
+        { window: type },
+      );
+      setActiveWindows((prev) => [...prev, type]);
       setFocusedWindow(type);
     }
     setStartMenuOpen(false);
   };
 
   const closeWindow = (type: WindowType) => {
-    activityLogger.logAction(uid, 'Sistema', 'windows95', `Fechou janela: ${getWindowLabel(type)}`, { window: type });
-    setActiveWindows(prev => prev.filter(w => w !== type));
+    activityLogger.logAction(
+      uid,
+      'Sistema',
+      'windows95',
+      `Fechou janela: ${getWindowLabel(type)}`,
+      { window: type },
+    );
+    setActiveWindows((prev) => prev.filter((w) => w !== type));
     if (focusedWindow === type) setFocusedWindow(null);
   };
 
   const handleShutdown = async () => {
     activityLogger.logAction(uid, 'Sistema', 'windows95', 'Solicitou desligamento do Windows 95');
-    await checkMacClosed(uid); 
+    await checkMacClosed(uid, characterId);
     onClose();
   };
 
@@ -98,10 +111,10 @@ export default function Windows95App({ uid, onClose }: Windows95AppProps) {
       {/* Windows Layer */}
       <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
         <AnimatePresence>
-          {activeWindows.map(win => (
-            <Window 
+          {activeWindows.map((win) => (
+            <Window
               key={win}
-              type={win} 
+              type={win}
               isFocused={focusedWindow === win}
               onFocus={() => setFocusedWindow(win)}
               onClose={() => closeWindow(win)}
@@ -113,21 +126,23 @@ export default function Windows95App({ uid, onClose }: Windows95AppProps) {
 
       {/* Taskbar */}
       <div className="h-10 bg-[#c0c0c0] border-t-2 border-white flex items-center px-1 gap-1 z-50">
-        <button 
+        <button
           onClick={() => setStartMenuOpen(!startMenuOpen)}
           className={`win95-button h-8 px-2 flex items-center gap-1 font-bold text-sm ${startMenuOpen ? 'bg-[#dfdfdf] shadow-[inset_1px_1px_#0a0a0a]' : ''}`}
         >
           <span className="text-lg">🪟</span> Iniciar
         </button>
-        
+
         <div className="flex-1 flex gap-1 h-8 overflow-hidden mx-1">
-          {activeWindows.map(win => (
-            <button 
+          {activeWindows.map((win) => (
+            <button
               key={win}
               onClick={() => setFocusedWindow(win)}
               className={`win95-button h-full px-2 text-xs text-left min-w-[100px] truncate ${focusedWindow === win ? 'shadow-[inset_1px_1px_#0a0a0a] bg-[#dfdfdf]' : ''}`}
             >
-              <span className="mr-1">{win === 'diskRepair' ? '💾' : win === 'recycleBin' ? '🗑️' : '💻'}</span>
+              <span className="mr-1">
+                {win === 'diskRepair' ? '💾' : win === 'recycleBin' ? '🗑️' : '💻'}
+              </span>
               {getWindowLabel(win)}
             </button>
           ))}
@@ -145,8 +160,10 @@ export default function Windows95App({ uid, onClose }: Windows95AppProps) {
         {startMenuOpen && (
           <>
             <div className="fixed inset-0 z-40" onClick={() => setStartMenuOpen(false)} />
-            <motion.div 
-              initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 10, opacity: 0 }}
+            <motion.div
+              initial={{ y: 10, opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ y: 10, opacity: 0 }}
               className="absolute bottom-10 left-0 w-60 bg-[#c0c0c0] win95-border-out z-50 p-0.5 flex"
             >
               <div className="start-menu-sidebar">
@@ -170,9 +187,19 @@ export default function Windows95App({ uid, onClose }: Windows95AppProps) {
   );
 }
 
-function DesktopIcon({ icon, label, onClick, labelOnLight }: { icon: string, label: string, onClick: () => void, labelOnLight?: boolean }) {
+function DesktopIcon({
+  icon,
+  label,
+  onClick,
+  labelOnLight,
+}: {
+  icon: string;
+  label: string;
+  onClick: () => void;
+  labelOnLight?: boolean;
+}) {
   return (
-    <div 
+    <div
       className="w-20 flex flex-col items-center gap-1 cursor-pointer group pointer-events-auto active:opacity-70"
       onClick={onClick}
     >
@@ -190,9 +217,19 @@ function DesktopIcon({ icon, label, onClick, labelOnLight }: { icon: string, lab
   );
 }
 
-function StartOption({ icon, label, onClick, subMenu }: { icon: string, label: string, onClick?: () => void, subMenu?: boolean }) {
+function StartOption({
+  icon,
+  label,
+  onClick,
+  subMenu,
+}: {
+  icon: string;
+  label: string;
+  onClick?: () => void;
+  subMenu?: boolean;
+}) {
   return (
-    <div 
+    <div
       className="flex items-center gap-3 px-4 py-1.5 hover:bg-[#000080] hover:text-white cursor-pointer group"
       onClick={onClick}
     >
@@ -203,23 +240,44 @@ function StartOption({ icon, label, onClick, subMenu }: { icon: string, label: s
   );
 }
 
-const Window: React.FC<{ type: WindowType, isFocused: boolean, onFocus: () => void, onClose: () => void, uid: string }> = ({ type, isFocused, onFocus, onClose, uid }) => {
+const Window: React.FC<{
+  type: WindowType;
+  isFocused: boolean;
+  onFocus: () => void;
+  onClose: () => void;
+  uid: string;
+}> = ({ type, isFocused, onFocus, onClose, uid }) => {
   return (
-    <motion.div 
-      initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}
+    <motion.div
+      initial={{ scale: 0.95, opacity: 0 }}
+      animate={{ scale: 1, opacity: 1 }}
+      exit={{ scale: 0.95, opacity: 0 }}
       className={`absolute w-[90%] max-w-lg min-h-[300px] bg-[#c0c0c0] win95-border-out pointer-events-auto flex flex-col`}
       style={{ zIndex: isFocused ? 45 : 35 }}
       onPointerDown={onFocus}
     >
       {/* Window Title Bar */}
-      <div className={`h-[22px] flex items-center px-1 gap-1 ${isFocused ? 'bg-linear-to-r from-[#000080] to-[#1084d0]' : 'bg-[#808080]'}`}>
-        <span className="text-xs px-1">{type === 'diskRepair' ? '💾' : type === 'recycleBin' ? '🗑️' : '💻'}</span>
-        <span className="text-white font-bold text-[11px] flex-1 truncate select-none">{getWindowLabel(type)}</span>
+      <div
+        className={`h-[22px] flex items-center px-1 gap-1 ${isFocused ? 'bg-linear-to-r from-[#000080] to-[#1084d0]' : 'bg-[#808080]'}`}
+      >
+        <span className="text-xs px-1">
+          {type === 'diskRepair' ? '💾' : type === 'recycleBin' ? '🗑️' : '💻'}
+        </span>
+        <span className="text-white font-bold text-[11px] flex-1 truncate select-none">
+          {getWindowLabel(type)}
+        </span>
         <div className="flex gap-1 h-4 py-0.5">
-          <button className="win95-button w-4 h-4 text-[7px] flex items-center justify-center font-bold">_</button>
-          <button className="win95-button w-4 h-4 text-[7px] flex items-center justify-center font-bold">□</button>
-          <button 
-            onClick={(e) => { e.stopPropagation(); onClose(); }}
+          <button className="win95-button w-4 h-4 text-[7px] flex items-center justify-center font-bold">
+            _
+          </button>
+          <button className="win95-button w-4 h-4 text-[7px] flex items-center justify-center font-bold">
+            □
+          </button>
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
             className="win95-button w-4 h-4 text-[10px] flex items-center justify-center font-bold pb-0.5"
           >
             ✕
@@ -244,7 +302,7 @@ const Window: React.FC<{ type: WindowType, isFocused: boolean, onFocus: () => vo
             <DesktopIcon icon="💾" label="Disquete (A:)" onClick={() => {}} labelOnLight />
           </div>
         )}
-        
+
         {type === 'diskRepair' && <DiskRepairApp uid={uid} isWindowed />}
 
         {type === 'recycleBin' && (
@@ -258,12 +316,15 @@ const Window: React.FC<{ type: WindowType, isFocused: boolean, onFocus: () => vo
   );
 };
 
-
 function getWindowLabel(type: WindowType): string {
   switch (type) {
-    case 'myComputer': return 'Meu Computador';
-    case 'diskRepair': return 'DiskRepair Pro';
-    case 'recycleBin': return 'Lixeira';
-    default: return 'Janela';
+    case 'myComputer':
+      return 'Meu Computador';
+    case 'diskRepair':
+      return 'DiskRepair Pro';
+    case 'recycleBin':
+      return 'Lixeira';
+    default:
+      return 'Janela';
   }
 }

@@ -2,11 +2,10 @@ name: LimboOS
 
 bees:
   Dev:
-    command: "npm run dev"
+    command: 'npm run dev'
     auto_start: true
 
   Claude:
-    command: "claude"
+    command: 'claude'
     type: agent
     auto_rename: true
-

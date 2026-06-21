@@ -11,30 +11,36 @@ interface TapeProgressProps {
 export const TapeProgress = ({ total, current, onChange }: TapeProgressProps) => {
   const barRef = useRef<HTMLDivElement>(null);
 
-  const resolveIndex = useCallback((clientX: number) => {
-    if (!onChange || !barRef.current) return;
-    const { left, width } = barRef.current.getBoundingClientRect();
-    const percentage = Math.max(0, Math.min(1, (clientX - left) / width));
-    const nextIndex = Math.round(percentage * (total - 1));
-    onChange(Math.max(0, Math.min(total - 1, nextIndex)));
-  }, [onChange, total]);
+  const resolveIndex = useCallback(
+    (clientX: number) => {
+      if (!onChange || !barRef.current) return;
+      const { left, width } = barRef.current.getBoundingClientRect();
+      const percentage = Math.max(0, Math.min(1, (clientX - left) / width));
+      const nextIndex = Math.round(percentage * (total - 1));
+      onChange(Math.max(0, Math.min(total - 1, nextIndex)));
+    },
+    [onChange, total],
+  );
 
-  const handlePointerDown = useCallback((e: React.PointerEvent) => {
-    resolveIndex(e.clientX);
-    
-    const onMove = (ev: PointerEvent) => resolveIndex(ev.clientX);
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      resolveIndex(e.clientX);
 
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-  }, [resolveIndex]);
+      const onMove = (ev: PointerEvent) => resolveIndex(ev.clientX);
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    },
+    [resolveIndex],
+  );
 
   return (
     <div className="flex flex-col items-center w-full max-w-[200px] cursor-pointer group">
-      <div 
+      <div
         ref={barRef}
         className="relative w-full py-4 -my-4 touch-none"
         onPointerDown={handlePointerDown}
@@ -50,14 +56,14 @@ export const TapeProgress = ({ total, current, onChange }: TapeProgressProps) =>
               <div key={i} className="w-px h-full bg-primary" />
             ))}
           </div>
-          
-          <motion.div 
+
+          <motion.div
             className="absolute top-0 bottom-0 bg-primary shadow-[0_0_15px_rgba(255,183,125,0.6)]"
             initial={false}
-            animate={{ 
+            animate={{
               left: `${(current / Math.max(1, total - 1)) * 100}%`,
               width: '20px',
-              x: '-50%'
+              x: '-50%',
             }}
             transition={INDICATOR_SPRING}
           />

@@ -23,3 +23,7 @@ query_local_model
 *.pem
 *.key
 *.cert
+auth_users.json
+
+# Relatório de build
+stats.html

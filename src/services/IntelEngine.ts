@@ -2,7 +2,7 @@ import type { IntelItem, IntelType, AccessLevel, VisualCategory } from '../types
 
 /**
  * ARCHITECTURE: UNIFIED INTEL ENGINE (OOP)
- * 
+ *
  * Uses:
  * - Strategy Pattern for type-specific behavior.
  * - Factory Pattern for item instantiation.
@@ -33,12 +33,22 @@ export abstract class IntelBase {
   }
 
   public getFormattedLevel(): string {
-    const labels: Record<number, string> = { 1: 'RESTRITO', 2: 'CONFIDENCIAL', 3: 'SIGILOSO', 4: 'TOP SECRET' };
+    const labels: Record<number, string> = {
+      1: 'RESTRITO',
+      2: 'CONFIDENCIAL',
+      3: 'SIGILOSO',
+      4: 'TOP SECRET',
+    };
     return labels[this.level] || 'DESCONHECIDO';
   }
 
   public getTypeLabel(): string {
-    const labels: Record<string, string> = { AUDIO: '📼 Áudio', TEXT: '💾 Textos', VISUAL: '📷 Imagens', META: '🏆 Conquistas' };
+    const labels: Record<string, string> = {
+      AUDIO: '📼 Áudio',
+      TEXT: '💾 Textos',
+      VISUAL: '📷 Imagens',
+      META: '🏆 Conquistas',
+    };
     return labels[this.type] || '❓ Desconhecido';
   }
 
@@ -70,7 +80,7 @@ export class AudioIntel extends IntelBase {
       source: this.mediaUrl,
       artist: this.metadata.artist || 'Desconhecido',
       npc: this.metadata.npc || 'Sistema',
-      duration: this.metadata.duration || 0
+      duration: this.metadata.duration || 0,
     };
   }
 }
@@ -95,7 +105,7 @@ export class VisualIntel extends IntelBase {
       url: this.mediaUrl,
       isVideo: this.isVideo(),
       category: this.category,
-      npc: this.metadata.npc || 'Câmera de Campo'
+      npc: this.metadata.npc || 'Câmera de Campo',
     };
   }
 }
@@ -117,7 +127,7 @@ export class TextIntel extends IntelBase {
     return {
       body: this.content,
       isCorrupted: this.isCorrupted(),
-      npc: this.metadata.npc || 'Terminal'
+      npc: this.metadata.npc || 'Terminal',
     };
   }
 }
@@ -132,7 +142,7 @@ export class MetaIntel extends IntelBase {
     return {
       icon: this.metadata.icon || '🏆',
       condition: this.metadata.unlockCondition || 'Secreto',
-      hint: this.metadata.hint || ''
+      hint: this.metadata.hint || '',
     };
   }
 }
@@ -149,11 +159,16 @@ export class IntelFactory {
 
   public create(item: IntelItem): IntelBase {
     switch (item.type) {
-      case 'AUDIO': return new AudioIntel(item);
-      case 'VISUAL': return new VisualIntel(item);
-      case 'TEXT': return new TextIntel(item);
-      case 'META': return new MetaIntel(item);
-      default: throw new Error(`[IntelFactory] Tipo desconhecido: ${item.type}`);
+      case 'AUDIO':
+        return new AudioIntel(item);
+      case 'VISUAL':
+        return new VisualIntel(item);
+      case 'TEXT':
+        return new TextIntel(item);
+      case 'META':
+        return new MetaIntel(item);
+      default:
+        throw new Error(`[IntelFactory] Tipo desconhecido: ${item.type}`);
     }
   }
 }
@@ -168,7 +183,7 @@ export class IntelManager {
   }
 
   public ingest(rawItems: IntelItem[]): void {
-    rawItems.forEach(raw => {
+    rawItems.forEach((raw) => {
       this.items.set(raw.id, this.factory.create(raw));
     });
   }
@@ -182,11 +197,11 @@ export class IntelManager {
   }
 
   public getByType(type: IntelType): IntelBase[] {
-    return this.getAll().filter(item => item.type === type);
+    return this.getAll().filter((item) => item.type === type);
   }
 
   public getByLevel(level: AccessLevel): IntelBase[] {
-    return this.getAll().filter(item => item.level === level);
+    return this.getAll().filter((item) => item.level === level);
   }
 
   // Advanced Sorting

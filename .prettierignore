@@ -1,0 +1,9 @@
+node_modules
+backend/dist
+backend/.firebase
+dist
+.env
+auth_users.json
+package-lock.json
+*.svg
+stats.html

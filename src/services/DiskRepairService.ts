@@ -6,8 +6,6 @@ import { activityLogger } from './ActivityLogger';
 
 export type RepairPhase = 'idle' | 'reading' | 'corrupted' | 'repairing' | 'success' | 'fail';
 
-
-
 class DiskRepairService {
   private diskRepairAllowed = false;
   private unsubscribe: (() => void) | null = null;
@@ -18,14 +16,18 @@ class DiskRepairService {
   public init() {
     if (this.initialized || typeof window === 'undefined') return;
     try {
-      this.unsubscribe = onSnapshot(doc(db, 'system', 'gameEvents'), (snap) => {
-        if (snap.exists()) {
-          this.diskRepairAllowed = !!snap.data().diskRepairAllowed;
-        }
-      }, (error) => {
-        if (error.code === 'permission-denied') return;
-        console.error("[DiskRepairService] Firestore error:", error);
-      });
+      this.unsubscribe = onSnapshot(
+        doc(db, 'system', 'gameEvents'),
+        (snap) => {
+          if (snap.exists()) {
+            this.diskRepairAllowed = !!snap.data().diskRepairAllowed;
+          }
+        },
+        (error) => {
+          if (error.code === 'permission-denied') return;
+          console.error('[DiskRepairService] Firestore error:', error);
+        },
+      );
       this.initialized = true;
     } catch (err) {}
   }
@@ -34,7 +36,11 @@ class DiskRepairService {
     if (this.unsubscribe) this.unsubscribe();
   }
 
-  public async startAnalysis(uid: string, characterId: string, onProgress: (p: number) => void): Promise<void> {
+  public async startAnalysis(
+    uid: string,
+    characterId: string,
+    onProgress: (p: number) => void,
+  ): Promise<void> {
     activityLogger.logAction('diskrepair', 'Iniciou análise de disquete');
     analyticsTracker.grantAchievement('ACH-REPAIR-APP');
 
@@ -54,7 +60,11 @@ class DiskRepairService {
     });
   }
 
-  public async startRepair(uid: string, characterId: string, onProgress: (p: number) => void): Promise<boolean> {
+  public async startRepair(
+    uid: string,
+    characterId: string,
+    onProgress: (p: number) => void,
+  ): Promise<boolean> {
     activityLogger.logAction('diskrepair', 'Iniciou processo de reparo/desmagnetização');
 
     return new Promise((resolve) => {
@@ -75,8 +85,6 @@ class DiskRepairService {
       }, 300);
     });
   }
-
-
 }
 
 export const diskRepairService = new DiskRepairService();

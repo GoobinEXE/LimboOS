@@ -1,16 +1,16 @@
-import { db } from "../lib/firebase";
-import { 
-  collection, 
-  onSnapshot, 
-  getDocs, 
-  collectionGroup, 
-  writeBatch, 
-  doc, 
-  query, 
-  orderBy, 
-  limit 
-} from "firebase/firestore";
-import { ALL_ACHIEVEMENTS } from "../data/achievements";
+import { db } from '../lib/firebase';
+import {
+  collection,
+  onSnapshot,
+  getDocs,
+  collectionGroup,
+  writeBatch,
+  doc,
+  query,
+  orderBy,
+  limit,
+} from 'firebase/firestore';
+import { ALL_ACHIEVEMENTS } from '../data/achievements';
 
 export interface PlayEvent {
   uid: string;
@@ -53,22 +53,28 @@ export class AdminAnalyticsService {
   }
 
   public subscribeToAggregatedAnalytics(callback: (data: any) => void): () => void {
-    return onSnapshot(doc(db, "system", "analytics"), (snap) => {
-      if (snap.exists()) {
-        callback(snap.data());
-      } else {
-        callback(null);
-      }
-    }, (err) => console.warn('[AdminAnalyticsService] aggregated analytics listener error:', err));
+    return onSnapshot(
+      doc(db, 'system', 'analytics'),
+      (snap) => {
+        if (snap.exists()) {
+          callback(snap.data());
+        } else {
+          callback(null);
+        }
+      },
+      (err) => console.warn('[AdminAnalyticsService] aggregated analytics listener error:', err),
+    );
   }
 
-  public subscribeToRawData(callback: (data: {
-    playEvents: PlayEvent[];
-    users: UserData[];
-    audios: AudioMetadata[];
-    unlockedAchievements: UserAchievement[];
-    stats: PlayerStats[];
-  }) => void): () => void {
+  public subscribeToRawData(
+    callback: (data: {
+      playEvents: PlayEvent[];
+      users: UserData[];
+      audios: AudioMetadata[];
+      unlockedAchievements: UserAchievement[];
+      stats: PlayerStats[];
+    }) => void,
+  ): () => void {
     let playEvents: PlayEvent[] = [];
     let users: UserData[] = [];
     let audios: AudioMetadata[] = [];
@@ -81,43 +87,47 @@ export class AdminAnalyticsService {
 
     // We keep these for now but they should eventually be paginated or replaced
     const unsubs = [
-      onSnapshot(collection(db, "users"), 
+      onSnapshot(
+        collection(db, 'users'),
         (snap) => {
-          users = snap.docs.map(d => d.data() as UserData);
+          users = snap.docs.map((d) => d.data() as UserData);
           notify();
         },
-        (err) => console.warn('[AdminAnalyticsService] users listener error:', err)
+        (err) => console.warn('[AdminAnalyticsService] users listener error:', err),
       ),
-      onSnapshot(collection(db, "audios"), 
+      onSnapshot(
+        collection(db, 'audios'),
         (snap) => {
-          audios = snap.docs.map(d => ({ id: d.id, ...(d.data() as any) }));
+          audios = snap.docs.map((d) => ({ id: d.id, ...(d.data() as any) }));
           notify();
         },
-        (err) => console.warn('[AdminAnalyticsService] audios listener error:', err)
+        (err) => console.warn('[AdminAnalyticsService] audios listener error:', err),
       ),
-      onSnapshot(collectionGroup(db, "achievements"), 
+      onSnapshot(
+        collectionGroup(db, 'achievements'),
         (snap) => {
-          unlockedAchievements = snap.docs.map(d => d.data() as UserAchievement);
+          unlockedAchievements = snap.docs.map((d) => d.data() as UserAchievement);
           notify();
         },
-        (err) => console.warn('[AdminAnalyticsService] achievements listener error:', err)
+        (err) => console.warn('[AdminAnalyticsService] achievements listener error:', err),
       ),
-      onSnapshot(collectionGroup(db, "stats"), 
+      onSnapshot(
+        collectionGroup(db, 'stats'),
         (snap) => {
-          stats = snap.docs.map(d => d.data() as PlayerStats);
+          stats = snap.docs.map((d) => d.data() as PlayerStats);
           notify();
         },
-        (err) => console.warn('[AdminAnalyticsService] stats listener error:', err)
-      )
+        (err) => console.warn('[AdminAnalyticsService] stats listener error:', err),
+      ),
     ];
 
-    return () => unsubs.forEach(u => u());
+    return () => unsubs.forEach((u) => u());
   }
 
   public async resetAnalytics(): Promise<void> {
     const [playEventsSnap, usersSnap] = await Promise.all([
       getDocs(collection(db, 'playEvents')),
-      getDocs(collection(db, 'users'))
+      getDocs(collection(db, 'users')),
     ]);
 
     let batch = writeBatch(db);
@@ -141,14 +151,18 @@ export class AdminAnalyticsService {
     const statsPromises: Promise<void>[] = [];
     usersSnap.docs.forEach((userDoc) => {
       const statsRef = doc(db, 'users', userDoc.id, 'stats', 'main');
-      batch.set(statsRef, {
-        totalListenTime: 0,
-        screwClicks: 0,
-        fidgetClicks: 0,
-        ejectWithoutPlay: 0,
-        maxVolumeTime: 0,
-        zeroVolumeTime: 0,
-      }, { merge: true });
+      batch.set(
+        statsRef,
+        {
+          totalListenTime: 0,
+          screwClicks: 0,
+          fidgetClicks: 0,
+          ejectWithoutPlay: 0,
+          maxVolumeTime: 0,
+          zeroVolumeTime: 0,
+        },
+        { merge: true },
+      );
       count++;
       if (count % 400 === 0) {
         statsPromises.push(batch.commit());
@@ -165,7 +179,7 @@ export class AdminAnalyticsService {
     users: UserData[],
     audios: AudioMetadata[],
     unlockedAchievements: UserAchievement[],
-    stats: PlayerStats[]
+    stats: PlayerStats[],
   ) {
     const now = new Date();
     const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -198,7 +212,7 @@ export class AdminAnalyticsService {
     playEvents.forEach((e) => {
       tapePlayMap.set(e.tapeId, (tapePlayMap.get(e.tapeId) ?? 0) + 1);
       userPlayMap.set(e.uid, (userPlayMap.get(e.uid) ?? 0) + 1);
-      
+
       if (e.completed) completedPlays++;
 
       const obsessionKey = `${e.uid}_${e.tapeId}`;
@@ -227,12 +241,18 @@ export class AdminAnalyticsService {
       .slice(0, 10)
       .map(([uid, count]) => {
         const user = users.find((u) => u.uid === uid);
-        return { uid, name: user?.displayName || user?.username || (uid?.slice ? uid.slice(0, 8) : 'unknown'), count };
+        return {
+          uid,
+          name: user?.displayName || user?.username || (uid?.slice ? uid.slice(0, 8) : 'unknown'),
+          count,
+        };
       });
 
-    const dailyPlaysSorted = Array.from(dailyPlays.entries()).sort(([a], [b]) => a.localeCompare(b));
+    const dailyPlaysSorted = Array.from(dailyPlays.entries()).sort(([a], [b]) =>
+      a.localeCompare(b),
+    );
     const maxDailyPlays = Math.max(...dailyPlays.values(), 1);
-    
+
     const peakHours = Array.from(hourMap.entries()).map(([h, count]) => ({ hour: h, count }));
     const maxHourCount = Math.max(...hourMap.values(), 1);
 
@@ -248,34 +268,44 @@ export class AdminAnalyticsService {
     });
 
     const achCountMap = new Map<string, number>();
-    unlockedAchievements.forEach(a => {
+    unlockedAchievements.forEach((a) => {
       achCountMap.set(a.achievementId, (achCountMap.get(a.achievementId) ?? 0) + 1);
     });
 
-    const rarityList = ALL_ACHIEVEMENTS.map(a => ({
+    const rarityList = ALL_ACHIEVEMENTS.map((a) => ({
       ...a,
       count: achCountMap.get(a.id) ?? 0,
-      percentage: users.length > 0 ? ((achCountMap.get(a.id) ?? 0) / users.length) * 100 : 0
+      percentage: users.length > 0 ? ((achCountMap.get(a.id) ?? 0) / users.length) * 100 : 0,
     })).sort((a, b) => a.count - b.count);
 
     const totalStorageSize = audios.reduce((acc, a) => acc + (a.size || 0), 0);
     const storagePercentage = (totalStorageSize / (5 * 1024 * 1024 * 1024)) * 100;
 
-    const statsTotals = stats.reduce((acc, s) => ({
-      totalListenTime: acc.totalListenTime + (s.totalListenTime || 0),
-      screwClicks: acc.screwClicks + (s.screwClicks || 0),
-      fidgetClicks: acc.fidgetClicks + (s.fidgetClicks || 0),
-      ejectWithoutPlay: acc.ejectWithoutPlay + (s.ejectWithoutPlay || 0),
-      maxVolumeTime: acc.maxVolumeTime + (s.maxVolumeTime || 0),
-      zeroVolumeTime: acc.zeroVolumeTime + (s.zeroVolumeTime || 0),
-    }), { totalListenTime: 0, screwClicks: 0, fidgetClicks: 0, ejectWithoutPlay: 0, maxVolumeTime: 0, zeroVolumeTime: 0 });
+    const statsTotals = stats.reduce(
+      (acc, s) => ({
+        totalListenTime: acc.totalListenTime + (s.totalListenTime || 0),
+        screwClicks: acc.screwClicks + (s.screwClicks || 0),
+        fidgetClicks: acc.fidgetClicks + (s.fidgetClicks || 0),
+        ejectWithoutPlay: acc.ejectWithoutPlay + (s.ejectWithoutPlay || 0),
+        maxVolumeTime: acc.maxVolumeTime + (s.maxVolumeTime || 0),
+        zeroVolumeTime: acc.zeroVolumeTime + (s.zeroVolumeTime || 0),
+      }),
+      {
+        totalListenTime: 0,
+        screwClicks: 0,
+        fidgetClicks: 0,
+        ejectWithoutPlay: 0,
+        maxVolumeTime: 0,
+        zeroVolumeTime: 0,
+      },
+    );
 
-    return { 
-      activeUsers, 
-      mostPlayed, 
-      mostActiveUsers, 
-      dailyPlaysSorted, 
-      maxDailyPlays, 
+    return {
+      activeUsers,
+      mostPlayed,
+      mostActiveUsers,
+      dailyPlaysSorted,
+      maxDailyPlays,
       weeklyGrowth,
       rarityList,
       peakHours,
@@ -291,7 +321,10 @@ export class AdminAnalyticsService {
       totalMacVolSecs: statsTotals.maxVolumeTime,
       totalZeroVolSecs: statsTotals.zeroVolumeTime,
       maxObsessionCount,
-      abandonRate: playEvents.length > 0 ? ((playEvents.length - completedPlays) / playEvents.length) * 100 : 0,
+      abandonRate:
+        playEvents.length > 0
+          ? ((playEvents.length - completedPlays) / playEvents.length) * 100
+          : 0,
       totalAchievements: unlockedAchievements.length,
       totalPlays: playEvents.length,
       completedPlays,

@@ -1,22 +1,22 @@
-import { 
-  collection, 
-  addDoc, 
-  deleteDoc, 
-  doc, 
-  query, 
-  where, 
-  orderBy, 
-  onSnapshot, 
+import {
+  collection,
+  addDoc,
+  deleteDoc,
+  doc,
+  query,
+  where,
+  orderBy,
+  onSnapshot,
   serverTimestamp,
   updateDoc,
-  getDocs
+  getDocs,
 } from 'firebase/firestore';
-import { 
-  ref, 
-  uploadBytesResumable, 
-  getDownloadURL, 
+import {
+  ref,
+  uploadBytesResumable,
+  getDownloadURL,
   deleteObject,
-  uploadBytes
+  uploadBytes,
 } from 'firebase/storage';
 import { db, storage } from '../lib/firebase';
 import { MediaAsset, MediaType } from '../types/media';
@@ -39,9 +39,9 @@ class MediaService {
    * Upload file and create asset record
    */
   async uploadMedia(
-    file: File, 
-    uploadedBy: string, 
-    onProgress?: (progress: number) => void
+    file: File,
+    uploadedBy: string,
+    onProgress?: (progress: number) => void,
   ): Promise<MediaAsset> {
     const type = this.getMediaType(file.type);
     const timestamp = Date.now();
@@ -61,9 +61,9 @@ class MediaService {
         async () => {
           try {
             const url = await getDownloadURL(uploadTask.snapshot.ref);
-            
+
             let metadata: MediaAsset['metadata'] = {
-              title: file.name.replace(/\.[^/.]+$/, ""),
+              title: file.name.replace(/\.[^/.]+$/, ''),
             };
 
             // Attempt to parse metadata for audio
@@ -90,7 +90,7 @@ class MediaService {
               type,
               uploadedAt: serverTimestamp() as any,
               uploadedBy,
-              metadata
+              metadata,
             };
 
             const docRef = await addDoc(collection(db, this.collectionName), assetData);
@@ -98,7 +98,7 @@ class MediaService {
           } catch (error) {
             reject(error);
           }
-        }
+        },
       );
     });
   }
@@ -108,15 +108,19 @@ class MediaService {
    */
   subscribeToMedia(callback: (assets: MediaAsset[]) => void, type?: MediaType) {
     let q = query(collection(db, this.collectionName), orderBy('uploadedAt', 'desc'));
-    
+
     if (type) {
-      q = query(collection(db, this.collectionName), where('type', '==', type), orderBy('uploadedAt', 'desc'));
+      q = query(
+        collection(db, this.collectionName),
+        where('type', '==', type),
+        orderBy('uploadedAt', 'desc'),
+      );
     }
 
     return onSnapshot(q, (snapshot) => {
-      const assets = snapshot.docs.map(doc => ({
+      const assets = snapshot.docs.map((doc) => ({
         id: doc.id,
-        ...doc.data()
+        ...doc.data(),
       })) as MediaAsset[];
       callback(assets);
     });
@@ -129,7 +133,7 @@ class MediaService {
     try {
       // 1. Delete from Storage
       const storageRef = ref(storage, asset.storagePath);
-      await deleteObject(storageRef).catch(err => {
+      await deleteObject(storageRef).catch((err) => {
         console.warn('File not found in storage, proceeding with Firestore deletion', err);
       });
 
@@ -155,10 +159,14 @@ class MediaService {
   async getAllMedia(type?: MediaType): Promise<MediaAsset[]> {
     let q = query(collection(db, this.collectionName), orderBy('uploadedAt', 'desc'));
     if (type) {
-      q = query(collection(db, this.collectionName), where('type', '==', type), orderBy('uploadedAt', 'desc'));
+      q = query(
+        collection(db, this.collectionName),
+        where('type', '==', type),
+        orderBy('uploadedAt', 'desc'),
+      );
     }
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as MediaAsset[];
+    return snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() })) as MediaAsset[];
   }
 }
 

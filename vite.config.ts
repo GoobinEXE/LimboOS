@@ -1,13 +1,27 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import svgr from 'vite-plugin-svgr';
+import { visualizer } from 'rollup-plugin-visualizer';
 import path from 'path';
-import {defineConfig, loadEnv} from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig(({mode}) => {
+export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   return {
-    plugins: [react(), tailwindcss()],
+    plugins: [
+      react(),
+      tailwindcss(),
+      svgr(),
+      visualizer({
+        filename: 'stats.html',
+        open: false,
+        gzipSize: true,
+        brotliSize: true,
+      }),
+    ],
     build: {
+      outDir: 'backend/dist',
+      emptyOutDir: true,
       chunkSizeWarningLimit: 1000,
       target: 'esnext',
       minify: 'esbuild',
@@ -17,10 +31,10 @@ export default defineConfig(({mode}) => {
             firebase: ['firebase/app', 'firebase/firestore', 'firebase/auth', 'firebase/storage'],
             vendor: ['react', 'react-dom', 'react-router-dom'],
             animations: ['motion'],
-            scanner: ['qr-scanner', 'react-qr-code']
-          }
-        }
-      }
+            scanner: ['qr-scanner', 'react-qr-code'],
+          },
+        },
+      },
     },
     resolve: {
       alias: {

@@ -12,7 +12,7 @@ export default function App() {
     e.preventDefault();
     setError(null);
     setIsLoggingIn(true);
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    await new Promise((resolve) => setTimeout(resolve, 2000));
     if (email === 'admin@industria.com' && password === '123456') {
       setIsSuccess(true);
     } else {
@@ -42,14 +42,11 @@ export default function App() {
             exit={{ opacity: 0, scale: 1.05, y: -20 }}
             className="w-full max-max-w-md relative"
           >
-      
             <div className="bg-surface-container-low p-1 relative shadow-2xl">
-        
               <div className="absolute -top-3 right-6 bg-primary px-2 py-0.5 text-[10px] font-display font-bold text-black tracking-widest uppercase z-10">
                 MOD-AUTH-V4
               </div>
               <div className="bg-surface p-8 md:p-12">
-          
                 <div className="mb-12 border-l-4 border-primary pl-6">
                   <h1 className="font-display text-4xl font-bold text-white tracking-tight uppercase mb-2">
                     Acesso ao <span className="text-primary">Terminal</span>
@@ -59,7 +56,6 @@ export default function App() {
                   </p>
                 </div>
                 <form onSubmit={handleLogin} className="space-y-8">
-            
                   <div className="space-y-6">
                     <div className="group">
                       <label className="block text-[10px] font-display font-bold uppercase tracking-[0.2em] mb-2 transition-colors group-focus-within:text-primary">
@@ -100,7 +96,7 @@ export default function App() {
                       </div>
                     </div>
                   </div>
-            
+
                   <AnimatePresence>
                     {error && (
                       <motion.div
@@ -116,7 +112,7 @@ export default function App() {
                       </motion.div>
                     )}
                   </AnimatePresence>
-            
+
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
                     <button
                       type="button"
@@ -138,14 +134,17 @@ export default function App() {
                       ) : (
                         <>
                           Iniciar Sessão
-                          <ChevronRight size={16} className="transition-transform group-hover:translate-x-1" />
+                          <ChevronRight
+                            size={16}
+                            className="transition-transform group-hover:translate-x-1"
+                          />
                         </>
                       )}
                     </button>
                   </div>
                 </form>
               </div>
-        
+
               <div className="bg-surface-container-highest h-12 flex items-center px-8 justify-between">
                 <div className="flex gap-1">
                   {[1, 2, 3, 4, 5].map((i) => (
@@ -211,7 +210,9 @@ export default function App() {
         <div className="space-y-4">
           <div className="flex items-center gap-3">
             <Cpu size={14} className="text-primary" />
-            <span className="text-[10px] font-display font-bold uppercase tracking-widest text-industrial-silver">Processador Central</span>
+            <span className="text-[10px] font-display font-bold uppercase tracking-widest text-industrial-silver">
+              Processador Central
+            </span>
           </div>
           <div className="w-48 h-1 bg-surface-container-highest overflow-hidden">
             <motion.div
@@ -222,18 +223,28 @@ export default function App() {
           </div>
         </div>
         <div className="space-y-2">
-          <div className="text-[9px] font-display text-industrial-silver/40 uppercase tracking-widest">Localização do Nó</div>
-          <div className="text-xs font-display font-bold text-industrial-silver uppercase">Setor-7G</div>
+          <div className="text-[9px] font-display text-industrial-silver/40 uppercase tracking-widest">
+            Localização do Nó
+          </div>
+          <div className="text-xs font-display font-bold text-industrial-silver uppercase">
+            Setor-7G
+          </div>
         </div>
         <div className="space-y-2">
-          <div className="text-[9px] font-display text-industrial-silver/40 uppercase tracking-widest">Uptime do Sistema</div>
-          <div className="text-xs font-display font-bold text-industrial-silver uppercase">1.429:12:04</div>
+          <div className="text-[9px] font-display text-industrial-silver/40 uppercase tracking-widest">
+            Uptime do Sistema
+          </div>
+          <div className="text-xs font-display font-bold text-industrial-silver uppercase">
+            1.429:12:04
+          </div>
         </div>
       </div>
 
       <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 opacity-30">
         <div className="h-px w-12 bg-industrial-silver" />
-        <div className="text-[10px] font-display font-bold uppercase tracking-[0.4em]">Indústrias Smile © 2026</div>
+        <div className="text-[10px] font-display font-bold uppercase tracking-[0.4em]">
+          Indústrias Smile © 2026
+        </div>
         <div className="h-px w-12 bg-industrial-silver" />
       </div>
     </div>

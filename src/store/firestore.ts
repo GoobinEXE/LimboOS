@@ -16,15 +16,17 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { storage, db } from '../lib/firebase';
-import { 
-  PlayerData, 
-  PlayerStats, 
+import {
+  PlayerData,
+  PlayerStats,
   MasterAccount,
   CharacterData,
-  LimboGlobalState, 
-  GalleryImage, 
+  LimboGlobalState,
+  GalleryImage,
   GalleryCategory,
-  QrRedirect
+  QrRedirect,
+  ActiveSession,
+  SessionSlot,
 } from '../types/player';
 import type { IntelItem } from '../types/intel';
 
@@ -40,8 +42,58 @@ const DEFAULT_STATS: PlayerStats = {
 // --- Admin Types ---
 export interface PlayerMeta extends MasterAccount {
   username?: string;
-  forceTerminalOpen?: boolean;
-  forceMacOpen?: boolean;
+}
+
+// --- Active Session Presence ---
+
+export const SESSION_ONLINE_TTL_MS = 90_000;
+export const SESSION_HEARTBEAT_MS = 45_000;
+
+export function isSessionOnline(
+  lastSeenAt: ActiveSession['lastSeenAt'] | null | undefined,
+  ttlMs = SESSION_ONLINE_TTL_MS,
+): boolean {
+  if (!lastSeenAt?.toDate) return false;
+  return Date.now() - lastSeenAt.toDate().getTime() < ttlMs;
+}
+
+export async function publishActiveSession(
+  uid: string,
+  characterId: string,
+  codinome: string,
+): Promise<void> {
+  await setDoc(
+    doc(db, 'activeSessions', uid),
+    { uid, characterId, codinome, lastSeenAt: serverTimestamp() },
+    { merge: true },
+  );
+}
+
+export async function clearActiveSession(uid: string): Promise<void> {
+  await deleteDoc(doc(db, 'activeSessions', uid));
+}
+
+async function verifySessionSlot(slot: SessionSlot): Promise<boolean> {
+  const sessionSnap = await getDoc(doc(db, 'activeSessions', slot.uid));
+  if (!sessionSnap.exists()) return false;
+  const session = sessionSnap.data() as ActiveSession;
+  if (session.characterId !== slot.characterId) return false;
+  return isSessionOnline(session.lastSeenAt);
+}
+
+async function clearForceFlagForAllCharacters(
+  uid: string,
+  field: 'forceTerminalOpen' | 'forceMacOpen',
+  batch: ReturnType<typeof writeBatch>,
+): Promise<void> {
+  const charsSnap = await getDocs(collection(db, 'users', uid, 'characters'));
+  charsSnap.docs.forEach((charDoc) => {
+    batch.set(
+      doc(db, 'users', uid, 'characters', charDoc.id),
+      { [field]: false },
+      { merge: true },
+    );
+  });
 }
 
 // --- Account Management ---
@@ -86,16 +138,15 @@ export async function loadMasterAccount(uid: string): Promise<MasterAccount> {
   return {
     uid,
     email: data?.email || '',
-    masterName: data?.masterName || data?.displayName || 'Agente',
+    masterName: data?.masterName || 'Agente',
     role: data?.role || 'player',
     createdAt: data?.createdAt || null,
-    ...data
+    ...data,
   } as MasterAccount;
 }
 
-
 export async function createUserDoc(uid: string, email: string, masterId: string): Promise<void> {
-  const attemptWrite = () => 
+  const attemptWrite = () =>
     setDoc(doc(db, 'users', uid), {
       uid,
       email,
@@ -115,17 +166,23 @@ export async function createUserDoc(uid: string, email: string, masterId: string
 }
 
 export async function updateLastLogin(uid: string): Promise<void> {
-  await setDoc(doc(db, 'users', uid), {
-    lastLogin: serverTimestamp(),
-  }, { merge: true });
+  await setDoc(
+    doc(db, 'users', uid),
+    {
+      lastLogin: serverTimestamp(),
+    },
+    { merge: true },
+  );
 }
 
 // --- Character Management ---
 
 export async function fetchCharacters(uid: string): Promise<CharacterData[]> {
   if (!uid) return [];
-  const snap = await getDocs(query(collection(db, 'users', uid, 'characters'), orderBy('createdAt', 'desc')));
-  return snap.docs.map(d => ({ id: d.id, ...d.data() } as CharacterData));
+  const snap = await getDocs(
+    query(collection(db, 'users', uid, 'characters'), orderBy('createdAt', 'desc')),
+  );
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }) as CharacterData);
 }
 
 export async function createCharacter(uid: string, codinome: string): Promise<CharacterData> {
@@ -143,13 +200,13 @@ export async function createCharacter(uid: string, codinome: string): Promise<Ch
 
 export async function loadPlayerData(uid: string, characterId: string): Promise<PlayerData> {
   if (!uid || !characterId) throw new Error('LoadPlayerData failed: Missing identifiers');
-  
+
   const [accountSnap, charSnap, statsSnap, achievementsSnap, intelSnap] = await Promise.all([
     getDoc(doc(db, 'users', uid)),
     getDoc(doc(db, 'users', uid, 'characters', characterId)),
     getDoc(doc(db, 'users', uid, 'characters', characterId, 'stats', 'main')),
     getDocs(collection(db, 'users', uid, 'characters', characterId, 'achievements')),
-    getDocs(collection(db, 'users', uid, 'characters', characterId, 'intel'))
+    getDocs(collection(db, 'users', uid, 'characters', characterId, 'intel')),
   ]);
 
   if (!accountSnap.exists() || !charSnap.exists()) {
@@ -160,13 +217,15 @@ export async function loadPlayerData(uid: string, characterId: string): Promise<
   const account: MasterAccount = {
     uid,
     email: accountData?.email || '',
-    masterName: accountData?.masterName || accountData?.displayName || 'Agente',
+    masterName: accountData?.masterName || 'Agente',
     role: accountData?.role || 'player',
     createdAt: accountData?.createdAt || null,
-    ...accountData
+    ...accountData,
   };
   const character = { id: characterId, ...charSnap.data() } as CharacterData;
-  const stats = statsSnap.exists() ? { ...DEFAULT_STATS, ...(statsSnap.data() as Partial<PlayerStats>) } : DEFAULT_STATS;
+  const stats = statsSnap.exists()
+    ? { ...DEFAULT_STATS, ...(statsSnap.data() as Partial<PlayerStats>) }
+    : DEFAULT_STATS;
 
   return {
     ...account,
@@ -180,17 +239,28 @@ export async function loadPlayerData(uid: string, characterId: string): Promise<
 
 // --- Character Progress ---
 
-export async function firestoreUnlockIntel(uid: string, characterId: string, intelId: string, campaignId?: string): Promise<void> {
+export async function firestoreUnlockIntel(
+  uid: string,
+  characterId: string,
+  intelId: string,
+  campaignId?: string,
+): Promise<void> {
   const unlockData = {
     intelId,
     unlockedAt: serverTimestamp(),
     campaignId: campaignId || null,
-    type: 'AUDIO' // Default type; overridden by IntelService with proper type
+    type: 'AUDIO', // Default type; overridden by IntelService with proper type
   };
-  await setDoc(doc(db, 'users', uid, 'characters', characterId, 'intel', intelId), unlockData, { merge: true });
+  await setDoc(doc(db, 'users', uid, 'characters', characterId, 'intel', intelId), unlockData, {
+    merge: true,
+  });
 }
 
-export async function firestoreGrantAchievements(uid: string, characterId: string, achievementIds: string[]): Promise<void> {
+export async function firestoreGrantAchievements(
+  uid: string,
+  characterId: string,
+  achievementIds: string[],
+): Promise<void> {
   const batch = writeBatch(db);
   achievementIds.forEach((id) => {
     batch.set(doc(db, 'users', uid, 'characters', characterId, 'achievements', id), {
@@ -201,84 +271,178 @@ export async function firestoreGrantAchievements(uid: string, characterId: strin
   await batch.commit();
 }
 
-export async function firestoreUpdateStats(uid: string, characterId: string, statsDelta: Partial<PlayerStats>): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'characters', characterId, 'stats', 'main'), statsDelta, { merge: true });
+export async function firestoreUpdateStats(
+  uid: string,
+  characterId: string,
+  statsDelta: Partial<PlayerStats>,
+): Promise<void> {
+  await setDoc(doc(db, 'users', uid, 'characters', characterId, 'stats', 'main'), statsDelta, {
+    merge: true,
+  });
 }
 
-export async function firestoreUpdateSpotifyPlaylist(uid: string, characterId: string, url: string): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'characters', characterId), { spotifyPlaylistUrl: url }, { merge: true });
+export async function firestoreUpdateSpotifyPlaylist(
+  uid: string,
+  characterId: string,
+  url: string,
+): Promise<void> {
+  await setDoc(
+    doc(db, 'users', uid, 'characters', characterId),
+    { spotifyPlaylistUrl: url },
+    { merge: true },
+  );
 }
 
-export async function firestoreUpdatePhoneNumber(uid: string, characterId: string, phoneNumber: string): Promise<void> {
+export async function firestoreUpdatePhoneNumber(
+  uid: string,
+  characterId: string,
+  phoneNumber: string,
+): Promise<void> {
   await setDoc(doc(db, 'users', uid, 'characters', characterId), { phoneNumber }, { merge: true });
 }
 
-export async function firestoreSetCampaign(uid: string, characterId: string, campaignId: string): Promise<void> {
+export async function firestoreSetCampaign(
+  uid: string,
+  characterId: string,
+  campaignId: string,
+): Promise<void> {
   await setDoc(doc(db, 'users', uid, 'characters', characterId), { campaignId }, { merge: true });
 }
 
-export async function updateAgentStatus(uid: string, characterId: string, status: 'vivo' | 'morto' | 'desaparecido'): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'characters', characterId), { agentStatus: status }, { merge: true });
+export async function updateAgentStatus(
+  uid: string,
+  characterId: string,
+  status: 'vivo' | 'morto' | 'desaparecido',
+): Promise<void> {
+  await setDoc(
+    doc(db, 'users', uid, 'characters', characterId),
+    { agentStatus: status },
+    { merge: true },
+  );
 }
 
-export async function updateDangerLevel(uid: string, characterId: string, level: number): Promise<void> {
-  await setDoc(doc(db, 'users', uid, 'characters', characterId), { dangerLevel: Math.max(1, Math.min(5, level)) }, { merge: true });
+export async function updateDangerLevel(
+  uid: string,
+  characterId: string,
+  level: number,
+): Promise<void> {
+  await setDoc(
+    doc(db, 'users', uid, 'characters', characterId),
+    { dangerLevel: Math.max(1, Math.min(5, level)) },
+    { merge: true },
+  );
 }
 
-export async function updateCodinome(uid: string, characterId: string, newCodinome: string): Promise<void> {
+export async function updateCodinome(
+  uid: string,
+  characterId: string,
+  newCodinome: string,
+): Promise<void> {
   const trimmed = newCodinome.trim();
   if (!trimmed) return;
-  await setDoc(doc(db, 'users', uid, 'characters', characterId), { codinome: trimmed }, { merge: true });
+  await setDoc(
+    doc(db, 'users', uid, 'characters', characterId),
+    { codinome: trimmed },
+    { merge: true },
+  );
 }
 
 // --- Profile Photos ---
 
-export async function uploadProfilePhoto(uid: string, characterId: string, file: File): Promise<{ url: string }> {
+export async function uploadProfilePhoto(
+  uid: string,
+  characterId: string,
+  file: File,
+): Promise<{ url: string }> {
   const photoId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const storageRef = ref(storage, `profilePhotos/${uid}/${characterId}/${photoId}`);
   await uploadBytes(storageRef, file);
   const url = await getDownloadURL(storageRef);
-  await setDoc(doc(db, 'users', uid, 'characters', characterId), { profilePhotoUrl: url }, { merge: true });
+  await setDoc(
+    doc(db, 'users', uid, 'characters', characterId),
+    { profilePhotoUrl: url },
+    { merge: true },
+  );
   return { url };
 }
 
 // --- Global/Admin System State ---
 
-export async function setTerminalStateForUsers(uids: string[], force: boolean, grant: boolean): Promise<void> {
+export async function setTerminalStateForSessions(
+  slots: SessionSlot[],
+  force: boolean,
+  grant: boolean,
+): Promise<void> {
   const batch = writeBatch(db);
-  uids.forEach((uid) => {
-    batch.set(doc(db, 'users', uid), { 
-      forceTerminalOpen: force,
-      hasTerminalAccess: grant 
-    }, { merge: true });
-  });
+
+  for (const slot of slots) {
+    if (force) {
+      const online = await verifySessionSlot(slot);
+      if (!online) continue;
+      batch.set(
+        doc(db, 'users', slot.uid, 'characters', slot.characterId),
+        { forceTerminalOpen: true },
+        { merge: true },
+      );
+    } else {
+      await clearForceFlagForAllCharacters(slot.uid, 'forceTerminalOpen', batch);
+    }
+    batch.set(doc(db, 'users', slot.uid), { hasTerminalAccess: grant }, { merge: true });
+  }
+
   await batch.commit();
 }
 
-export async function setMacStateForUsers(uids: string[], force: boolean, grant: boolean): Promise<void> {
+export async function setMacStateForSessions(
+  slots: SessionSlot[],
+  force: boolean,
+  grant: boolean,
+): Promise<void> {
   const batch = writeBatch(db);
-  uids.forEach((uid) => {
-    batch.set(doc(db, 'users', uid), { 
-      forceMacOpen: force, 
-      hasMacAccess: grant 
-    }, { merge: true });
-  });
+
+  for (const slot of slots) {
+    if (force) {
+      const online = await verifySessionSlot(slot);
+      if (!online) continue;
+      batch.set(
+        doc(db, 'users', slot.uid, 'characters', slot.characterId),
+        { forceMacOpen: true },
+        { merge: true },
+      );
+    } else {
+      await clearForceFlagForAllCharacters(slot.uid, 'forceMacOpen', batch);
+    }
+    batch.set(doc(db, 'users', slot.uid), { hasMacAccess: grant }, { merge: true });
+  }
+
   await batch.commit();
 }
 
-export async function checkTerminalClosed(uid: string): Promise<void> {
-  await setDoc(doc(db, 'users', uid), { forceTerminalOpen: false }, { merge: true });
+export async function checkTerminalClosed(uid: string, characterId: string): Promise<void> {
+  await setDoc(
+    doc(db, 'users', uid, 'characters', characterId),
+    { forceTerminalOpen: false },
+    { merge: true },
+  );
 }
 
-export async function checkMacClosed(uid: string): Promise<void> {
-  await setDoc(doc(db, 'users', uid), { forceMacOpen: false }, { merge: true });
+export async function checkMacClosed(uid: string, characterId: string): Promise<void> {
+  await setDoc(
+    doc(db, 'users', uid, 'characters', characterId),
+    { forceMacOpen: false },
+    { merge: true },
+  );
 }
 
 export async function setLimboMilitarySeizureGlobal(seized: boolean): Promise<void> {
-  await setDoc(doc(db, 'system', 'limboState'), { 
-    seized,
-    seizedAt: seized ? serverTimestamp() : null
-  }, { merge: true });
+  await setDoc(
+    doc(db, 'system', 'limboState'),
+    {
+      seized,
+      seizedAt: seized ? serverTimestamp() : null,
+    },
+    { merge: true },
+  );
 }
 
 export async function fetchLimboGlobalState(): Promise<LimboGlobalState> {
@@ -298,9 +462,13 @@ export async function firestoreMarkThreadReadGlobal(threadId: string): Promise<v
   });
 }
 
-// --- Legacy & Shared Utils ---
+// --- Shared Utils ---
 
-export async function recordPlayEvent(uid: string, characterId: string, tapeId: string): Promise<string> {
+export async function recordPlayEvent(
+  uid: string,
+  characterId: string,
+  tapeId: string,
+): Promise<string> {
   const docRef = await addDoc(collection(db, 'playEvents'), {
     uid,
     characterId,
@@ -319,7 +487,10 @@ export async function generateAgentId(uid: string, characterId: string): Promise
   const charRef = doc(db, 'users', uid, 'characters', characterId);
   const snap = await getDoc(charRef);
   if (snap.exists() && snap.data().agentId) return snap.data().agentId;
-  const agentId = Array.from(crypto.getRandomValues(new Uint8Array(3))).map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  const agentId = Array.from(crypto.getRandomValues(new Uint8Array(3)))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('')
+    .toUpperCase();
   await setDoc(charRef, { agentId }, { merge: true });
   return agentId;
 }
@@ -336,7 +507,7 @@ export async function fetchAudioTapesByIds(audioIds: string[]) {
     const chunk = audioIds.slice(i, i + 30);
     const q = query(collection(db, 'mediaAssets'), where('__name__', 'in', chunk));
     const snap = await getDocs(q);
-    snap.docs.forEach(d => {
+    snap.docs.forEach((d) => {
       audios.push({ id: d.id, ...d.data() });
     });
   }
@@ -345,7 +516,7 @@ export async function fetchAudioTapesByIds(audioIds: string[]) {
 
 export async function fetchAllMediaAssets() {
   const snap = await getDocs(collection(db, 'mediaAssets'));
-  return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+  return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
 /**
@@ -382,12 +553,15 @@ export async function updateRemoteIntel(item: IntelItem): Promise<void> {
     if (item.metadata.chapter !== undefined) metadata.chapter = item.metadata.chapter;
     if (item.metadata.duration !== undefined) metadata.duration = item.metadata.duration;
     if (item.metadata.isSecret !== undefined) metadata.isSecret = item.metadata.isSecret;
-    if (item.metadata.visualCategory !== undefined) metadata.category = item.metadata.visualCategory;
+    if (item.metadata.visualCategory !== undefined)
+      metadata.category = item.metadata.visualCategory;
     if (item.metadata.imageUrl !== undefined) metadata.imageUrl = item.metadata.imageUrl;
     if (item.metadata.icon !== undefined) metadata.icon = item.metadata.icon;
     if (item.metadata.hint !== undefined) metadata.hint = item.metadata.hint;
-    if (item.metadata.unlockCondition !== undefined) metadata.unlockCondition = item.metadata.unlockCondition;
-    if (item.metadata.achievementRuleId !== undefined) metadata.achievementRuleId = item.metadata.achievementRuleId;
+    if (item.metadata.unlockCondition !== undefined)
+      metadata.unlockCondition = item.metadata.unlockCondition;
+    if (item.metadata.achievementRuleId !== undefined)
+      metadata.achievementRuleId = item.metadata.achievementRuleId;
   }
 
   const updateData: any = {
@@ -413,18 +587,26 @@ export async function fetchQrRedirect(sourceId: string): Promise<string | null> 
 
 export async function fetchAllQrRedirects(): Promise<QrRedirect[]> {
   const snap = await getDocs(collection(db, 'qrRedirects'));
-  return snap.docs.map(d => ({ sourceId: d.id, ...d.data() } as QrRedirect));
+  return snap.docs.map((d) => ({ sourceId: d.id, ...d.data() }) as QrRedirect);
 }
 
 export function subscribeToQrRedirects(callback: (redirects: QrRedirect[]) => void): () => void {
   const q = collection(db, 'qrRedirects');
-  return onSnapshot(q, (snap) => {
-    const list = snap.docs.map(d => ({ sourceId: d.id, ...d.data() } as QrRedirect));
-    callback(list);
-  }, (err) => console.warn('[Firestore] subscribeToQrRedirects error:', err));
+  return onSnapshot(
+    q,
+    (snap) => {
+      const list = snap.docs.map((d) => ({ sourceId: d.id, ...d.data() }) as QrRedirect);
+      callback(list);
+    },
+    (err) => console.warn('[Firestore] subscribeToQrRedirects error:', err),
+  );
 }
 
-export async function saveQrRedirect(sourceId: string, targetId: string, reason?: string): Promise<void> {
+export async function saveQrRedirect(
+  sourceId: string,
+  targetId: string,
+  reason?: string,
+): Promise<void> {
   await setDoc(doc(db, 'qrRedirects', sourceId), {
     targetId,
     reason: reason || '',

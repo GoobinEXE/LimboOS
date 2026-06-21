@@ -74,9 +74,8 @@ export default function QrScanner({ onDetected, onCancel }: QrScannerProps) {
         preferredCamera: 'environment',
         maxScansPerSecond: 12,
         calculateScanRegion,
-        onDecodeError: () => {
-        },
-      }
+        onDecodeError: () => {},
+      },
     );
     scannerRef.current = scanner;
     scanner
@@ -99,8 +98,7 @@ export default function QrScanner({ onDetected, onCancel }: QrScannerProps) {
       if (s) {
         try {
           s.destroy();
-        } catch {
-        }
+        } catch {}
       }
     };
   }, []);

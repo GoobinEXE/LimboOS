@@ -118,5 +118,3 @@ export interface PlayerIntelCollection {
     meta: number;
   };
 }
-
-

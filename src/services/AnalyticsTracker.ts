@@ -1,6 +1,11 @@
 import type { PlayerData, PlayerStats } from '../types/player';
 import type { IntelItem } from '../types/intel';
-import { recordPlayEvent, markPlayEventCompleted, firestoreUpdateStats, firestoreGrantAchievements } from '../store/firestore';
+import {
+  recordPlayEvent,
+  markPlayEventCompleted,
+  firestoreUpdateStats,
+  firestoreGrantAchievements,
+} from '../store/firestore';
 import { checkNewAchievements } from '../data/achievements';
 import { intelRegistry } from '../data/intel_registry';
 import type { Toast } from '../components/ToastNotification';
@@ -14,10 +19,10 @@ export class AnalyticsTracker {
   private syncTimer: number | null = null;
   private activePlayEventId: string | null = null;
   private currentVolume: number = 80;
-  
+
   private localStats: PlayerStats | null = null;
   private playerData: PlayerData | null = null;
-  
+
   private onStatsSync: ((stats: PlayerStats, data: PlayerData) => void) | null = null;
   private onToast: ((toast: Omit<Toast, 'id'>) => void) | null = null;
 
@@ -31,24 +36,32 @@ export class AnalyticsTracker {
   }
 
   public init(
-    playerData: PlayerData, 
-    initialStats: PlayerStats, 
+    playerData: PlayerData,
+    initialStats: PlayerStats,
     onStatsSync: (stats: PlayerStats, data: PlayerData) => void,
-    onToast: (toast: Omit<Toast, 'id'>) => void
+    onToast: (toast: Omit<Toast, 'id'>) => void,
   ) {
     this.playerData = playerData;
     this.localStats = initialStats;
     this.onStatsSync = onStatsSync;
     this.onToast = onToast;
-    
+
     // Auto-initialize activity logger context
-    activityLogger.setUser(playerData.uid, playerData.character.codinome, playerData.activeCharacterId);
-    
+    activityLogger.setUser(
+      playerData.uid,
+      playerData.character.codinome,
+      playerData.activeCharacterId,
+    );
+
     // Initialize Firebase Analytics with user identity
     firebaseAnalytics.init().then(() => {
-      firebaseAnalytics.setUser(playerData.uid, playerData.activeCharacterId, playerData.character.codinome);
+      firebaseAnalytics.setUser(
+        playerData.uid,
+        playerData.activeCharacterId,
+        playerData.character.codinome,
+      );
     });
-    
+
     this.startBackgroundSync();
   }
 
@@ -59,7 +72,7 @@ export class AnalyticsTracker {
   public updatePlayerData(data: PlayerData) {
     this.playerData = data;
     if (data.uid && data.character?.codinome) {
-        activityLogger.setUser(data.uid, data.character.codinome, data.activeCharacterId);
+      activityLogger.setUser(data.uid, data.character.codinome, data.activeCharacterId);
     }
   }
 
@@ -68,27 +81,31 @@ export class AnalyticsTracker {
     this.localStats[key] = (this.localStats[key] as number) + amount;
     this.syncLocalChanges();
     this.checkAchievements();
-    
+
     if (key === 'fidgetClicks' && typeof window !== 'undefined' && window.navigator?.vibrate) {
-      try { window.navigator.vibrate(50); } catch(e) {}
+      try {
+        window.navigator.vibrate(50);
+      } catch (e) {}
     }
   }
 
   public startPlayback(intel: IntelItem) {
     if (!this.playerData) return;
     recordPlayEvent(this.playerData.uid, this.playerData.activeCharacterId, intel.id)
-      .then(id => this.activePlayEventId = id)
+      .then((id) => (this.activePlayEventId = id))
       .catch(console.error);
-    
-    activityLogger.logAction('tape_play', `Iniciou reprodução: ${intel.title}`, { intelId: intel.id });
-    
+
+    activityLogger.logAction('tape_play', `Iniciou reprodução: ${intel.title}`, {
+      intelId: intel.id,
+    });
+
     // Firebase Analytics: tape engagement tracking
     firebaseAnalytics.logTapePlay(
-      intel.id, 
-      intel.type || 'AUDIO', 
-      this.playerData.character?.campaignId
+      intel.id,
+      intel.type || 'AUDIO',
+      this.playerData.character?.campaignId,
     );
-    
+
     if (this.listenTimer) clearInterval(this.listenTimer);
     this.listenTimer = window.setInterval(() => this.tick(), 5000);
   }
@@ -104,12 +121,12 @@ export class AnalyticsTracker {
       this.activePlayEventId = null;
     }
     activityLogger.logAction('tape_end', 'Reprodução finalizada');
-    
+
     // Firebase Analytics: completion tracking
     if (this.localStats) {
       firebaseAnalytics.logTapeCompleted(
         this.activePlayEventId || 'unknown',
-        this.localStats.totalListenTime
+        this.localStats.totalListenTime,
       );
     }
   }
@@ -121,7 +138,7 @@ export class AnalyticsTracker {
     this.localStats.totalListenTime += 5;
     if (this.currentVolume === 100) this.localStats.maxVolumeTime += 5;
     if (this.currentVolume === 0) this.localStats.zeroVolumeTime += 5;
-    
+
     this.tickCount++;
     if (this.tickCount % 6 === 0) {
       this.syncLocalChanges();
@@ -141,7 +158,11 @@ export class AnalyticsTracker {
       if (!currentUser || currentUser.uid !== this.playerData.uid) {
         return;
       }
-      firestoreUpdateStats(this.playerData.uid, this.playerData.activeCharacterId, this.localStats).catch(console.error);
+      firestoreUpdateStats(
+        this.playerData.uid,
+        this.playerData.activeCharacterId,
+        this.localStats,
+      ).catch(console.error);
     }
   }
 
@@ -173,18 +194,30 @@ export class AnalyticsTracker {
     const profile = { ...this.playerData, stats: this.localStats };
     const intelItems = this.resolveOwnedIntelForAchievements();
     const newAchievements = checkNewAchievements(profile, intelItems, scanTimes.length);
-    
+
     if (newAchievements.length > 0) {
-      firestoreGrantAchievements(this.playerData.uid, this.playerData.activeCharacterId, newAchievements.map(a => a.id))
-        .catch(err => console.warn('[AnalyticsTracker] Failed to grant achievements:', err));
-      
+      firestoreGrantAchievements(
+        this.playerData.uid,
+        this.playerData.activeCharacterId,
+        newAchievements.map((a) => a.id),
+      ).catch((err) => console.warn('[AnalyticsTracker] Failed to grant achievements:', err));
+
       this.forceSyncToServer();
-      newAchievements.forEach(ach => {
-        if (this.onToast) this.onToast({ type: 'achievement', title: 'Conquista!', subtitle: ach.title, icon: ach.icon });
+      newAchievements.forEach((ach) => {
+        if (this.onToast)
+          this.onToast({
+            type: 'achievement',
+            title: 'Conquista!',
+            subtitle: ach.title,
+            icon: ach.icon,
+          });
         // Firebase Analytics: achievement tracking for ML predictions
         firebaseAnalytics.logAchievementUnlocked(ach.id);
       });
-      this.playerData.achievementIds = [...this.playerData.achievementIds, ...newAchievements.map(a => a.id)];
+      this.playerData.achievementIds = [
+        ...this.playerData.achievementIds,
+        ...newAchievements.map((a) => a.id),
+      ];
       this.syncLocalChanges();
     }
   }
@@ -192,15 +225,21 @@ export class AnalyticsTracker {
   public grantAchievement(id: string) {
     if (!this.playerData || !this.localStats) return;
     if (this.playerData.achievementIds.includes(id)) return;
-    
-    firestoreGrantAchievements(this.playerData.uid, this.playerData.activeCharacterId, [id])
-      .catch(err => console.warn('[AnalyticsTracker] Failed to grant achievement:', err));
-    
+
+    firestoreGrantAchievements(this.playerData.uid, this.playerData.activeCharacterId, [id]).catch(
+      (err) => console.warn('[AnalyticsTracker] Failed to grant achievement:', err),
+    );
+
     this.playerData.achievementIds = [...this.playerData.achievementIds, id];
     activityLogger.logAction('achievement', `Conquista desbloqueada: ${id}`, { achievementId: id });
-    
+
     if (this.onToast) {
-      this.onToast({ type: 'achievement', title: 'Conquista!', subtitle: 'Nova Conquista Desbloqueada', icon: '🏆' });
+      this.onToast({
+        type: 'achievement',
+        title: 'Conquista!',
+        subtitle: 'Nova Conquista Desbloqueada',
+        icon: '🏆',
+      });
     }
     this.syncLocalChanges();
     this.forceSyncToServer();

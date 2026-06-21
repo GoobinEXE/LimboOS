@@ -12,7 +12,15 @@ export default function App() {
   return (
     <BrowserRouter>
       <ErrorBoundary>
-        <Suspense fallback={<RetroLoading fullScreen message="SISTEMA CARREGANDO..." subMessage="Inicializando protocolos de acesso" />}>
+        <Suspense
+          fallback={
+            <RetroLoading
+              fullScreen
+              message="SISTEMA CARREGANDO..."
+              subMessage="Inicializando protocolos de acesso"
+            />
+          }
+        >
           <Routes>
             <Route path="/*" element={<Player />} />
             <Route path="/admin/*" element={<AdminApp />} />
@@ -23,4 +31,3 @@ export default function App() {
     </BrowserRouter>
   );
 }
-

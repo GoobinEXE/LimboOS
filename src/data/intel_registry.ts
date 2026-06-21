@@ -3,7 +3,7 @@ import type { GalleryImage } from '../types/player';
 
 /**
  * intel_registry.ts — Master Database Unificado
- * 
+ *
  * Registra todos os itens Intel conhecidos localmente (hardcoded).
  * Itens remotos (do Firebase) são incorporados em runtime pelo IntelService.
  */
@@ -63,7 +63,7 @@ class IntelRegistry {
 
   private constructor() {
     // Registra itens locais
-    LOCAL_INTEL_ITEMS.forEach(item => this.items.set(item.id, item));
+    LOCAL_INTEL_ITEMS.forEach((item) => this.items.set(item.id, item));
   }
 
   public static getInstance(): IntelRegistry {
@@ -82,7 +82,7 @@ class IntelRegistry {
 
   /** Registra múltiplos itens de uma vez. */
   public registerBatch(items: IntelItem[]): void {
-    items.forEach(item => this.items.set(item.id, item));
+    items.forEach((item) => this.items.set(item.id, item));
   }
 
   // --- Consulta ---
@@ -108,18 +108,18 @@ class IntelRegistry {
 
   /** Filtra por tipo. */
   public getByType(type: IntelType): IntelItem[] {
-    return this.getAll().filter(item => item.type === type);
+    return this.getAll().filter((item) => item.type === type);
   }
 
   /** Filtra por nível de acesso. */
   public getByLevel(level: AccessLevel): IntelItem[] {
-    return this.getAll().filter(item => item.level === level);
+    return this.getAll().filter((item) => item.level === level);
   }
 
   /** Resolve uma lista de IDs para IntelItems. */
   public resolve(ids: string[]): IntelItem[] {
     return ids
-      .map(id => this.items.get(id))
+      .map((id) => this.items.get(id))
       .filter((item): item is IntelItem => item !== undefined);
   }
 
@@ -205,11 +205,11 @@ export interface EvidenceIntelAdmin {
   type: 'audio' | 'disk';
 }
 
-export const EVIDENCE_INTEL_FOR_ADMIN: EvidenceIntelAdmin[] = LOCAL_INTEL_ITEMS
-  .filter(item => item.type === 'AUDIO' || item.type === 'TEXT')
-  .map(item => ({
-    id: item.id,
-    title: item.title,
-    chapter: item.metadata?.chapter || '',
-    type: (item.type === 'TEXT' ? 'disk' : 'audio') as 'audio' | 'disk',
-  }));
+export const EVIDENCE_INTEL_FOR_ADMIN: EvidenceIntelAdmin[] = LOCAL_INTEL_ITEMS.filter(
+  (item) => item.type === 'AUDIO' || item.type === 'TEXT',
+).map((item) => ({
+  id: item.id,
+  title: item.title,
+  chapter: item.metadata?.chapter || '',
+  type: (item.type === 'TEXT' ? 'disk' : 'audio') as 'audio' | 'disk',
+}));

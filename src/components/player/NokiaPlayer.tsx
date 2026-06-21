@@ -54,7 +54,7 @@ const PixelIcon = {
     <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
       <path d="M1 2h12v10H1V2zm2 2v2h8V4H3zm0 4v2h5V8H3z" />
     </svg>
-  )
+  ),
 };
 
 interface NokiaPlayerProps {
@@ -96,7 +96,9 @@ class NokiaAudioFeedback {
       try {
         const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
         if (AudioCtx) this.ctx = new AudioCtx();
-      } catch (e) { /* fallback silently */ }
+      } catch (e) {
+        /* fallback silently */
+      }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
@@ -117,10 +119,14 @@ class NokiaAudioFeedback {
       gainNode.connect(this.ctx.destination);
       osc.start();
       osc.stop(this.ctx.currentTime + durationMs / 1000);
-    } catch (e) { /* ignore */ }
+    } catch (e) {
+      /* ignore */
+    }
   }
 
-  playBeep() { this.playTone(880, 45); }
+  playBeep() {
+    this.playTone(880, 45);
+  }
   playConfirm() {
     this.playTone(880, 60, 0.04);
     setTimeout(() => this.playTone(1320, 80, 0.04), 60);
@@ -206,18 +212,24 @@ export default function NokiaPlayer({
   // Group messages into conversations
   const conversations = useMemo(() => {
     if (!activeCharacter) return [];
-    
+
     const relevantMessages = groupMessages.filter(
-      msg => !msg.recipientId || msg.recipientId === activeCharacter.id || msg.senderId === activeCharacter.id
+      (msg) =>
+        !msg.recipientId ||
+        msg.recipientId === activeCharacter.id ||
+        msg.senderId === activeCharacter.id,
     );
 
-    const convMap = new Map<string, {
-      contactId: string;
-      contactName: string;
-      contactNumber: string;
-      lastMessage: any;
-      messages: any[];
-    }>();
+    const convMap = new Map<
+      string,
+      {
+        contactId: string;
+        contactName: string;
+        contactNumber: string;
+        lastMessage: any;
+        messages: any[];
+      }
+    >();
 
     const sortedMessages = [...relevantMessages].sort((a, b) => {
       const timeA = a.createdAt?.toMillis() || 0;
@@ -225,14 +237,14 @@ export default function NokiaPlayer({
       return timeA - timeB;
     });
 
-    sortedMessages.forEach(msg => {
+    sortedMessages.forEach((msg) => {
       let contactId = '';
       let contactName = '';
       let contactNumber = '';
 
       if (msg.senderId === activeCharacter.id) {
-        if (!msg.recipientId) return; 
-        
+        if (!msg.recipientId) return;
+
         // As of the GroupService fix, player messages now have the NPC correctly set in recipientId
         contactId = msg.recipientId;
         contactName = msg.recipientName || 'Desconhecido';
@@ -249,14 +261,18 @@ export default function NokiaPlayer({
           contactName,
           contactNumber,
           lastMessage: msg,
-          messages: []
+          messages: [],
         });
       }
 
       const conv = convMap.get(contactId)!;
       conv.messages.push(msg);
-      
-      if (msg.createdAt && (!conv.lastMessage.createdAt || msg.createdAt.toDate() > conv.lastMessage.createdAt.toDate())) {
+
+      if (
+        msg.createdAt &&
+        (!conv.lastMessage.createdAt ||
+          msg.createdAt.toDate() > conv.lastMessage.createdAt.toDate())
+      ) {
         conv.lastMessage = msg;
       }
     });
@@ -274,8 +290,8 @@ export default function NokiaPlayer({
     const unsub = groupService.subscribeToGroupsForCharacter(activeCharacter.id, (groups) => {
       setUserGroups(groups);
       if (groups.length > 0) {
-        setActiveGroupId(prev => {
-          if (prev && groups.some(g => g.id === prev)) return prev;
+        setActiveGroupId((prev) => {
+          if (prev && groups.some((g) => g.id === prev)) return prev;
           return groups[0].id;
         });
       } else {
@@ -305,14 +321,15 @@ export default function NokiaPlayer({
   }, [groupMessages, activeTab]);
 
   const handleSendMessage = async () => {
-    if (!newMessageText.trim() || !activeGroupId || !activeCharacter || !activeConversationId) return;
+    if (!newMessageText.trim() || !activeGroupId || !activeCharacter || !activeConversationId)
+      return;
     try {
       getSfx().playConfirm();
       const text = newMessageText.trim();
       setNewMessageText('');
-      
-      const activeConv = conversations.find(c => c.contactId === activeConversationId);
-      
+
+      const activeConv = conversations.find((c) => c.contactId === activeConversationId);
+
       await groupService.sendGroupMessage(
         activeGroupId,
         activeCharacter.id,
@@ -321,7 +338,7 @@ export default function NokiaPlayer({
         text,
         activeConv?.contactId,
         activeConv?.contactName,
-        activeConv?.contactNumber
+        activeConv?.contactNumber,
       );
     } catch (error) {
       console.error('[NokiaPlayer] Error sending message:', error);
@@ -361,17 +378,36 @@ export default function NokiaPlayer({
     };
   }, [registerBackHandler, status, showVolumeBar, onCancelScan, activeConversationId]);
 
-  const audioItems = useMemo(() => intelItems.filter((item) => item.type === 'AUDIO'), [intelItems]);
+  const audioItems = useMemo(
+    () => intelItems.filter((item) => item.type === 'AUDIO'),
+    [intelItems],
+  );
   const fileItems = useMemo(() => intelItems.filter((item) => item.type !== 'AUDIO'), [intelItems]);
 
   const sortedItems = useMemo(() => {
     if (activeTab === 'AUDIO') {
-      return [...audioItems, ...(fileItems.length > 0 ? [{ __divider: true, label: 'PISTAS / DOCS' } as any, ...fileItems] : [])];
+      return [
+        ...audioItems,
+        ...(fileItems.length > 0
+          ? [{ __divider: true, label: 'PISTAS / DOCS' } as any, ...fileItems]
+          : []),
+      ];
     }
     if (activeTab === 'DOCS') {
-      return [...fileItems, ...(audioItems.length > 0 ? [{ __divider: true, label: 'PROVAS / AUDIO' } as any, ...audioItems] : [])];
+      return [
+        ...fileItems,
+        ...(audioItems.length > 0
+          ? [{ __divider: true, label: 'PROVAS / AUDIO' } as any, ...audioItems]
+          : []),
+      ];
     }
-    return [...audioItems, ...(fileItems.length > 0 && audioItems.length > 0 ? [{ __divider: true, label: 'PISTAS / DOCS' } as any] : []), ...fileItems];
+    return [
+      ...audioItems,
+      ...(fileItems.length > 0 && audioItems.length > 0
+        ? [{ __divider: true, label: 'PISTAS / DOCS' } as any]
+        : []),
+      ...fileItems,
+    ];
   }, [activeTab, audioItems, fileItems]);
 
   const isPlayingRef = useRef(isPlaying);
@@ -474,7 +510,8 @@ export default function NokiaPlayer({
   };
 
   const isScanning = status === 'SCANNING';
-  const hasActiveIntel = !!currentIntel && (status === 'LOADED' || status === 'PLAYING' || status === 'REWINDING');
+  const hasActiveIntel =
+    !!currentIntel && (status === 'LOADED' || status === 'PLAYING' || status === 'REWINDING');
 
   const tabs: { key: FilterTab; label: string; icon: React.ReactNode }[] = [
     { key: 'TODOS', label: 'TUDO', icon: <span>[*]</span> },
@@ -492,7 +529,13 @@ export default function NokiaPlayer({
               SCANNER ATIVO
             </div>
             <div className="flex-grow w-full bg-[#222] relative flex items-center justify-center min-h-0">
-              <React.Suspense fallback={<div className="text-[#edfeed] text-[10px] animate-pulse">INICIANDO CAMERA...</div>}>
+              <React.Suspense
+                fallback={
+                  <div className="text-[#edfeed] text-[10px] animate-pulse">
+                    INICIANDO CAMERA...
+                  </div>
+                }
+              >
                 <QrScanner onDetected={onQrDetected} onCancel={onCancelScan} />
               </React.Suspense>
               {/* ASCII Crosshair */}
@@ -507,8 +550,15 @@ export default function NokiaPlayer({
               </div>
             </div>
             <div className="h-10 bg-[#edfeed] text-[#111e14] border-t-2 border-[#111e14] px-3 flex items-center justify-between text-[11px] font-black shrink-0">
-              <span className="flex items-center gap-2"><PixelIcon.Camera /> ALINHE O CÓDIGO</span>
-              <button onClick={onCancelScan} className="uppercase px-2 py-1 border border-[#111e14] active:bg-[#111e14] active:text-[#edfeed]">SAIR</button>
+              <span className="flex items-center gap-2">
+                <PixelIcon.Camera /> ALINHE O CÓDIGO
+              </span>
+              <button
+                onClick={onCancelScan}
+                className="uppercase px-2 py-1 border border-[#111e14] active:bg-[#111e14] active:text-[#edfeed]"
+              >
+                SAIR
+              </button>
             </div>
           </div>
         ) : showVolumeBar ? (
@@ -550,7 +600,9 @@ export default function NokiaPlayer({
                         {currentIntel.title}
                       </div>
                       <div className="text-[9px] font-bold opacity-70 uppercase truncate">
-                        {currentIntel instanceof AudioIntel ? currentIntel.metadata.artist : currentIntel.metadata?.npc}
+                        {currentIntel instanceof AudioIntel
+                          ? currentIntel.metadata.artist
+                          : currentIntel.metadata?.npc}
                       </div>
                     </div>
 
@@ -588,7 +640,8 @@ export default function NokiaPlayer({
                       <div className="w-full border-2 border-[#111e14] h-4 p-[1px] flex gap-[1px] items-center bg-[#edfeed]">
                         {Array.from({ length: 20 }).map((_, i) => {
                           const pct = (i + 1) / 20;
-                          const isFilled = audioDuration > 0 && (audioProgress / audioDuration) >= pct;
+                          const isFilled =
+                            audioDuration > 0 && audioProgress / audioDuration >= pct;
                           return (
                             <div
                               key={i}
@@ -637,7 +690,9 @@ export default function NokiaPlayer({
                     className="border-2 border-dashed border-[#111e14] p-4 flex flex-col justify-center items-center cursor-pointer hover:bg-[#111e14]/5 active:bg-[#111e14]/10 gap-2 transition-colors"
                   >
                     <PixelIcon.Camera />
-                    <span className="text-[11px] font-black uppercase tracking-[0.2em]">ESCANEAR CÓDIGO</span>
+                    <span className="text-[11px] font-black uppercase tracking-[0.2em]">
+                      ESCANEAR CÓDIGO
+                    </span>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -656,18 +711,25 @@ export default function NokiaPlayer({
                   }`}
                 >
                   <div className="scale-75">{tab.icon}</div>
-                  <span className="text-[8px] font-black uppercase tracking-tighter">{tab.label}</span>
+                  <span className="text-[8px] font-black uppercase tracking-tighter">
+                    {tab.label}
+                  </span>
                 </button>
               ))}
             </div>
 
             {/* ─── UNIFIED INTEL LIST ─── */}
-            <div className="flex-grow overflow-y-auto min-h-0 px-0.5 custom-nokia-scrollbar" style={{ scrollbarWidth: 'none' }}>
+            <div
+              className="flex-grow overflow-y-auto min-h-0 px-0.5 custom-nokia-scrollbar"
+              style={{ scrollbarWidth: 'none' }}
+            >
               {activeTab === 'SMS' ? (
                 <div className="flex flex-col flex-grow min-h-0 h-full">
                   {!activeCharacter?.phoneNumber ? (
                     <div className="flex flex-col items-center justify-center p-4 border-2 border-[#111e14] bg-[#edfeed] gap-3 text-center my-2 shadow-[1px_1px_0px_#111e14]">
-                      <div className="scale-125"><PixelIcon.SMS /></div>
+                      <div className="scale-125">
+                        <PixelIcon.SMS />
+                      </div>
                       <span className="font-black text-[10px] uppercase">REGISTRO DE NÚMERO</span>
                       <p className="text-[9px] opacity-80 leading-normal font-bold">
                         VOCÊ PRECISA DE UM NÚMERO DE TELEFONE US PARA ENVIAR MENSAGENS NO GRUPO.
@@ -706,12 +768,16 @@ export default function NokiaPlayer({
                             }}
                             className="bg-[#edfeed] border border-[#111e14] text-[8px] p-0.5 font-bold uppercase focus:outline-none"
                           >
-                            {userGroups.map(g => (
-                              <option key={g.id} value={g.id}>{g.name}</option>
+                            {userGroups.map((g) => (
+                              <option key={g.id} value={g.id}>
+                                {g.name}
+                              </option>
                             ))}
                           </select>
                         ) : !activeConversationId ? (
-                          <span className="truncate max-w-[120px] uppercase font-bold">{userGroups[0].name}</span>
+                          <span className="truncate max-w-[120px] uppercase font-bold">
+                            {userGroups[0].name}
+                          </span>
                         ) : null}
                       </div>
 
@@ -719,8 +785,10 @@ export default function NokiaPlayer({
                         /* CONVERSATIONS LIST */
                         <div className="flex-grow overflow-y-auto min-h-0 px-0.5 space-y-1.5 custom-nokia-scrollbar">
                           {conversations.map((conv) => {
-                            const dateStr = conv.lastMessage.createdAt?.toDate 
-                              ? conv.lastMessage.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                            const dateStr = conv.lastMessage.createdAt?.toDate
+                              ? conv.lastMessage.createdAt
+                                  .toDate()
+                                  .toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
                               : 'Agora';
                             return (
                               <button
@@ -736,7 +804,8 @@ export default function NokiaPlayer({
                                   <span className="opacity-50 font-mono text-[8px]">{dateStr}</span>
                                 </div>
                                 <div className="text-[10px] font-bold opacity-80 truncate uppercase tracking-tighter">
-                                  {conv.lastMessage.senderId === activeCharacter.id ? 'VOCÊ: ' : ''}{conv.lastMessage.text}
+                                  {conv.lastMessage.senderId === activeCharacter.id ? 'VOCÊ: ' : ''}
+                                  {conv.lastMessage.text}
                                 </div>
                               </button>
                             );
@@ -762,16 +831,19 @@ export default function NokiaPlayer({
                               [VOLTAR]
                             </button>
                             <span className="font-black text-[10px] uppercase truncate">
-                              {conversations.find(c => c.contactId === activeConversationId)?.contactName || 'DESCONHECIDO'}
+                              {conversations.find((c) => c.contactId === activeConversationId)
+                                ?.contactName || 'DESCONHECIDO'}
                             </span>
                           </div>
 
                           {/* Messages list */}
                           <div className="flex-grow overflow-y-auto min-h-0 px-0.5 space-y-2 custom-nokia-scrollbar">
                             {(() => {
-                              const activeConv = conversations.find(c => c.contactId === activeConversationId);
+                              const activeConv = conversations.find(
+                                (c) => c.contactId === activeConversationId,
+                              );
                               if (!activeConv) return null;
-                              
+
                               // Sort messages chronologically
                               const chatMsgs = [...activeConv.messages].sort((a, b) => {
                                 const tA = a.createdAt?.toMillis() || 0;
@@ -781,15 +853,20 @@ export default function NokiaPlayer({
 
                               return chatMsgs.map((msg) => {
                                 const isMe = msg.senderId === activeCharacter.id;
-                                const dateStr = msg.createdAt?.toDate 
-                                  ? msg.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                const dateStr = msg.createdAt?.toDate
+                                  ? msg.createdAt
+                                      .toDate()
+                                      .toLocaleTimeString([], {
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                      })
                                   : 'Agora';
                                 return (
                                   <div
                                     key={msg.id}
                                     className={`text-[11px] p-2 border-2 border-[#111e14] flex flex-col gap-0.5 shadow-[1px_1px_0px_#111e14] ${
-                                      isMe 
-                                        ? 'bg-[#111e14] text-[#edfeed] ml-4' 
+                                      isMe
+                                        ? 'bg-[#111e14] text-[#edfeed] ml-4'
                                         : 'bg-[#edfeed] mr-4'
                                     }`}
                                   >
@@ -837,10 +914,10 @@ export default function NokiaPlayer({
                 </div>
               ) : sortedItems.length === 0 ? (
                 <div className="flex flex-col items-center justify-center h-full text-center py-10 opacity-30">
-                  <div className="mb-2 scale-150"><PixelIcon.Doc /></div>
-                  <div className="text-[11px] font-black uppercase">
-                    VAZIO
+                  <div className="mb-2 scale-150">
+                    <PixelIcon.Doc />
                   </div>
+                  <div className="text-[11px] font-black uppercase">VAZIO</div>
                 </div>
               ) : (
                 <div className="flex flex-col gap-1.5">
@@ -849,7 +926,9 @@ export default function NokiaPlayer({
                       return (
                         <div key={`div-${idx}`} className="flex items-center gap-2 py-2 px-1">
                           <div className="flex-1 border-t-2 border-[#111e14]/20 border-dotted" />
-                          <span className="text-[9px] font-black opacity-50 uppercase tracking-[0.2em] shrink-0">{item.label}</span>
+                          <span className="text-[9px] font-black opacity-50 uppercase tracking-[0.2em] shrink-0">
+                            {item.label}
+                          </span>
                           <div className="flex-1 border-t-2 border-[#111e14]/20 border-dotted" />
                         </div>
                       );
@@ -876,8 +955,12 @@ export default function NokiaPlayer({
                           <div className="ml-auto shrink-0 flex items-center gap-1">
                             {isPlaying ? (
                               <div className="flex gap-[1px]">
-                                {[1, 2, 3].map(i => (
-                                  <div key={i} className={`w-1 h-3 bg-current animate-pulse`} style={{ animationDelay: `${i * 0.2}s` }} />
+                                {[1, 2, 3].map((i) => (
+                                  <div
+                                    key={i}
+                                    className={`w-1 h-3 bg-current animate-pulse`}
+                                    style={{ animationDelay: `${i * 0.2}s` }}
+                                  />
                                 ))}
                               </div>
                             ) : (

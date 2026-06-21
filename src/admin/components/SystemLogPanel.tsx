@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { collection, onSnapshot, query, orderBy, limit, getDocs, writeBatch, Timestamp } from 'firebase/firestore';
+import {
+  collection,
+  onSnapshot,
+  query,
+  orderBy,
+  limit,
+  getDocs,
+  writeBatch,
+  Timestamp,
+} from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 import { useModal } from './ConfirmModal';
 
@@ -18,126 +27,152 @@ interface LogEntry {
 
 const TYPE_COLORS: Record<string, string> = {
   navigation: 'text-emerald-400 bg-emerald-500/5 border-emerald-500/10',
-  action:     'text-sky-400 bg-sky-500/5 border-sky-500/10',
-  system:     'text-orange-400 bg-orange-500/5 border-orange-500/10',
-  error:      'text-red-400 bg-red-500/5 border-red-500/10',
-  admin:      'text-primary bg-primary/5 border-primary/10',
-  auth:       'text-yellow-400 bg-yellow-500/5 border-yellow-500/10',
-  trace:      'text-industrial-silver/40 bg-white/5 border-white/5',
+  action: 'text-sky-400 bg-sky-500/5 border-sky-500/10',
+  system: 'text-orange-400 bg-orange-500/5 border-orange-500/10',
+  error: 'text-red-400 bg-red-500/5 border-red-500/10',
+  admin: 'text-primary bg-primary/5 border-primary/10',
+  auth: 'text-yellow-400 bg-yellow-500/5 border-yellow-500/10',
+  trace: 'text-industrial-silver/40 bg-white/5 border-white/5',
 };
 
 const TYPE_ICONS: Record<string, string> = {
   navigation: 'swap_horiz',
-  action:     'touch_app',
-  system:     'settings',
-  error:      'report',
-  admin:      'shield_person',
-  auth:       'key',
-  trace:      'terminal',
+  action: 'touch_app',
+  system: 'settings',
+  error: 'report',
+  admin: 'shield_person',
+  auth: 'key',
+  trace: 'terminal',
 };
 
 const SEVERITY: Record<string, { label: string; color: string }> = {
-  error:  { label: 'CRITICAL', color: 'text-red-500' },
-  system: { label: 'INFO',     color: 'text-industrial-silver/40' },
-  admin:  { label: 'PRIVILEGED', color: 'text-primary' },
-  action: { label: 'EVENT',    color: 'text-sky-500' },
-  navigation: { label: 'NAV',  color: 'text-emerald-500' },
-  auth:   { label: 'ACCESS',   color: 'text-yellow-500' },
-  trace:  { label: 'TRACE',    color: 'text-industrial-silver/20' },
+  error: { label: 'CRITICAL', color: 'text-red-500' },
+  system: { label: 'INFO', color: 'text-industrial-silver/40' },
+  admin: { label: 'PRIVILEGED', color: 'text-primary' },
+  action: { label: 'EVENT', color: 'text-sky-500' },
+  navigation: { label: 'NAV', color: 'text-emerald-500' },
+  auth: { label: 'ACCESS', color: 'text-yellow-500' },
+  trace: { label: 'TRACE', color: 'text-industrial-silver/20' },
 };
 
-const LogRow = React.memo(({
-  entry,
-  isExpanded,
-  onToggle
-}: {
-  entry: LogEntry;
-  isExpanded: boolean;
-  onToggle: (id: string) => void;
-}) => {
-  const severity = SEVERITY[entry.type] || SEVERITY.action;
-  const typeColor = TYPE_COLORS[entry.type] || TYPE_COLORS.action;
-  const typeIcon = TYPE_ICONS[entry.type] || TYPE_ICONS.action;
-  
-  const formatTimestamp = (ts: any) => {
-    if (!ts?.toDate) return '—';
-    const d = ts.toDate();
-    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) +
-      ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  };
+const LogRow = React.memo(
+  ({
+    entry,
+    isExpanded,
+    onToggle,
+  }: {
+    entry: LogEntry;
+    isExpanded: boolean;
+    onToggle: (id: string) => void;
+  }) => {
+    const severity = SEVERITY[entry.type] || SEVERITY.action;
+    const typeColor = TYPE_COLORS[entry.type] || TYPE_COLORS.action;
+    const typeIcon = TYPE_ICONS[entry.type] || TYPE_ICONS.action;
 
-  return (
-    <div className="border-b border-white/5">
-      <button
-        onClick={() => onToggle(entry.id)}
-        className={`w-full flex items-center gap-4 px-6 py-3 text-left hover:bg-white/5 transition-colors ${
-          entry.type === 'error' ? 'bg-red-500/5' : ''
-        }`}
-      >
-        <span className={`material-symbols-outlined text-base text-industrial-silver/20 transition-transform ${isExpanded ? 'rotate-90 text-primary' : ''}`}>
-          chevron_right
-        </span>
-        
-        <span className={`text-[8px] font-display font-bold tracking-widest w-16 ${severity.color}`}>
-          {severity.label}
-        </span>
+    const formatTimestamp = (ts: any) => {
+      if (!ts?.toDate) return '—';
+      const d = ts.toDate();
+      return (
+        d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) +
+        ' ' +
+        d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+      );
+    };
 
-        <span className="text-[10px] font-mono text-industrial-silver/30 shrink-0 w-32 tabular-nums">
-          {formatTimestamp(entry.timestamp)}
-        </span>
+    return (
+      <div className="border-b border-white/5">
+        <button
+          onClick={() => onToggle(entry.id)}
+          className={`w-full flex items-center gap-4 px-6 py-3 text-left hover:bg-white/5 transition-colors ${
+            entry.type === 'error' ? 'bg-red-500/5' : ''
+          }`}
+        >
+          <span
+            className={`material-symbols-outlined text-base text-industrial-silver/20 transition-transform ${isExpanded ? 'rotate-90 text-primary' : ''}`}
+          >
+            chevron_right
+          </span>
 
-        <span className={`text-[8px] font-display font-bold px-2 py-0.5 border rounded-sm shrink-0 flex items-center gap-1.5 ${typeColor}`}>
-          <span className="material-symbols-outlined text-[10px]">{typeIcon}</span>
-          {entry.type.toUpperCase()}
-        </span>
+          <span
+            className={`text-[8px] font-display font-bold tracking-widest w-16 ${severity.color}`}
+          >
+            {severity.label}
+          </span>
 
-        <span className="text-[11px] font-display font-bold text-white shrink-0 truncate max-w-[120px] tracking-wide">
-          {entry.username || (entry.uid?.slice ? entry.uid.slice(0, 8) : 'SISTEMA')}
-        </span>
+          <span className="text-[10px] font-mono text-industrial-silver/30 shrink-0 w-32 tabular-nums">
+            {formatTimestamp(entry.timestamp)}
+          </span>
 
-        <span className={`text-[11px] font-sans flex-1 truncate ${
-          entry.type === 'admin' ? 'text-primary/80 font-bold' : 
-          entry.type === 'trace' ? 'text-industrial-silver/20' : 
-          entry.type === 'error' ? 'text-red-400' :
-          'text-industrial-silver/60'
-        }`}>
-          {entry.message}
-        </span>
+          <span
+            className={`text-[8px] font-display font-bold px-2 py-0.5 border rounded-sm shrink-0 flex items-center gap-1.5 ${typeColor}`}
+          >
+            <span className="material-symbols-outlined text-[10px]">{typeIcon}</span>
+            {entry.type.toUpperCase()}
+          </span>
 
-        <span className="text-[8px] font-display font-bold text-industrial-silver/20 tracking-widest shrink-0 uppercase border border-white/5 px-2 py-0.5 rounded-sm">
-          {entry.category}
-        </span>
-      </button>
+          <span className="text-[11px] font-display font-bold text-white shrink-0 truncate max-w-[120px] tracking-wide">
+            {entry.username || (entry.uid?.slice ? entry.uid.slice(0, 8) : 'SISTEMA')}
+          </span>
 
-      {isExpanded && (
-        <div className="px-16 py-6 bg-black/40 border-t border-white/5 animate-in slide-in-from-top-2 duration-300">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-[11px] font-mono mb-6">
-            <div className="space-y-1">
-              <p className="text-[8px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">Identificador de Sessão</p>
-              <p className="text-industrial-silver/60 break-all">{entry.uid}</p>
+          <span
+            className={`text-[11px] font-sans flex-1 truncate ${
+              entry.type === 'admin'
+                ? 'text-primary/80 font-bold'
+                : entry.type === 'trace'
+                  ? 'text-industrial-silver/20'
+                  : entry.type === 'error'
+                    ? 'text-red-400'
+                    : 'text-industrial-silver/60'
+            }`}
+          >
+            {entry.message}
+          </span>
+
+          <span className="text-[8px] font-display font-bold text-industrial-silver/20 tracking-widest shrink-0 uppercase border border-white/5 px-2 py-0.5 rounded-sm">
+            {entry.category}
+          </span>
+        </button>
+
+        {isExpanded && (
+          <div className="px-16 py-6 bg-black/40 border-t border-white/5 animate-in slide-in-from-top-2 duration-300">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-[11px] font-mono mb-6">
+              <div className="space-y-1">
+                <p className="text-[8px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">
+                  Identificador de Sessão
+                </p>
+                <p className="text-industrial-silver/60 break-all">{entry.uid}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[8px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">
+                  Vetor do Agente
+                </p>
+                <p className="text-primary/60">{entry.characterId || 'NÃO_IDENTIFICADO'}</p>
+              </div>
+              <div className="space-y-1">
+                <p className="text-[8px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">
+                  Procedência / Fonte
+                </p>
+                <p className="text-industrial-silver/60 uppercase">
+                  {entry.source} // {entry.category}
+                </p>
+              </div>
             </div>
-            <div className="space-y-1">
-              <p className="text-[8px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">Vetor do Agente</p>
-              <p className="text-primary/60">{entry.characterId || 'NÃO_IDENTIFICADO'}</p>
-            </div>
-            <div className="space-y-1">
-              <p className="text-[8px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">Procedência / Fonte</p>
-              <p className="text-industrial-silver/60 uppercase">{entry.source} // {entry.category}</p>
-            </div>
+            {entry.metadata && Object.keys(entry.metadata).length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[8px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">
+                  Dados Adicionais de Telemetria:
+                </p>
+                <pre className="text-[10px] font-mono text-primary/40 bg-surface-container-lowest border border-white/5 p-4 rounded-sm overflow-x-auto max-h-60 shadow-inner">
+                  {JSON.stringify(entry.metadata, null, 2)}
+                </pre>
+              </div>
+            )}
           </div>
-          {entry.metadata && Object.keys(entry.metadata).length > 0 && (
-            <div className="space-y-2">
-              <p className="text-[8px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">Dados Adicionais de Telemetria:</p>
-              <pre className="text-[10px] font-mono text-primary/40 bg-surface-container-lowest border border-white/5 p-4 rounded-sm overflow-x-auto max-h-60 shadow-inner">
-                {JSON.stringify(entry.metadata, null, 2)}
-              </pre>
-            </div>
-          )}
-        </div>
-      )}
-    </div>
-  );
-});
+        )}
+      </div>
+    );
+  },
+);
 
 export default function SystemLogPanel() {
   const [entries, setEntries] = useState<LogEntry[]>([]);
@@ -152,11 +187,7 @@ export default function SystemLogPanel() {
   const { showConfirm, showAlert, modal } = useModal();
 
   useEffect(() => {
-    const q = query(
-      collection(db, 'activityLog'),
-      orderBy('timestamp', 'desc'),
-      limit(maxEntries)
-    );
+    const q = query(collection(db, 'activityLog'), orderBy('timestamp', 'desc'), limit(maxEntries));
     const unsub = onSnapshot(q, (snap) => {
       const list: LogEntry[] = [];
       snap.forEach((d) => {
@@ -173,19 +204,24 @@ export default function SystemLogPanel() {
       if (filterType !== 'all' && e.type !== filterType) return false;
       if (filterCategory && e.category !== filterCategory) return false;
       if (filterUser && e.username !== filterUser) return false;
-      if (searchText && !(e.message || '').toLowerCase().includes(searchText.toLowerCase())) return false;
+      if (searchText && !(e.message || '').toLowerCase().includes(searchText.toLowerCase()))
+        return false;
       return true;
     });
   }, [entries, filterSource, filterType, filterCategory, filterUser, searchText]);
 
-  const errorCount = entries.filter(e => e.type === 'error').length;
+  const errorCount = entries.filter((e) => e.type === 'error').length;
 
   const handleToggle = React.useCallback((id: string) => {
-    setExpandedId(prev => (prev === id ? null : id));
+    setExpandedId((prev) => (prev === id ? null : id));
   }, []);
 
   const handleClearLogs = async () => {
-    const ok = await showConfirm('Limpar Logs', 'Isso removerá PERMANENTEMENTE todos os registros do banco de dados. Confirmar?', 'Limpar Tudo');
+    const ok = await showConfirm(
+      'Limpar Logs',
+      'Isso removerá PERMANENTEMENTE todos os registros do banco de dados. Confirmar?',
+      'Limpar Tudo',
+    );
     if (!ok) return;
 
     setIsClearing(true);
@@ -212,7 +248,7 @@ export default function SystemLogPanel() {
   };
 
   const handleExportJSON = () => {
-    const data = filtered.map(e => ({
+    const data = filtered.map((e) => ({
       timestamp: e.timestamp?.toDate?.()?.toISOString?.() || null,
       type: e.type,
       source: e.source,
@@ -232,9 +268,12 @@ export default function SystemLogPanel() {
   };
 
   return (
-    <div className="bg-surface-container-low border border-primary/10 flex flex-col font-sans overflow-hidden shadow-2xl" style={{ minHeight: '500px', maxHeight: '65vh' }}>
+    <div
+      className="bg-surface-container-low border border-primary/10 flex flex-col font-sans overflow-hidden shadow-2xl"
+      style={{ minHeight: '500px', maxHeight: '65vh' }}
+    >
       {modal}
-      
+
       <div className="flex items-center justify-between px-8 py-5 bg-black/40 border-b border-primary/10 shrink-0">
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-3">
@@ -279,10 +318,14 @@ export default function SystemLogPanel() {
 
       <div className="flex items-center gap-4 px-8 py-4 bg-black/20 border-b border-white/5 shrink-0 flex-wrap">
         <div className="flex items-center gap-3 mr-4">
-          <span className="material-symbols-outlined text-industrial-silver/20 text-base">filter_list</span>
-          <span className="text-[9px] font-display font-bold text-industrial-silver/30 tracking-widest uppercase">Filtros de Rede:</span>
+          <span className="material-symbols-outlined text-industrial-silver/20 text-base">
+            filter_list
+          </span>
+          <span className="text-[9px] font-display font-bold text-industrial-silver/30 tracking-widest uppercase">
+            Filtros de Rede:
+          </span>
         </div>
-        
+
         <select
           value={filterSource}
           onChange={(e) => setFilterSource(e.target.value)}
@@ -292,7 +335,7 @@ export default function SystemLogPanel() {
           <option value="player">SINAL: JOGADOR</option>
           <option value="admin">SINAL: OPERADOR</option>
         </select>
-        
+
         <select
           value={filterType}
           onChange={(e) => setFilterType(e.target.value)}
@@ -309,9 +352,11 @@ export default function SystemLogPanel() {
         </select>
 
         <div className="flex-1" />
-        
+
         <div className="relative group w-72">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-industrial-silver/20 text-base group-focus-within:text-primary transition-colors pointer-events-none">search</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 material-symbols-outlined text-industrial-silver/20 text-base group-focus-within:text-primary transition-colors pointer-events-none">
+            search
+          </span>
           <input
             type="text"
             placeholder="LOCALIZAR MENSAGEM..."
@@ -326,7 +371,9 @@ export default function SystemLogPanel() {
         {filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-industrial-silver/10 gap-6 py-20">
             <span className="material-symbols-outlined text-7xl animate-pulse">radar</span>
-            <p className="font-display font-bold text-[14px] uppercase tracking-[0.6em]">Aguardando Sincronização de Sinal</p>
+            <p className="font-display font-bold text-[14px] uppercase tracking-[0.6em]">
+              Aguardando Sincronização de Sinal
+            </p>
           </div>
         ) : (
           filtered.map((entry) => (
@@ -342,16 +389,18 @@ export default function SystemLogPanel() {
 
       <div className="flex items-center justify-between px-8 py-4 bg-black/40 border-t border-white/5 shrink-0">
         <div className="flex items-center gap-3">
-           <div className="h-1 w-12 bg-white/5 rounded-full overflow-hidden">
-              <div className="h-full bg-primary/20 animate-loading-bar w-1/2" />
-           </div>
-           <span className="text-[10px] font-display font-bold text-industrial-silver/20 tracking-widest uppercase">
-             Monitorando Atividade de Grid em Tempo Real
-           </span>
+          <div className="h-1 w-12 bg-white/5 rounded-full overflow-hidden">
+            <div className="h-full bg-primary/20 animate-loading-bar w-1/2" />
+          </div>
+          <span className="text-[10px] font-display font-bold text-industrial-silver/20 tracking-widest uppercase">
+            Monitorando Atividade de Grid em Tempo Real
+          </span>
         </div>
-        
+
         <div className="flex items-center gap-4">
-          <span className="text-[9px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">Densidade:</span>
+          <span className="text-[9px] font-display font-bold text-industrial-silver/20 uppercase tracking-widest">
+            Densidade:
+          </span>
           <div className="flex bg-black/40 p-1 rounded-sm border border-white/5">
             {[200, 500, 1000].map((n) => (
               <button

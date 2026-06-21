@@ -4,18 +4,18 @@ import type { GalleryImage } from '../types/player';
 import { intelRegistry } from '../data/intel_registry';
 import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '../lib/firebase';
-import { 
-  fetchAudioTapeById, 
+import {
+  fetchAudioTapeById,
   fetchAudioTapesByIds,
   fetchAllMediaAssets,
-  fetchQrRedirect, 
+  fetchQrRedirect,
   firestoreUnlockIntel,
   firestoreGrantAchievements,
   updateRemoteIntel,
 } from '../store/firestore';
 
 /**
- * IntelService — Serviço unificado para gerenciar todas as operações 
+ * IntelService — Serviço unificado para gerenciar todas as operações
  * do sistema de colecionáveis/Intel.
  *
  * Substitui: TapeManager (resolução + unlock) + lógica espalhada de gallery + conversões ad-hoc.
@@ -73,7 +73,7 @@ class IntelService {
           artist: raw.metadata?.artist || '',
           chapter: raw.metadata?.chapter || '',
           hint: raw.metadata?.hint || '',
-        }
+        },
       };
       intelRegistry.register(intel);
       return intel;
@@ -93,7 +93,7 @@ class IntelService {
           hint: raw.metadata?.hint || '',
           unlockCondition: raw.metadata?.unlockCondition || '',
           achievementRuleId: raw.metadata?.achievementRuleId || '',
-        }
+        },
       };
       intelRegistry.register(intel);
       return intel;
@@ -108,18 +108,22 @@ class IntelService {
   public async syncRegistryWithFirebase(): Promise<void> {
     const media = await fetchAllMediaAssets();
 
-    media.forEach(m => {
+    media.forEach((m) => {
       this.registerMediaAssetAsIntel(m);
     });
   }
 
   public subscribeToIntelRegistry(onUpdate: (items: IntelItem[]) => void): () => void {
-    const unsubMedia = onSnapshot(collection(db, 'mediaAssets'), (snapshot) => {
-      snapshot.forEach((doc) => {
-        this.registerMediaAssetAsIntel({ id: doc.id, ...doc.data() });
-      });
-      onUpdate(intelRegistry.getAll());
-    }, (err) => console.warn('[IntelService] subscribeToMediaAssets error:', err));
+    const unsubMedia = onSnapshot(
+      collection(db, 'mediaAssets'),
+      (snapshot) => {
+        snapshot.forEach((doc) => {
+          this.registerMediaAssetAsIntel({ id: doc.id, ...doc.data() });
+        });
+        onUpdate(intelRegistry.getAll());
+      },
+      (err) => console.warn('[IntelService] subscribeToMediaAssets error:', err),
+    );
 
     return () => {
       unsubMedia();
@@ -169,18 +173,22 @@ class IntelService {
   /**
    * Desbloqueia um IntelItem para o jogador.
    * Ponto de entrada unificado para todos os tipos de Intel (AUDIO, VISUAL, TEXT, META).
-   * 
+   *
    * Nota: Achievements usam firestoreGrantAchievements (lógica separada de avaliação).
-   * Todos os outros tipos passam por aqui via firestoreUnlockIntel (dual-write tapes+intel).
    */
   public async unlock(
     playerData: PlayerData,
-    intelId: string
+    intelId: string,
   ): Promise<{ alreadyOwned: boolean; updatedIds: string[] }> {
     const alreadyOwned = playerData.unlockedIntelIds.includes(intelId);
 
     // Persiste no Firestore na nova subcoleção 'intel'
-    await firestoreUnlockIntel(playerData.uid, playerData.activeCharacterId, intelId, playerData.character.campaignId);
+    await firestoreUnlockIntel(
+      playerData.uid,
+      playerData.activeCharacterId,
+      intelId,
+      playerData.character.campaignId,
+    );
 
     const updatedIds = alreadyOwned
       ? playerData.unlockedIntelIds
@@ -192,21 +200,18 @@ class IntelService {
   // --- Coleção do Jogador ---
 
   /**
-   * Monta a coleção completa de Intel do jogador,
-   * combinando tapes desbloqueados + gallery images.
+   * Monta a coleção completa de Intel do jogador a partir dos itens desbloqueados.
    */
-  public async getCollection(
-    playerData: PlayerData
-  ): Promise<PlayerIntelCollection> {
+  public async getCollection(playerData: PlayerData): Promise<PlayerIntelCollection> {
     // 1. Resolve itens desbloqueados
-    const idsToFetch = playerData.unlockedIntelIds.filter(id => !intelRegistry.get(id));
-    
+    const idsToFetch = playerData.unlockedIntelIds.filter((id) => !intelRegistry.get(id));
+
     // Batch fetch remote items (max 30 per query via Firestore 'in' operator)
     if (idsToFetch.length > 0) {
       const remoteMediaResults = await fetchAudioTapesByIds(idsToFetch);
 
       // Registra os novos itens remotos
-      remoteMediaResults.forEach(remoteMedia => {
+      remoteMediaResults.forEach((remoteMedia) => {
         if (remoteMedia) {
           this.registerMediaAssetAsIntel(remoteMedia);
         }
@@ -215,14 +220,14 @@ class IntelService {
 
     // Agora todos os itens (locais + novos remotos) devem estar no registry
     let resolvedItems: IntelItem[] = playerData.unlockedIntelIds
-      .map(id => intelRegistry.get(id))
+      .map((id) => intelRegistry.get(id))
       .filter((item): item is IntelItem => !!item);
 
     // 3. ISOLAMENTO DE INVENTÁRIO (INSTÂNCIAS)
     // Filtra apenas itens da campanha ativa ou itens globais (sem campaignId)
     const activeCampaignId = playerData.character.campaignId;
-    resolvedItems = resolvedItems.filter(item => 
-      !item.campaignId || item.campaignId === activeCampaignId
+    resolvedItems = resolvedItems.filter(
+      (item) => !item.campaignId || item.campaignId === activeCampaignId,
     );
 
     // 4. Monta estrutura organizada
@@ -249,7 +254,7 @@ class IntelService {
       items: resolvedItems,
       byType,
       byLevel,
-      unlockedIds: resolvedItems.map(i => i.id),
+      unlockedIds: resolvedItems.map((i) => i.id),
       counts: {
         total: resolvedItems.length,
         audio: byType.AUDIO.length,
@@ -272,23 +277,19 @@ class IntelService {
    * Resolve todos os IDs, incluindo busca assíncrona de itens remotos.
    */
   public async resolveAll(ids: string[]): Promise<IntelItem[]> {
-    const idsToFetch = ids.filter(id => !intelRegistry.get(id));
-    
-    if (idsToFetch.length > 0) {
-      const remoteTapesResults = await Promise.all(
-        idsToFetch.map(id => fetchAudioTapeById(id))
-      );
+    const idsToFetch = ids.filter((id) => !intelRegistry.get(id));
 
-      remoteTapesResults.forEach(remoteTape => {
+    if (idsToFetch.length > 0) {
+      const remoteTapesResults = await Promise.all(idsToFetch.map((id) => fetchAudioTapeById(id)));
+
+      remoteTapesResults.forEach((remoteTape) => {
         if (remoteTape) {
           this.registerMediaAssetAsIntel(remoteTape);
         }
       });
     }
 
-    return ids
-      .map(id => intelRegistry.get(id))
-      .filter((item): item is IntelItem => !!item);
+    return ids.map((id) => intelRegistry.get(id)).filter((item): item is IntelItem => !!item);
   }
 }
 

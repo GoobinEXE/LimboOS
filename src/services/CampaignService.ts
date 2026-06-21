@@ -1,12 +1,12 @@
-import { 
-  collection, 
-  onSnapshot, 
-  query, 
+import {
+  collection,
+  onSnapshot,
+  query,
   where,
   DocumentData,
   QuerySnapshot,
   doc,
-  writeBatch
+  writeBatch,
 } from 'firebase/firestore';
 import { db } from '../lib/firebase';
 import { Campaign, campaigns as localFallbackCampaigns } from '../data/campaigns';
@@ -33,16 +33,18 @@ class CampaignService {
    */
   private async initializeIfEmpty(size: number) {
     if (size > 0 || localFallbackCampaigns.length === 0) return;
-    
 
     try {
       const batch = writeBatch(db);
-      localFallbackCampaigns.forEach(c => {
+      localFallbackCampaigns.forEach((c) => {
         batch.set(doc(db, this.collectionName, c.id), c);
       });
       await batch.commit();
     } catch (err) {
-      console.warn("[CampaignService] Falha na auto-inicialização (provavelmente sem permissão de escrita):", err);
+      console.warn(
+        '[CampaignService] Falha na auto-inicialização (provavelmente sem permissão de escrita):',
+        err,
+      );
     }
   }
 
@@ -50,30 +52,38 @@ class CampaignService {
    * Subscreve para atualizações de campanhas ativas/bloqueadas.
    */
   public subscribeToActiveCampaigns(callback: (campaigns: Campaign[]) => void): () => void {
-
-    
     const q = query(
-      collection(db, this.collectionName), 
-      where('status', 'in', ['Ativa', 'Bloqueada'])
+      collection(db, this.collectionName),
+      where('status', 'in', ['Ativa', 'Bloqueada']),
     );
 
-    return onSnapshot(q, (snap: QuerySnapshot<DocumentData>) => {
-      if (snap.empty) {
-        this.initializeIfEmpty(0); // Tenta inicializar em background
-        callback(localFallbackCampaigns);
-        return;
-      }
+    return onSnapshot(
+      q,
+      (snap: QuerySnapshot<DocumentData>) => {
+        if (snap.empty) {
+          this.initializeIfEmpty(0); // Tenta inicializar em background
+          callback(localFallbackCampaigns);
+          return;
+        }
 
-      const list = snap.docs.map(doc => ({
-        id: doc.id,
-        ...doc.data()
-      } as Campaign));
-      callback(list);
-    }, (error) => {
-      console.error("[CampaignService] Erro de acesso ao Firestore. Usando fallback local:", error.message);
-      // Fallback para não travar o usuário
-      callback(localFallbackCampaigns);
-    });
+        const list = snap.docs.map(
+          (doc) =>
+            ({
+              id: doc.id,
+              ...doc.data(),
+            }) as Campaign,
+        );
+        callback(list);
+      },
+      (error) => {
+        console.error(
+          '[CampaignService] Erro de acesso ao Firestore. Usando fallback local:',
+          error.message,
+        );
+        // Fallback para não travar o usuário
+        callback(localFallbackCampaigns);
+      },
+    );
   }
 }
 

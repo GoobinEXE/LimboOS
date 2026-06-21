@@ -59,7 +59,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
               onClick={() => setToasts((prev) => prev.filter((t) => t.id !== toast.id))}
             >
               <span className="material-symbols-outlined text-lg shrink-0">
-                {toast.type === 'success' ? 'check_circle' : toast.type === 'error' ? 'error' : 'info'}
+                {toast.type === 'success'
+                  ? 'check_circle'
+                  : toast.type === 'error'
+                    ? 'error'
+                    : 'info'}
               </span>
               <span className="text-[11px] font-bold uppercase tracking-widest flex-1 leading-relaxed">
                 {toast.message}
@@ -92,9 +96,12 @@ function getToastStyles(type: ToastType): string {
 
 function getProgressColor(type: ToastType): string {
   switch (type) {
-    case 'success': return 'bg-emerald-500';
-    case 'error': return 'bg-red-500';
-    case 'info': return 'bg-primary';
+    case 'success':
+      return 'bg-emerald-500';
+    case 'error':
+      return 'bg-red-500';
+    case 'info':
+      return 'bg-primary';
   }
 }
 

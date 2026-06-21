@@ -11,20 +11,20 @@ Não é um OS real: é uma **SPA fictícia** com imersão ARG, lore temporal (Li
 
 ## Stack
 
-| Camada | Tecnologia |
-|--------|------------|
-| UI | React 19, TypeScript, Tailwind CSS 4, Motion |
-| Build | Vite 6 |
-| Roteamento | React Router 7 |
-| Backend | Firebase (Auth, Firestore, Storage, Analytics, Hosting) |
-| Deploy | `npm run build` → `backend/dist` → Firebase Hosting |
+| Camada     | Tecnologia                                              |
+| ---------- | ------------------------------------------------------- |
+| UI         | React 19, TypeScript, Tailwind CSS 4, Motion            |
+| Build      | Vite 6                                                  |
+| Roteamento | React Router 7                                          |
+| Backend    | Firebase (Auth, Firestore, Storage, Analytics, Hosting) |
+| Deploy     | `npm run build` → `backend/dist` → Firebase Hosting     |
 
 ## Repositórios relacionados (submódulos Git)
 
-| Path | Conteúdo |
-|------|----------|
+| Path       | Conteúdo                                            |
+| ---------- | --------------------------------------------------- |
 | `backend/` | Firebase Hosting, rules, deploy (`LimboOS-backend`) |
-| `mobile/` | App mobile (`LimboOS-mobile`) |
+| `mobile/`  | App mobile (`LimboOS-mobile`)                       |
 
 Se `backend/` estiver vazio, inicialize submódulos: `git submodule update --init --recursive`.
 
@@ -59,24 +59,24 @@ sms/                        # Diálogos de NPCs (conteúdo narrativo em Markdown
 
 ## Três superfícies da aplicação
 
-| Rota | Entry | Público |
-|------|-------|---------|
-| `/*` | `Player.tsx` | Jogadores |
-| `/admin/*` | `admin/AdminApp.tsx` | Mestre / admin |
+| Rota          | Entry                      | Público          |
+| ------------- | -------------------------- | ---------------- |
+| `/*`          | `Player.tsx`               | Jogadores        |
+| `/admin/*`    | `admin/AdminApp.tsx`       | Mestre / admin   |
 | `/terminal/*` | `terminal/TerminalApp.tsx` | ARG / easter egg |
 
 Todas são lazy-loaded em `App.tsx` com `Suspense` + `RetroLoading`.
 
 ## Conceitos de domínio
 
-| Termo | Significado |
-|-------|-------------|
-| **Intel** | Item colecionável unificado: `AUDIO`, `TEXT`, `VISUAL`, `META` (vídeo e mapas interativos planejados) |
-| **AccessLevel** | Sigilo RPG: 1 RESTRITO → 4 TOP SECRET |
-| **MasterAccount** | Conta Firebase (`users/{uid}`) |
-| **CharacterData** | Agente/personagem do jogador |
-| **Campaign** | Campanha de RPG com tema, sistema e `playerType` (`walkman` \| `nokia`) |
-| **AppScreen** | Estado de navegação interna do Player (`login`, `player`, `bios`, `limbo`, etc.) |
+| Termo             | Significado                                                                                           |
+| ----------------- | ----------------------------------------------------------------------------------------------------- |
+| **Intel**         | Item colecionável unificado: `AUDIO`, `TEXT`, `VISUAL`, `META` (vídeo e mapas interativos planejados) |
+| **AccessLevel**   | Sigilo RPG: 1 RESTRITO → 4 TOP SECRET                                                                 |
+| **MasterAccount** | Conta Firebase (`users/{uid}`)                                                                        |
+| **CharacterData** | Agente/personagem do jogador                                                                          |
+| **Campaign**      | Campanha de RPG com tema, sistema e `playerType` (`walkman` \| `nokia`)                               |
+| **AppScreen**     | Estado de navegação interna do Player (`login`, `player`, `bios`, `limbo`, etc.)                      |
 
 ### Fontes de Intel
 
@@ -102,15 +102,15 @@ Persistência e queries: `src/store/firestore.ts`. Sync em tempo real do jogador
 
 ## Serviços principais
 
-| Serviço | Responsabilidade |
-|---------|------------------|
-| `IntelService` / `IntelEngine` | Catálogo, unlock, comportamento por tipo |
-| `AudioEngine` | Reprodução de fitas |
-| `CampaignService` | Campanhas (local + Firestore) |
-| `AchievementManager` | Regras e desbloqueio de conquistas |
-| `PlayerSyncService` | Snapshot listeners do estado do jogador |
-| `UserService` | CRUD de contas e personagens (admin) |
-| `ActivityLogger` / `AnalyticsTracker` | Telemetria e logs |
+| Serviço                               | Responsabilidade                         |
+| ------------------------------------- | ---------------------------------------- |
+| `IntelService` / `IntelEngine`        | Catálogo, unlock, comportamento por tipo |
+| `AudioEngine`                         | Reprodução de fitas                      |
+| `CampaignService`                     | Campanhas (local + Firestore)            |
+| `AchievementManager`                  | Regras e desbloqueio de conquistas       |
+| `PlayerSyncService`                   | Snapshot listeners do estado do jogador  |
+| `UserService`                         | CRUD de contas e personagens (admin)     |
+| `ActivityLogger` / `AnalyticsTracker` | Telemetria e logs                        |
 
 Padrão predominante: **classes singleton** exportadas como instância (`export const foo = Foo.getInstance()`).
 
@@ -131,11 +131,11 @@ Após alterações de código, rode `npm run lint` no escopo alterado (ou no pro
 
 Copie `.env.example` → `.env`. Prefixo `VITE_` é obrigatório para variáveis consumidas no frontend.
 
-| Variável | Uso |
-|----------|-----|
-| `VITE_FIREBASE_*` | Config Firebase (obrigatório) |
-| `GEMINI_API_KEY` | Integrações de IA (quando aplicável) |
-| `APP_URL` | URL de hospedagem |
+| Variável          | Uso                                  |
+| ----------------- | ------------------------------------ |
+| `VITE_FIREBASE_*` | Config Firebase (obrigatório)        |
+| `GEMINI_API_KEY`  | Integrações de IA (quando aplicável) |
+| `APP_URL`         | URL de hospedagem                    |
 
 Nunca commite `.env` com credenciais reais.
 
@@ -169,7 +169,7 @@ Nunca commite `.env` com credenciais reais.
 - **Não** commite secrets, `.env` ou `firebase-applet-config.json` com chaves reais.
 - **Não** crie commits ou PRs sem o usuário pedir explicitamente.
 - **Não** adicione README/docs extras sem solicitação — este `AGENTS.md` é o índice para IAs.
-- Respeite o modelo **conta → personagem → intel**; dados legados em `tapes`/`gallery` estão em migração (`src/store/migration.ts`).
+- Respeite o modelo **conta → personagem → intel**.
 - Mini-apps (`BiosTerminal`, `LimboBoard`, `DiskRepairApp`, etc.) são experiências narrativas — preserve tom e imersão ao editar textos.
 
 ## Fluxo mental do jogador
@@ -191,4 +191,4 @@ Login → Seleção de personagem → Seleção de campanha → Dispositivo (wal
 
 ---
 
-*Última revisão: jun/2026. Atualize este arquivo quando a arquitetura ou comandos mudarem.*
+_Última revisão: jun/2026. Atualize este arquivo quando a arquitetura ou comandos mudarem._

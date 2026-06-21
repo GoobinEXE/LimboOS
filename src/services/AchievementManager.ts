@@ -16,14 +16,18 @@ export abstract class AchievementRule {
 }
 
 export class TapeCountRule extends AchievementRule {
-  constructor(private targetCount: number) { super(); }
+  constructor(private targetCount: number) {
+    super();
+  }
   evaluate(context: EvaluationContext): boolean {
     return context.profile.unlockedIntelIds.length >= this.targetCount;
   }
 }
 
 export class ListenTimeRule extends AchievementRule {
-  constructor(private targetSeconds: number) { super(); }
+  constructor(private targetSeconds: number) {
+    super();
+  }
   evaluate(context: EvaluationContext): boolean {
     return context.profile.stats.totalListenTime >= this.targetSeconds;
   }
@@ -31,24 +35,29 @@ export class ListenTimeRule extends AchievementRule {
 
 export class SecretTapeRule extends AchievementRule {
   evaluate(context: EvaluationContext): boolean {
-    return context.unlockedIntel.some(t => t.metadata?.isSecret);
+    return context.unlockedIntel.some((t) => t.metadata?.isSecret);
   }
 }
 
 export class LoreRule extends AchievementRule {
-  constructor(private keyword: string) { super(); }
+  constructor(private keyword: string) {
+    super();
+  }
   evaluate(context: EvaluationContext): boolean {
     const kw = this.keyword.toLowerCase();
-    return context.unlockedIntel.some(t => 
-      (t.metadata?.artist || '').toLowerCase().includes(kw) || 
-      (t.metadata?.chapter || '').toLowerCase().includes(kw) ||
-      t.title.toLowerCase().includes(kw)
+    return context.unlockedIntel.some(
+      (t) =>
+        (t.metadata?.artist || '').toLowerCase().includes(kw) ||
+        (t.metadata?.chapter || '').toLowerCase().includes(kw) ||
+        t.title.toLowerCase().includes(kw),
     );
   }
 }
 
 export class RapidScanRule extends AchievementRule {
-  constructor(private targetCount: number) { super(); }
+  constructor(private targetCount: number) {
+    super();
+  }
   evaluate(context: EvaluationContext): boolean {
     return context.rapidScanCount >= this.targetCount;
   }
@@ -57,8 +66,10 @@ export class RapidScanRule extends AchievementRule {
 export class MechanicsRule extends AchievementRule {
   constructor(
     private statKey: keyof PlayerStats,
-    private targetValue: number
-  ) { super(); }
+    private targetValue: number,
+  ) {
+    super();
+  }
   evaluate(context: EvaluationContext): boolean {
     return (context.profile.stats[this.statKey] as number) >= this.targetValue;
   }
@@ -85,10 +96,10 @@ export class Achievement {
     title: string,
     description: string,
     icon: string,
-    hint: string, 
+    hint: string,
     rule: AchievementRule,
     unlockCondition: string = 'Nenhuma condição detalhada fornecida.',
-    isSecret: boolean = true
+    isSecret: boolean = true,
   ) {
     this.id = id;
     this.title = title;

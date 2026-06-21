@@ -1,11 +1,11 @@
 /**
  * FirebaseAnalyticsService — Behavioral Intelligence Layer
- * 
+ *
  * Wraps Firebase Analytics (GA4) to track user behavior across 3 layers:
  *   1. Navigation/Funnel — screen flow, drop-offs, loading times
  *   2. Interaction/Engagement — content consumption, QR scans, achievements
  *   3. UX/Friction — rage taps, errors, slow loads
- * 
+ *
  * This feeds Firebase ML (Predictions) to enable churn prediction,
  * engagement scoring, and smart audience segmentation.
  */
@@ -87,7 +87,8 @@ class FirebaseAnalyticsService {
     // Measure time on previous screen
     if (this.currentScreen && this.screenEnteredAt > 0) {
       const durationSecs = Math.round((Date.now() - this.screenEnteredAt) / 1000);
-      if (durationSecs > 0 && durationSecs < 3600) { // Ignore >1h (tab left open)
+      if (durationSecs > 0 && durationSecs < 3600) {
+        // Ignore >1h (tab left open)
         this.log('session_duration', {
           screen_name: this.currentScreen,
           duration_secs: durationSecs,
@@ -200,7 +201,7 @@ class FirebaseAnalyticsService {
       taps.push(now);
 
       // Keep only taps within the detection window
-      const recentTaps = taps.filter(t => now - t < this.RAGE_TAP_WINDOW_MS);
+      const recentTaps = taps.filter((t) => now - t < this.RAGE_TAP_WINDOW_MS);
       this.tapLog.set(element, recentTaps);
 
       if (recentTaps.length >= this.RAGE_TAP_THRESHOLD) {

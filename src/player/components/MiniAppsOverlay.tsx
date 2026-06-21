@@ -37,6 +37,7 @@ export default function MiniAppsOverlay({ screen, playerData, limboStatus, setSc
         {screen === 'bios' && (
           <BiosTerminal
             uid={playerData.uid}
+            characterId={playerData.activeCharacterId}
             username={playerData.character.codinome}
             onIpDetected={() => setScreen('limbo')}
             onClose={() => setScreen('player')}
@@ -62,8 +63,20 @@ export default function MiniAppsOverlay({ screen, playerData, limboStatus, setSc
             onBackToTerminal={() => setScreen('bios')}
           />
         )}
-        {screen === 'macos' && <MacOsApp uid={playerData.uid} onClose={() => setScreen('player')} />}
-        {screen === 'windows95' && <Windows95App uid={playerData.uid} onClose={() => setScreen('player')} />}
+        {screen === 'macos' && (
+          <MacOsApp
+            uid={playerData.uid}
+            characterId={playerData.activeCharacterId}
+            onClose={() => setScreen('player')}
+          />
+        )}
+        {screen === 'windows95' && (
+          <Windows95App
+            uid={playerData.uid}
+            characterId={playerData.activeCharacterId}
+            onClose={() => setScreen('player')}
+          />
+        )}
       </React.Suspense>
     </motion.div>
   );

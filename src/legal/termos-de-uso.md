@@ -14,13 +14,13 @@ Todo o conteúdo narrativo é ficção. Personagens, empresas, mensagens, alerta
 
 ## 2. Quem pode usar
 
-Você precisa ter pelo menos 13 anos para criar uma conta. Se tiver entre 13 e 17 anos, só use o LimboOS com o conhecimento e a autorização de mãe, pai ou responsável legal, que passa a responder por esse uso. Contas de menores de 13 anos serão excluídas quando identificadas.
+Você precisa ter pelo menos 13 anos para criar uma conta. O cadastro pede o mês e o ano de nascimento e não segue para quem tem menos de 13. Se tiver entre 13 e 17 anos, você só usa o LimboOS depois de confirmar que mãe, pai ou responsável legal autorizou, e essa pessoa passa a responder por esse uso. Informar data de nascimento falsa viola estes termos, e contas de menores de 13 anos serão excluídas quando identificadas.
 
 Uma conta é pessoal. Não compartilhe a senha nem crie contas em nome de terceiros sem autorização deles.
 
 ## 3. Sua conta
 
-Você pode entrar com e-mail e senha, com Google ou com Apple. Contas criadas antes de dezembro de 2026 com um "ID de agente" continuam funcionando com esse identificador.
+Você pode entrar com e-mail e senha, com Google ou com Apple. Contas criadas antes de dezembro de 2026 com um "ID de agente" continuam existindo, com todos os agentes e o progresso: no primeiro acesso depois dessa data, quem entra com o ID de agente cadastra um e-mail real e uma senha nova, e passa a entrar por eles.
 
 Você responde pela veracidade do e-mail informado e pela guarda da senha. Use uma senha que você não usa em outros serviços. Se suspeitar de acesso indevido, troque a senha pela opção "Esqueci a senha" e avise o contato da seção 12.
 
@@ -77,7 +77,9 @@ Podemos alterar, suspender ou encerrar recursos, avisando com antecedência razo
 
 Podemos suspender ou encerrar contas que violem estes termos, que coloquem outros usuários em risco ou quando a lei exigir. Quando possível, avisaremos o motivo pelo e-mail da conta.
 
-Você pode parar de usar o LimboOS a qualquer momento e pedir a exclusão da conta pelo contato da seção 12. A exclusão apaga o perfil, os agentes e o progresso vinculados à conta, conforme a Política de Privacidade. Se você for dono de uma pasta, a exclusão também apaga as missões e o conteúdo dela, o que afeta os jogadores convidados.
+Você pode baixar uma cópia dos seus dados em Perfil → Conta e segurança → Baixar meus dados. Também pode parar de usar o LimboOS a qualquer momento e excluir a conta no próprio app, em Perfil → Conta e segurança → Excluir conta, ou pedir a exclusão pelo contato da seção 12. O app pede a senha (ou um novo login com Google ou Apple) antes de excluir. A exclusão apaga o perfil, os agentes, o progresso e os aparelhos cadastrados para notificações, e tira você das mesas em que joga ou é co-mestre, conforme a Política de Privacidade. Não é possível desfazê-la.
+
+Se você for dono de uma pasta com jogadores ou co-mestres, o app recusa a exclusão até você remover todos eles no console do mestre. Com a pasta vazia, a exclusão apaga também as missões, a mídia e os convites dela.
 
 ## 10. Responsabilidade
 

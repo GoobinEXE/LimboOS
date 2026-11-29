@@ -99,8 +99,10 @@ Todas são lazy-loaded em `App.tsx` com `Suspense` + `RetroLoading`.
 
 ## Conta e autenticação
 
-- **Entrada:** `LoginScreen` tem três telas (`src/components/auth/`): Entrar, Criar conta e Recuperar acesso. O login nunca cria conta; o cadastro (`signUpWithEmail` em `src/store/profile.ts`) exige nome, e-mail, senha, leitura dos dois documentos legais até o fim (`LegalReaderDialog`) e declaração de idade mínima. Contas antigas entram com o ID de agente (mapeado para `@limboos.local`) e não recuperam senha por e-mail.
+- **Entrada:** `LoginScreen` tem três telas (`src/components/auth/`): Entrar, Criar conta e Recuperar acesso. O login nunca cria conta; o cadastro (`signUpWithEmail` em `src/store/profile.ts`) exige nome, e-mail, senha, leitura dos dois documentos legais até o fim (`LegalReaderDialog`) e declaração de idade mínima. Contas antigas (`@limboos.local`, criadas pelo ID de agente ou pelo e-mail digitado no campo de ID do login antigo) ainda entram, mas no mesmo acesso o `AccountGate` exige a atualização de credenciais (`CredentialUpgradeDialog`): senha atual, e-mail real (confirmado por `verifyBeforeUpdateEmail`) e senha nova, no mesmo uid. A Function `upgradeLegacyCredentials` (`backend/functions/credentials.js`) registra o pendente e, com o e-mail novo verificado, grava `email`, `legacyEmail` e `legacyMigratedAt` no perfil.
 - **Senha:** `passwordPolicy.ts` segue NIST SP 800-63B rev. 4: 12+ caracteres, até 128, sem regra de composição, bloqueio de senhas comuns, de nome/e-mail na senha e de senhas vazadas (Pwned Passwords por k-anonimato, com `api.pwnedpasswords.com` liberado na CSP do Hosting e do `vite.config.ts`). Erros de login e de recuperação não revelam se o e-mail tem conta.
+- **Idade:** o cadastro e a porteira de aceite pedem mês e ano de nascimento (`AgeFields`); `acceptLegalTerms` calcula a faixa com `backend/functions/legalAge.js` (espelho em `src/legal/age.ts`), recusa menores de 13, exige a autorização do responsável de 13 a 17 e grava só `legal.ageBracket`.
+- **Privacidade:** o Google Analytics só carrega com o aceite do aviso `AnalyticsConsentBanner` (`src/lib/analyticsConsent.ts`, por aparelho), nunca em conta `teen`, sem Google Signals e sem nome ou codinome nos eventos. Em Conta e segurança há "Baixar meus dados" (Function `exportMyData`, `backend/functions/dataExport.js`) e a chave de métricas. A exclusão (`account.js`) revoga o login Apple no cliente antes de chamar a Function (`src/lib/appleRevoke.ts`), anonimiza `playEvents`, `activityLog` e vagas do Oráculo nas pastas de outros mestres e pede ao GA4 a exclusão do uid (`analyticsDeletion.js`, só com `GA4_PROPERTY_ID` em `backend/functions/.env`).
 - **Termos:** textos em `src/legal/*.md`, versões em `src/legal/legal.ts` e em `LEGAL_VERSIONS` de `backend/functions/index.js` (mudar uma versão obriga todos a aceitar de novo). O aceite só é gravado pela Function `acceptLegalTerms` em `users/{uid}.legal` e no histórico `users/{uid}/legalAcceptances`. `AccountGate` (montado em `App.tsx`) bloqueia quem está logado sem a versão atual (Google/Apple na primeira vez, conta antiga, termos novos) e mostra o aviso de e-mail não confirmado.
 
 ## Modelo Firestore (resumo)
@@ -196,7 +198,6 @@ Copie `.env.example` → `.env`. Prefixo `VITE_` é obrigatório para variáveis
 | `VITE_FIREBASE_*` | Config Firebase (obrigatório) |
 | `VITE_USE_EMULATORS` | `true` liga Auth, Firestore, Storage e Functions nos emuladores locais (`VITE_EMULATOR_HOST`, `VITE_EMULATOR_<AUTH\|FIRESTORE\|STORAGE\|FUNCTIONS>_PORT` opcionais) |
 | `VITE_NATIVE_APP_CHECK` | `true` liga o App Check no app nativo, depois de registrar App Attest e Play Integrity no console |
-| `GEMINI_API_KEY` | Integrações de IA (quando aplicável) |
 | `APP_URL` | URL de hospedagem |
 
 Nunca commite `.env` com credenciais reais.

@@ -15,12 +15,15 @@ Dentro de cada mesa, o mestre decide que conteúdo cria e que anotações faz so
 | Categoria | Exemplos | Origem |
 |---|---|---|
 | Conta | e-mail, nome de exibição, identificador da conta, método de login, datas de criação e último acesso | você, Google ou Apple |
-| Aceites | versão dos termos e da política aceitas, data e hora do aceite, declaração de idade | você |
+| Aceites | versão dos termos e da política aceitas, data e hora do aceite, faixa etária (13 a 17 anos ou 18 ou mais) e, para menores de 18, a confirmação de autorização do responsável | você |
 | Jogo | agentes, codinomes, mesas e missões de que participa, intel e conquistas liberadas, mensagens lidas, respostas do Oráculo | você e o mestre |
 | Anotações do mestre | notas e rótulos que o mestre escreve sobre o seu agente | o mestre |
+| Imagens | foto do dossiê do agente, quando você envia uma | você |
 | Aparelho | token de notificação push, plataforma, idioma, versão do app | seu aparelho |
-| Uso | telas abertas, eventos de reprodução, erros e tempo de carregamento | coletados automaticamente |
+| Uso | telas abertas, eventos de reprodução, erros e tempo de carregamento | coletados só depois do seu aceite no aviso de métricas |
 | Técnicos | endereço IP e registros de acesso mantidos pelos provedores de infraestrutura | coletados automaticamente |
+
+No cadastro pedimos o mês e o ano de nascimento só para calcular a faixa etária. O servidor guarda a faixa e descarta o mês e o ano.
 
 Quando você entra com Google ou Apple, recebemos apenas os dados que o provedor libera: e-mail, nome e identificador. Com Apple, você pode ocultar o e-mail real; nesse caso recebemos um endereço de retransmissão da Apple.
 
@@ -33,7 +36,7 @@ Não pedimos documentos, dados bancários, localização precisa nem dados sens�
 | Criar e manter a conta, autenticar o acesso e recuperar a senha | execução de contrato (inciso V) |
 | Mostrar a cada participante o conteúdo da mesa a que foi convidado | execução de contrato (inciso V) |
 | Enviar notificações push que você ativou | consentimento (inciso I), revogável nas preferências do app e do aparelho |
-| Medir uso e erros para corrigir falhas e melhorar telas | legítimo interesse (inciso IX) |
+| Medir uso e erros para corrigir falhas e melhorar telas | consentimento (inciso I), dado no aviso de métricas e revogável em Perfil → Conta e segurança → Métricas de uso |
 | Prevenir fraude, abuso e acesso indevido | legítimo interesse (inciso IX) |
 | Guardar o registro do aceite dos termos e cumprir obrigações legais | cumprimento de obrigação legal (inciso II) e exercício regular de direitos (inciso VI) |
 
@@ -42,7 +45,8 @@ Não vendemos dados pessoais e não os usamos para publicidade.
 ## 4. Com quem compartilhamos
 
 - **Participantes da mesa:** o mestre e os co-mestres veem o codinome, o progresso e os dados de jogo dos agentes da mesa deles. Outros jogadores da mesma mesa podem ver codinomes e itens compartilhados pela narrativa.
-- **Google (Firebase e Google Cloud):** hospedagem, autenticação, banco de dados, armazenamento de arquivos, funções de servidor, notificações push e métricas de uso, como operador que segue nossas instruções.
+- **Google (Firebase e Google Cloud):** hospedagem, autenticação, banco de dados, armazenamento de arquivos, funções de servidor e notificações push, como operador que segue nossas instruções.
+- **Google Analytics:** só se você aceitar o aviso de métricas, e nunca em contas de menores de 18 anos. Recebe o identificador da conta e o do agente, as telas abertas, eventos de reprodução e erros. Não recebe nome, codinome nem e-mail. Os Google Signals e a personalização de anúncios ficam desligados.
 - **Apple e Google, como provedores de login:** quando você escolhe entrar com eles.
 - **Have I Been Pwned (Pwned Passwords):** ao criar ou trocar a senha, o app calcula um resumo criptográfico (SHA-1) da senha no seu aparelho e envia só os 5 primeiros caracteres desse resumo, para conferir se a senha aparece em vazamentos conhecidos. A senha e o resumo completo nunca saem do aparelho, e a consulta não leva e-mail nem identificador da conta.
 - **Autoridades:** quando houver ordem judicial ou obrigação legal.
@@ -71,7 +75,11 @@ Pelo art. 18 da LGPD, você pode pedir a qualquer momento:
 - informação sobre com quem compartilhamos seus dados;
 - revogação do consentimento dado para notificações ou outros usos opcionais.
 
-Envie o pedido para **{{contactEmail}}** a partir do e-mail da conta. Respondemos em até 15 dias. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
+O acesso e a portabilidade podem ser feitos no próprio app, em Perfil → Conta e segurança → Baixar meus dados. O arquivo, em formato JSON, traz a conta, os agentes, o progresso, os aceites, o que as mesas de outros mestres guardam sobre você e, para quem é mestre, o conteúdo da própria pasta. Os eventos guardados no Google Analytics não entram no arquivo; peça-os pelo contato abaixo.
+
+A eliminação da conta pode ser feita no próprio app, em Perfil → Conta e segurança → Excluir conta, depois de confirmar a senha ou entrar de novo com Google ou Apple. Ela apaga na hora o perfil, os agentes, o progresso (intel e conquistas), os aparelhos cadastrados para notificações, a foto do dossiê e o vínculo com as mesas de outros mestres. Nas mesas de outros mestres, os registros de reprodução, o log de atividade e as vagas do Oráculo ligados a você perdem o identificador e os dados de inscrição. Se você entrou com Apple, o acesso do LimboOS à sua conta Apple é revogado. Também pedimos ao Google Analytics que apague os eventos ligados à conta. Quem é dono de uma pasta precisa antes remover os jogadores e co-mestres dela; com a pasta vazia, o conteúdo dela é apagado junto. O registro de aceite dos termos segue guardado pelo prazo da seção 6, em área que só o servidor acessa, e as cópias de segurança expiram no prazo da mesma seção.
+
+Os demais pedidos vão para **{{contactEmail}}**, a partir do e-mail da conta. Respondemos em até 15 dias. Você também pode reclamar à Autoridade Nacional de Proteção de Dados (ANPD).
 
 ## 8. Segurança
 
@@ -81,11 +89,11 @@ Nenhum sistema é invulnerável. Se houver incidente de segurança que possa cau
 
 ## 9. Crianças e adolescentes
 
-O LimboOS não é destinado a menores de 13 anos. Adolescentes entre 13 e 17 anos só devem usar o serviço com autorização de um responsável, e tratamos os dados deles no seu melhor interesse, conforme o art. 14 da LGPD. Se você é responsável e acredita que uma criança criou conta, escreva para o contato acima para que a conta seja excluída.
+O LimboOS não é destinado a menores de 13 anos, e o cadastro não segue quando a data de nascimento indica menos de 13. Adolescentes entre 13 e 17 anos só usam o serviço depois de confirmar a autorização de um responsável. Tratamos os dados deles no seu melhor interesse, conforme o art. 14 da LGPD: as contas deles não enviam métricas de uso e nenhum dado vai para publicidade. Se você é responsável e acredita que uma criança criou conta, escreva para o contato acima para que a conta seja excluída.
 
 ## 10. Cookies e armazenamento local
 
-O LimboOS não usa cookies de publicidade. O app guarda no seu navegador ou aparelho a sessão de login, preferências (idioma, mesa ativa, volume) e cópias temporárias de conteúdo para funcionar com conexão ruim. As métricas do Firebase Analytics usam identificadores do próprio app.
+O LimboOS não usa cookies de publicidade. O app guarda no seu navegador ou aparelho a sessão de login, preferências (idioma, mesa ativa, volume, resposta ao aviso de métricas) e cópias temporárias de conteúdo para funcionar com conexão ruim. Se você aceitar as métricas, o Google Analytics grava cookies próprios (`_ga`) no navegador; se recusar, eles não são criados.
 
 ## 11. Alterações desta política
 

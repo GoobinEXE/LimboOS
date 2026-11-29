@@ -224,7 +224,9 @@
       "dossierNokia": "> DOSSIÊ / FICHA",
       "console": "Voltar ao Console",
       "consoleSub": "Encerrar o modo agente e abrir o painel",
-      "consoleNokia": "> CONSOLE MESTRE"
+      "consoleNokia": "> CONSOLE MESTRE",
+      "security": "Conta e segurança",
+      "securityNokia": "> CONTA / SEGURANÇA"
     },
     "deck": {
       "title": "Meu Deck",
@@ -551,7 +553,8 @@
       "busy": "Verificando...",
       "forgot": "Esqueci a senha",
       "useLegacy": "Tenho um ID de agente antigo",
-      "useEmail": "Entrar com e-mail"
+      "useEmail": "Entrar com e-mail",
+      "credentialsUpdated": "Acesso atualizado. Entre com {{email}} e a senha nova."
     },
     "signup": {
       "title": "Criar conta",
@@ -563,8 +566,6 @@
       "privacyLink": "Política de Privacidade",
       "acceptSuffix": ".",
       "termsRequired": "Leia e aceite os Termos de Uso e a Política de Privacidade.",
-      "ageLabel": "Tenho {{age}} anos ou mais. Se tenho menos de 18, uso o LimboOS com autorização de um responsável.",
-      "ageRequired": "Confirme que tem {{age}} anos ou mais.",
       "consentLegend": "Termos e idade",
       "goToSignIn": "Entrar com este e-mail",
       "docRead": "lido"
@@ -581,7 +582,7 @@
       "resendIn": "Reenviar em {{seconds}} s",
       "backToSignIn": "Voltar para entrar",
       "legacyNote": "IDs de agente antigos não têm e-mail para recuperação. Fale com o mestre da sua mesa.",
-      "legacyHelp": "Entrou com Google ou Apple? Use o mesmo botão na tela de entrada. Conta antiga com ID de agente: o mestre da mesa ou o suporte redefine a senha."
+      "legacyHelp": "Entrou com Google ou Apple? Use o mesmo botão na tela de entrada. Conta antiga com ID de agente (inclusive quem digitava o e-mail no campo de ID do login antigo): entre com a senha antiga e o app pede o e-mail real. Esqueceu a senha antiga? O mestre da mesa ou o suporte redefine para você."
     },
     "field": {
       "email": "E-mail",
@@ -627,6 +628,49 @@
     "provider": {
       "signupVia": "Ou cadastre-se com",
       "legalNotice": "Ao continuar com Google ou Apple, você confirma os"
+    }
+  },
+  "accountSecurity": {
+    "title": "Conta e segurança",
+    "close": "Fechar",
+    "signedOut": "Entre na conta para ver estas opções.",
+    "email": "E-mail da conta",
+    "legacyId": "ID de agente",
+    "legacyNotice": "Esta conta ainda usa um ID de agente. A troca por e-mail real e senha nova é pedida no próximo login.",
+    "currentPassword": "Senha atual",
+    "saving": "Salvando...",
+    "password": {
+      "title": "Trocar senha",
+      "submit": "Salvar nova senha",
+      "same": "A nova senha precisa ser diferente da atual.",
+      "done": "Senha trocada. As outras sessões abertas foram encerradas."
+    },
+    "delete": {
+      "title": "Excluir conta",
+      "body": "A exclusão apaga o perfil, todos os agentes, o progresso (intel e conquistas), os aparelhos cadastrados para notificações e a foto do dossiê. Você sai de todas as mesas em que joga ou é co-mestre. Não há como desfazer.",
+      "owner": "Se você é mestre, a pasta só pode ser apagada quando não tiver mais jogadores nem co-mestres. Com a pasta vazia, as missões, a mídia e os convites dela são apagados junto.",
+      "kept": "O registro de aceite dos Termos e da Política fica guardado por até 5 anos, como diz a Política de Privacidade.",
+      "providerReauth": "Ao confirmar, o {{provider}} pede que você entre de novo.",
+      "confirmLabel": "Entendo que a exclusão é definitiva.",
+      "confirmRequired": "Marque a confirmação para continuar.",
+      "submit": "Excluir minha conta",
+      "busy": "Excluindo..."
+    },
+    "data": {
+      "title": "Baixar meus dados",
+      "body": "Gera um arquivo JSON com a sua conta, os agentes, o progresso, os aceites dos termos, o que as mesas de outros mestres guardam sobre você e, se você é mestre, o conteúdo da sua pasta. Os links de fotos valem por 7 dias.",
+      "submit": "Baixar meus dados",
+      "busy": "Gerando arquivo...",
+      "done": "Arquivo gerado.",
+      "cooldown": "Você acabou de exportar. Tente de novo em alguns minutos.",
+      "unsupported": "Este aparelho não conseguiu salvar o arquivo. Abra o LimboOS no navegador, em limboos.web.app, e tente por lá.",
+      "error": "Não foi possível gerar o arquivo. Tente de novo."
+    },
+    "metrics": {
+      "title": "Métricas de uso",
+      "body": "Com as métricas ligadas, o Google Analytics recebe as telas que você abre, eventos de reprodução e erros, com um identificador da sua conta. Nenhum dado vai para publicidade.",
+      "label": "Enviar métricas de uso deste aparelho",
+      "minor": "Contas de quem tem menos de 18 anos não enviam métricas de uso."
     }
   }
 }

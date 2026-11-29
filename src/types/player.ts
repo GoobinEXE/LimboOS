@@ -43,6 +43,8 @@ export interface MasterAccount {
     termsVersion?: string;
     privacyVersion?: string;
     ageConfirmed?: boolean;
+    ageBracket?: 'teen' | 'adult';
+    guardianConsent?: boolean;
     acceptedAt?: Timestamp | null;
     method?: string | null;
   };

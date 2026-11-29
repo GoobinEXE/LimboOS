@@ -9,10 +9,11 @@ import {
   persistentMultipleTabManager,
 } from 'firebase/firestore';
 import { connectStorageEmulator, getStorage } from 'firebase/storage';
-import { getAnalytics, isSupported } from 'firebase/analytics';
+import { initializeAnalytics, isSupported, setAnalyticsCollectionEnabled, setConsent } from 'firebase/analytics';
 import type { Analytics } from 'firebase/analytics';
 import { isWebKitLite } from './webkitLite';
 import { isNative } from './native/platform';
+import { analyticsAllowed, subscribeAnalyticsConsent } from './analyticsConsent';
 const firebaseConfig = {
   apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -96,20 +97,38 @@ if (useEmulators) {
   connectStorageEmulator(storage, emulatorHost, emulatorPorts.storage);
 }
 
-// Firebase Analytics (GA4) — initialized lazily since it requires browser support check
+// Firebase Analytics (GA4): só carrega com o aceite do aviso de métricas
+// (src/lib/analyticsConsent.ts). Sem Google Signals e sem sinais de anúncio.
 let _analytics: Analytics | null = null;
 export async function getFirebaseAnalytics(): Promise<Analytics | null> {
-  if (_analytics) return _analytics;
+  if (!analyticsAllowed()) return null;
+  if (_analytics) {
+    setAnalyticsCollectionEnabled(_analytics, true);
+    return _analytics;
+  }
   try {
     const supported = await isSupported();
-    if (supported) {
-      _analytics = getAnalytics(app);
+    if (supported && analyticsAllowed()) {
+      setConsent({
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied',
+      });
+      _analytics = initializeAnalytics(app, {
+        config: { allow_google_signals: false, allow_ad_personalization_signals: false },
+      });
     }
   } catch {
     // Analytics not supported in this environment (e.g., SSR, privacy blockers)
   }
   return _analytics;
 }
+
+// Recusa depois do aceite (ou conta de menor): para de coletar na mesma sessão.
+subscribeAnalyticsConsent(() => {
+  if (_analytics && !analyticsAllowed()) setAnalyticsCollectionEnabled(_analytics, false);
+});
 
 import { activityLogger } from '../services/ActivityLogger';
 import { getTenantScope } from './tenantScope';

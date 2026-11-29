@@ -6,13 +6,14 @@
  *   2. Interaction/Engagement — content consumption, QR scans, achievements
  *   3. UX/Friction — rage taps, errors, slow loads
  * 
- * This feeds Firebase ML (Predictions) to enable churn prediction,
- * engagement scoring, and smart audience segmentation.
+ * Só coleta com o aceite do aviso de métricas (src/lib/analyticsConsent.ts).
+ * Os eventos levam o uid e o id do agente; nunca nome, codinome ou e-mail.
  */
 
 import { logEvent, setUserId, setUserProperties } from 'firebase/analytics';
 import type { Analytics } from 'firebase/analytics';
 import { getFirebaseAnalytics } from '../lib/firebase';
+import { analyticsAllowed, subscribeAnalyticsConsent } from '../lib/analyticsConsent';
 import type { AppScreen } from '../types/player';
 
 // ─── Funnel Definition ───
@@ -26,7 +27,7 @@ const ONBOARDING_FUNNEL: AppScreen[] = [
 class FirebaseAnalyticsService {
   private static instance: FirebaseAnalyticsService;
   private analytics: Analytics | null = null;
-  private initialized = false;
+  private pendingUser: { uid: string; characterId?: string } | null = null;
 
   // Screen timing state
   private currentScreen: string | null = null;
@@ -37,7 +38,12 @@ class FirebaseAnalyticsService {
   private readonly RAGE_TAP_THRESHOLD = 3;
   private readonly RAGE_TAP_WINDOW_MS = 500;
 
-  private constructor() {}
+  private constructor() {
+    // Aceite dado depois do login: liga o GA e aplica a conta já conhecida.
+    subscribeAnalyticsConsent(() => {
+      if (analyticsAllowed()) void this.init();
+    });
+  }
 
   static getInstance(): FirebaseAnalyticsService {
     if (!FirebaseAnalyticsService.instance) {
@@ -47,28 +53,28 @@ class FirebaseAnalyticsService {
   }
 
   /**
-   * Must be called once after Firebase is ready.
-   * Safe to call multiple times — only initializes once.
+   * Carrega o GA se o aviso de métricas foi aceito. Pode ser chamado várias vezes:
+   * sem aceite não faz nada, e tenta de novo na próxima chamada.
    */
   async init(): Promise<void> {
-    if (this.initialized) return;
     this.analytics = await getFirebaseAnalytics();
-    this.initialized = true;
+    if (this.analytics && this.pendingUser) this.applyUser(this.pendingUser);
   }
 
-  /**
-   * Set the current user identity for all subsequent events.
-   */
-  setUser(uid: string, characterId?: string, codinome?: string): void {
-    if (!this.analytics) return;
+  /** Identidade técnica para os eventos seguintes: uid e id do agente, sem nomes. */
+  setUser(uid: string, characterId?: string): void {
+    this.pendingUser = { uid, characterId };
+    if (this.analytics) this.applyUser(this.pendingUser);
+  }
+
+  private applyUser({ uid, characterId }: { uid: string; characterId?: string }): void {
+    if (!this.analytics || !analyticsAllowed()) return;
     setUserId(this.analytics, uid);
-    setUserProperties(this.analytics, {
-      character_id: characterId || 'none',
-      codinome: codinome || 'unknown',
-    });
+    setUserProperties(this.analytics, { character_id: characterId || 'none' });
   }
 
   clearUser(): void {
+    this.pendingUser = null;
     if (!this.analytics) return;
     setUserId(this.analytics, '');
   }
@@ -241,7 +247,7 @@ class FirebaseAnalyticsService {
   // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
   private log(eventName: string, params: Record<string, string | number>): void {
-    if (!this.analytics) return;
+    if (!this.analytics || !analyticsAllowed()) return;
     try {
       logEvent(this.analytics, eventName, params);
     } catch {

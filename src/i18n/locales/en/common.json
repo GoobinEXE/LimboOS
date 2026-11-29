@@ -161,7 +161,11 @@
       "invalidEmail": "This email is not valid.",
       "legacyRecovery": "Legacy agent IDs cannot receive email links. Ask your table's game master.",
       "verificationFailed": "Could not send the email right now. Try again in a few minutes.",
-      "popupBlocked": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again."
+      "popupBlocked": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again.",
+      "currentPasswordWrong": "Current password is incorrect.",
+      "reauthMismatch": "Use the same account you signed in to LimboOS with.",
+      "recentLogin": "For your security, confirm your identity again and repeat the action.",
+      "workspaceHasMembers": "Your folder still has {{players}} player(s) and {{coGms}} co-GM(s). Remove them all in the game master console (Table → Agents & Accounts) and try again."
     },
     "verify": {
       "title": "Confirm your email",
@@ -170,6 +174,28 @@
       "resend": "Resend link",
       "sending": "Sending...",
       "dismiss": "Dismiss notice"
+    },
+    "upgrade": {
+      "title": "Update your sign-in",
+      "body": "Your account was created with the agent ID \"{{id}}\", a sign-in format LimboOS no longer uses. Add a real email and a new password to continue.",
+      "keepData": "Your agents, tables, intel and achievements stay in the same account. Only how you sign in changes.",
+      "emailLabel": "Your email",
+      "emailHint": "You will get a confirmation link. After that, you sign in with this email.",
+      "currentPassword": "Current password (agent ID)",
+      "submit": "Update sign-in",
+      "busy": "Updating...",
+      "waitingTitle": "Confirm the new email",
+      "waitingBody": "We sent a link to {{email}}. The change only applies after you click it.",
+      "waitingNext": "Once confirmed, this session ends and you sign in with the new email and the password you just created. Nothing arrived? Check spam or resend.",
+      "resendOrChange": "Resend or use another email",
+      "backToWaiting": "Back",
+      "signOut": "Sign out",
+      "error": {
+        "currentPassword": "The current password is incorrect.",
+        "emailInUse": "This email already belongs to another account. Use a different address.",
+        "samePassword": "The new password must differ from the current one.",
+        "notLegacy": "This account already uses a real email."
+      }
     }
   },
   "os": {
@@ -357,7 +383,6 @@
       "unread": "Read it",
       "acceptLabel": "I have read and accept the Terms of Use and the Privacy Policy.",
       "acceptLabelUnread": "I have read and accept the Terms of Use and the Privacy Policy (opens the reader).",
-      "ageLabel": "I am {{age}} or older. If I am under 18, I use LimboOS with a guardian's permission.",
       "confirm": "Accept and continue",
       "saving": "Saving...",
       "decline": "Decline and sign out",
@@ -394,7 +419,27 @@
         "missing": "The link is incomplete.",
         "unknownMode": "This link is not recognized.",
         "generic": "Could not complete this. Request a new link."
+      },
+      "emailChanged": {
+        "title": "Email updated",
+        "body": "Your account now signs in with {{email}}. Use that email and your current password next time."
       }
     }
+  },
+  "analyticsConsent": {
+    "text": "We use Google Analytics to measure screens and errors, with an identifier for your account and no advertising. You can change this later in Account & security.",
+    "policy": "Privacy Policy",
+    "accept": "Accept",
+    "decline": "Decline"
+  },
+  "ageGate": {
+    "legend": "Date of birth",
+    "month": "Month",
+    "year": "Year",
+    "hint": "We keep only your age range, not the date.",
+    "birthRequired": "Enter your birth month and year.",
+    "underage": "LimboOS is for people aged {{age}} or older. You cannot continue.",
+    "guardianLabel": "I am under 18 and my parent or legal guardian has allowed me to use LimboOS.",
+    "guardianRequired": "Confirm your guardian’s permission to continue."
   }
 }

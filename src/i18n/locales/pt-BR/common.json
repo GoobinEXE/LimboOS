@@ -161,7 +161,11 @@
       "invalidEmail": "Esse e-mail não é válido.",
       "legacyRecovery": "IDs de agente antigos não recebem link por e-mail. Fale com o mestre da sua mesa.",
       "verificationFailed": "Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.",
-      "popupBlocked": "O navegador bloqueou a janela de login. Libere pop-ups para este site e tente de novo."
+      "popupBlocked": "O navegador bloqueou a janela de login. Libere pop-ups para este site e tente de novo.",
+      "currentPasswordWrong": "Senha atual incorreta.",
+      "reauthMismatch": "Use a mesma conta com que você entrou no LimboOS.",
+      "recentLogin": "Por segurança, confirme sua identidade de novo e repita a ação.",
+      "workspaceHasMembers": "Sua pasta ainda tem {{players}} jogador(es) e {{coGms}} co-mestre(s). Remova todos no console do mestre (Mesa → Agentes & Contas) e tente de novo."
     },
     "verify": {
       "title": "Confirme seu e-mail",
@@ -170,6 +174,28 @@
       "resend": "Reenviar link",
       "sending": "Enviando...",
       "dismiss": "Fechar aviso"
+    },
+    "upgrade": {
+      "title": "Atualize seu acesso",
+      "body": "Sua conta foi criada com o ID de agente \"{{id}}\", um formato de login que o LimboOS não usa mais. Cadastre um e-mail real e uma senha nova para continuar.",
+      "keepData": "Seus agentes, mesas, intel e conquistas continuam na mesma conta. Só o jeito de entrar muda.",
+      "emailLabel": "Seu e-mail",
+      "emailHint": "Você vai receber um link para confirmar. Depois disso, entra com este e-mail.",
+      "currentPassword": "Senha atual (do ID de agente)",
+      "submit": "Atualizar acesso",
+      "busy": "Atualizando...",
+      "waitingTitle": "Confirme o novo e-mail",
+      "waitingBody": "Enviamos um link para {{email}}. A troca só vale depois que você clicar nele.",
+      "waitingNext": "Ao confirmar, a sessão atual é encerrada e você entra com o novo e-mail e a senha que acabou de criar. Não chegou? Veja o spam ou reenvie.",
+      "resendOrChange": "Reenviar ou usar outro e-mail",
+      "backToWaiting": "Voltar",
+      "signOut": "Sair",
+      "error": {
+        "currentPassword": "A senha atual está incorreta.",
+        "emailInUse": "Esse e-mail já pertence a outra conta. Use outro endereço.",
+        "samePassword": "A nova senha precisa ser diferente da atual.",
+        "notLegacy": "Esta conta já usa um e-mail real."
+      }
     }
   },
   "os": {
@@ -357,7 +383,6 @@
       "unread": "Ler",
       "acceptLabel": "Li e aceito os Termos de Uso e a Política de Privacidade.",
       "acceptLabelUnread": "Li e aceito os Termos de Uso e a Política de Privacidade (abre a leitura).",
-      "ageLabel": "Tenho {{age}} anos ou mais. Se tenho menos de 18, uso o LimboOS com autorização de um responsável.",
       "confirm": "Aceitar e continuar",
       "saving": "Salvando...",
       "decline": "Recusar e sair",
@@ -394,7 +419,27 @@
         "missing": "O link está incompleto.",
         "unknownMode": "Este link não é reconhecido.",
         "generic": "Não foi possível concluir. Peça um novo link."
+      },
+      "emailChanged": {
+        "title": "E-mail atualizado",
+        "body": "A conta agora entra com {{email}}. Use esse e-mail e a sua senha atual no próximo acesso."
       }
     }
+  },
+  "analyticsConsent": {
+    "text": "Usamos o Google Analytics para medir telas abertas e erros, com um identificador da sua conta e sem publicidade. Você pode mudar isso depois em Conta e segurança.",
+    "policy": "Política de Privacidade",
+    "accept": "Aceitar",
+    "decline": "Recusar"
+  },
+  "ageGate": {
+    "legend": "Data de nascimento",
+    "month": "Mês",
+    "year": "Ano",
+    "hint": "Guardamos só a faixa etária, não a data.",
+    "birthRequired": "Informe o mês e o ano de nascimento.",
+    "underage": "O LimboOS é para quem tem {{age}} anos ou mais. Não é possível continuar.",
+    "guardianLabel": "Tenho menos de 18 anos e minha mãe, meu pai ou responsável legal autorizou o uso do LimboOS.",
+    "guardianRequired": "Confirme a autorização do responsável para continuar."
   }
 }

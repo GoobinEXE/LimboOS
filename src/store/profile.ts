@@ -2,6 +2,11 @@
 import {
   createUserWithEmailAndPassword,
   deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
+  updatePassword,
+  verifyBeforeUpdateEmail,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -25,6 +30,7 @@ import { isNetworkError } from '../lib/connectivity';
 import { WEBSITE_URL } from '../lib/appInfo';
 import { PRIVACY_VERSION, TERMS_VERSION } from '../legal/legal';
 import { beginSignupConsent, endSignupConsent } from '../legal/consentState';
+import type { AppleRevocationToken } from '../lib/appleRevoke';
 
 function masterIdToEmail(masterId: string): string {
   const slug = masterId.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '_');
@@ -168,12 +174,66 @@ function isLegacyIdentifier(identifier: string): boolean {
   return !identifier.includes('@');
 }
 
+export const LEGACY_EMAIL_DOMAIN = '@limboos.local';
+
+/** Conta criada pelo método antigo (ID de agente → e-mail interno). */
+export function isLegacyAccountEmail(email: string | null | undefined): boolean {
+  return Boolean(email && email.toLowerCase().endsWith(LEGACY_EMAIL_DOMAIN));
+}
+
+const SOCIAL_PROVIDERS = new Set(['google.com', 'apple.com']);
+
+/**
+ * Conta que precisa da atualização de credenciais: só as criadas automaticamente pelo
+ * login antigo (ID de agente + senha → e-mail interno), sem Google ou Apple vinculado.
+ * Contas de Google/Apple, antigas ou novas, nunca passam por ela.
+ */
+export function needsCredentialUpgrade(user: User | null): boolean {
+  if (!user || !isLegacyAccountEmail(user.email)) return false;
+  const providers = user.providerData.map((p) => p.providerId);
+  return providers.includes('password') && !providers.some((id) => SOCIAL_PROVIDERS.has(id));
+}
+
+/**
+ * Primeiro login depois de trocar o e-mail interno por um real: o perfil ainda guarda
+ * o e-mail antigo. A Function copia o novo e arquiva o antigo em legacyEmail.
+ */
+async function syncMigratedEmail(user: User, account: MasterAccount): Promise<MasterAccount> {
+  if (!user.email || isLegacyAccountEmail(user.email) || !user.emailVerified) return account;
+  const pending = (account as MasterAccount & { credentialUpgrade?: unknown }).credentialUpgrade;
+  if (account.email === user.email.toLowerCase() && !pending) return account;
+  try {
+    const { callFunction } = await import('../lib/functions');
+    await callFunction('upgradeLegacyCredentials', { action: 'complete' });
+    return { ...account, email: user.email.toLowerCase() };
+  } catch (err) {
+    console.warn('[Auth] Falha ao sincronizar e-mail migrado:', err);
+    return account;
+  }
+}
+
+/** Conclui a migração quando a sessão já está com o e-mail novo (link aberto neste aparelho). */
+export async function completeLegacyMigration(): Promise<boolean> {
+  const user = auth.currentUser;
+  if (!user || !user.email || isLegacyAccountEmail(user.email)) return false;
+  try {
+    await user.getIdToken(true);
+    const { callFunction } = await import('../lib/functions');
+    await callFunction('upgradeLegacyCredentials', { action: 'complete' });
+    return true;
+  } catch (err) {
+    console.warn('[Auth] Falha ao concluir migração da conta antiga:', err);
+    return false;
+  }
+}
+
 async function finishSignIn(user: User, method: 'password' | 'google' | 'apple'): Promise<LoginResult> {
-  const account = await ensureUserProfile(user);
+  let account = await ensureUserProfile(user);
   if (account.suspended) {
     await firebaseSignOut(auth);
     return { ok: false, error: 'unknown', message: i18n.t('auth.error.suspended', { ns: 'common' }) };
   }
+  account = await syncMigratedEmail(user, account);
   firebaseAnalytics.logLogin(method);
   return { ok: true, account };
 }
@@ -187,37 +247,54 @@ function failureFor(err: unknown, fallbackKey: string): Extract<LoginResult, { o
   return { ok: false, error: 'unknown', message: i18n.t(fallbackKey, { ns: 'common', code }) };
 }
 
+function isBadCredential(err: unknown): boolean {
+  const code = (err as { code?: string }).code ?? '';
+  return code === 'auth/invalid-credential'
+    || code === 'auth/wrong-password'
+    || code === 'auth/user-not-found'
+    || code === 'auth/invalid-email'
+    || code === 'auth/invalid-login-credentials';
+}
+
 /**
- * Login por e-mail e senha. Um identificador sem "@" é um ID de agente de conta
- * antiga. Nunca cria conta: o cadastro tem tela própria (signUpWithEmail).
+ * Login por e-mail e senha. Nunca cria conta: o cadastro tem tela própria.
+ * Aceita todos os formatos de conta antiga, para ninguém perder acesso:
+ * - ID de agente (sem "@"), mapeado para o e-mail interno;
+ * - e-mail digitado no campo de ID do login antigo, que também virou e-mail interno
+ *   (ex.: "ana@gmail.com" → "ana_gmail.com@limboos.local"): tentado se o e-mail real falhar.
+ * Essas contas passam pela atualização de credenciais logo depois (AccountGate).
  */
 export async function signInWithEmail(identifier: string, password: string): Promise<LoginResult> {
   const trimmed = identifier.trim();
-  const email = isLegacyIdentifier(trimmed) ? masterIdToEmail(trimmed) : trimmed.toLowerCase();
-  try {
-    const { user } = await signInWithEmailAndPassword(auth, email, password);
-    return await finishSignIn(user, 'password');
-  } catch (err: unknown) {
-    const code = (err as { code?: string }).code ?? '';
-    if (
-      code === 'auth/invalid-credential'
-      || code === 'auth/wrong-password'
-      || code === 'auth/user-not-found'
-      || code === 'auth/invalid-email'
-    ) {
-      // Mensagem única para não revelar se o e-mail tem conta.
-      return { ok: false, error: 'wrong_password', message: i18n.t('auth.error.invalidCredentials', { ns: 'common' }) };
+  const candidates = isLegacyIdentifier(trimmed)
+    ? [masterIdToEmail(trimmed)]
+    : [trimmed.toLowerCase(), masterIdToEmail(trimmed)];
+
+  let lastErr: unknown = null;
+  for (const email of candidates) {
+    try {
+      const { user } = await signInWithEmailAndPassword(auth, email, password);
+      return await finishSignIn(user, 'password');
+    } catch (err: unknown) {
+      lastErr = err;
+      if (!isBadCredential(err)) break;
     }
-    if (profileErrorMessage(err)) await rollbackAuthOnProfileFailure(auth.currentUser);
-    return failureFor(err, 'auth.error.unexpected');
   }
+  if (isBadCredential(lastErr)) {
+    // Mensagem única para não revelar se o e-mail tem conta.
+    return { ok: false, error: 'wrong_password', message: i18n.t('auth.error.invalidCredentials', { ns: 'common' }) };
+  }
+  if (profileErrorMessage(lastErr)) await rollbackAuthOnProfileFailure(auth.currentUser);
+  return failureFor(lastErr, 'auth.error.unexpected');
 }
 
 export interface SignUpInput {
   name: string;
   email: string;
   password: string;
-  ageConfirmed: boolean;
+  birthMonth: number;
+  birthYear: number;
+  guardianConsent: boolean;
 }
 
 /** Link de volta ao app nos e-mails de verificação e de redefinição de senha. */
@@ -243,7 +320,7 @@ export async function signUpWithEmail(input: SignUpInput): Promise<LoginResult> 
   try {
     ({ user } = await createUserWithEmailAndPassword(auth, email, input.password));
     await updateProfile(user, { displayName: name });
-    await recordLegalAcceptance({ ageConfirmed: input.ageConfirmed, displayName: name });
+    await recordLegalAcceptance({ birthMonth: input.birthMonth, birthYear: input.birthYear, guardianConsent: input.guardianConsent, displayName: name });
     const account = await ensureUserProfile(user);
     if (account.masterName !== name) {
       await updateDoc(doc(db, 'users', user.uid), { masterName: name, displayName: name }).catch(() => undefined);
@@ -322,14 +399,92 @@ export async function resendVerificationEmail(): Promise<{ ok: boolean; message?
 }
 
 /** Registra o aceite das versões atuais dos termos e da política (Function acceptLegalTerms). */
-export async function recordLegalAcceptance(opts: { ageConfirmed: boolean; displayName?: string }): Promise<void> {
+export async function recordLegalAcceptance(opts: {
+  birthMonth: number;
+  birthYear: number;
+  guardianConsent: boolean;
+  displayName?: string;
+}): Promise<void> {
   const { callFunction } = await import('../lib/functions');
+  // Mês e ano só servem para o servidor calcular a faixa etária; não são gravados.
   await callFunction('acceptLegalTerms', {
     termsVersion: TERMS_VERSION,
     privacyVersion: PRIVACY_VERSION,
-    ageConfirmed: opts.ageConfirmed,
+    birthMonth: opts.birthMonth,
+    birthYear: opts.birthYear,
+    guardianConsent: opts.guardianConsent,
     displayName: opts.displayName,
   });
+}
+
+export interface CredentialUpgradeInput {
+  currentPassword: string;
+  newEmail: string;
+  newPassword: string;
+}
+
+export type CredentialUpgradeResult =
+  | { ok: true; pendingEmail: string }
+  | {
+      ok: false;
+      error: 'wrong_password' | 'email_in_use' | 'invalid_email' | 'weak_password' | 'not_legacy' | 'network' | 'rate_limited' | 'unknown';
+      message: string;
+    };
+
+/**
+ * Conta antiga → credenciais reais, no mesmo uid (nada do progresso muda):
+ * 1. reautentica com a senha atual (operações sensíveis exigem login recente);
+ * 2. envia o link de confirmação para o e-mail novo (verifyBeforeUpdateEmail): o e-mail
+ *    só troca quando a pessoa clica, então um endereço errado não tranca a conta;
+ * 3. troca a senha;
+ * 4. registra o e-mail pendente no perfil (Function), para a tela retomar o processo.
+ * Ao clicar no link, o Firebase encerra as sessões; o próximo login já é pelo e-mail
+ * novo e syncMigratedEmail conclui a migração no perfil.
+ */
+export async function upgradeLegacyCredentials(input: CredentialUpgradeInput): Promise<CredentialUpgradeResult> {
+  const user = auth.currentUser;
+  if (!needsCredentialUpgrade(user)) {
+    return { ok: false, error: 'not_legacy', message: i18n.t('auth.upgrade.error.notLegacy', { ns: 'common' }) };
+  }
+  const newEmail = input.newEmail.trim().toLowerCase();
+  if (isLegacyAccountEmail(newEmail)) {
+    return { ok: false, error: 'invalid_email', message: i18n.t('auth.error.invalidEmail', { ns: 'common' }) };
+  }
+  let step: 'reauth' | 'email' | 'password' | 'record' = 'reauth';
+  try {
+    await reauthenticateWithCredential(user!, EmailAuthProvider.credential(user!.email!, input.currentPassword));
+    step = 'email';
+    applyAuthLanguage();
+    await verifyBeforeUpdateEmail(user!, newEmail, actionCodeSettings());
+    step = 'password';
+    await updatePassword(user!, input.newPassword);
+    step = 'record';
+    const { callFunction } = await import('../lib/functions');
+    await callFunction('upgradeLegacyCredentials', { action: 'start', pendingEmail: newEmail });
+    return { ok: true, pendingEmail: newEmail };
+  } catch (err: unknown) {
+    const code = (err as { code?: string }).code ?? '';
+    if (step === 'record') {
+      // Link enviado e senha trocada: só o registro do pendente falhou. Segue o fluxo.
+      console.warn('[Auth] Falha ao registrar e-mail pendente:', err);
+      return { ok: true, pendingEmail: newEmail };
+    }
+    if (step === 'reauth' && isBadCredential(err)) {
+      return { ok: false, error: 'wrong_password', message: i18n.t('auth.upgrade.error.currentPassword', { ns: 'common' }) };
+    }
+    if (code === 'auth/email-already-in-use') {
+      return { ok: false, error: 'email_in_use', message: i18n.t('auth.upgrade.error.emailInUse', { ns: 'common' }) };
+    }
+    if (code === 'auth/invalid-email' || code === 'auth/invalid-new-email' || code === 'auth/missing-new-email') {
+      return { ok: false, error: 'invalid_email', message: i18n.t('auth.error.invalidEmail', { ns: 'common' }) };
+    }
+    if (code === 'auth/weak-password' || code === 'auth/password-does-not-meet-requirements') {
+      return { ok: false, error: 'weak_password', message: i18n.t('auth.error.weakPassword', { ns: 'common' }) };
+    }
+    const mapped = mapAuthError(err);
+    if (mapped) return { ok: false, error: mapped.error === 'network' || mapped.error === 'rate_limited' ? mapped.error : 'unknown', message: mapped.message };
+    return { ok: false, error: 'unknown', message: i18n.t('auth.error.unexpected', { ns: 'common', code }) };
+  }
 }
 
 export async function loginWithProvider(providerName: 'google' | 'apple'): Promise<LoginResult> {
@@ -369,6 +524,159 @@ export async function loginWithProvider(providerName: 'google' | 'apple'): Promi
     
     return { ok: false, error: 'unknown', message: i18n.t('auth.error.provider', { ns: 'common', code }) };
   }
+}
+
+// ---------------------------------------------------------------------------
+// Conta e segurança (ProfileScreen → AccountSecurityDialog)
+// ---------------------------------------------------------------------------
+
+export type ReauthProvider = 'password' | 'google' | 'apple';
+
+export interface AccountSecurityInfo {
+  email: string;
+  /** Conta antiga com ID de agente: e-mail interno, sem recuperação de senha. */
+  legacy: boolean;
+  /** Provedor usado para confirmar a identidade antes de ações sensíveis. */
+  reauthProvider: ReauthProvider;
+  hasPassword: boolean;
+}
+
+export function getAccountSecurityInfo(): AccountSecurityInfo | null {
+  const user = auth.currentUser;
+  if (!user) return null;
+  const providers = user.providerData.map((p) => p.providerId);
+  const hasPassword = providers.includes('password');
+  const email = user.email ?? '';
+  const reauthProvider: ReauthProvider = hasPassword
+    ? 'password'
+    : providers.includes('apple.com') ? 'apple' : 'google';
+  return { email, legacy: needsCredentialUpgrade(user), reauthProvider, hasPassword };
+}
+
+export type AccountActionResult =
+  | { ok: true; email?: string }
+  | {
+      ok: false;
+      error: 'wrong_password' | 'cancelled' | 'email_in_use' | 'invalid_email' | 'weak_password'
+        | 'requires_recent_login' | 'workspace_has_members' | 'network' | 'rate_limited' | 'unknown';
+      message: string;
+      details?: { players?: number; coGms?: number };
+    };
+
+function accountFailure(err: unknown): Extract<AccountActionResult, { ok: false }> {
+  const code = (err as { code?: string }).code ?? '';
+  const t = (key: string, opts: Record<string, unknown> = {}) => i18n.t(key, { ns: 'common', ...opts });
+  if (code === 'auth/user-mismatch') {
+    return { ok: false, error: 'wrong_password', message: t('auth.error.reauthMismatch') };
+  }
+  if (code === 'auth/invalid-credential' || code === 'auth/wrong-password') {
+    return { ok: false, error: 'wrong_password', message: t('auth.error.currentPasswordWrong') };
+  }
+  if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') {
+    return { ok: false, error: 'cancelled', message: t('auth.error.cancelled') };
+  }
+  if (code === 'auth/popup-blocked') {
+    return { ok: false, error: 'cancelled', message: t('auth.error.popupBlocked') };
+  }
+  if (code === 'auth/email-already-in-use') {
+    return { ok: false, error: 'email_in_use', message: t('auth.error.emailAlreadyRegistered') };
+  }
+  if (code === 'auth/invalid-email' || code === 'auth/invalid-new-email') {
+    return { ok: false, error: 'invalid_email', message: t('auth.error.invalidEmail') };
+  }
+  if (code === 'auth/weak-password' || code === 'auth/password-does-not-meet-requirements') {
+    return { ok: false, error: 'weak_password', message: t('auth.error.weakPassword') };
+  }
+  if (code === 'auth/requires-recent-login') {
+    return { ok: false, error: 'requires_recent_login', message: t('auth.error.recentLogin') };
+  }
+  // Erros da Function deleteMyAccount chegam como functions/<código> com details.reason.
+  const details = (err as { details?: { reason?: string; players?: number; coGms?: number } }).details;
+  if (details?.reason === 'workspace-has-members') {
+    return {
+      ok: false,
+      error: 'workspace_has_members',
+      message: t('auth.error.workspaceHasMembers', { players: details.players ?? 0, coGms: details.coGms ?? 0 }),
+      details: { players: details.players, coGms: details.coGms },
+    };
+  }
+  if (details?.reason === 'requires-recent-login') {
+    return { ok: false, error: 'requires_recent_login', message: t('auth.error.recentLogin') };
+  }
+  const mapped = mapAuthError(err);
+  if (mapped) {
+    return { ok: false, error: mapped.error === 'network' || mapped.error === 'rate_limited' ? mapped.error : 'unknown', message: mapped.message };
+  }
+  return { ok: false, error: 'unknown', message: t('auth.error.unexpected', { code: code || 'account' }) };
+}
+
+/** Confirma a identidade de novo: senha, ou a janela do Google/Apple. */
+async function reauthenticate(password?: string): Promise<User> {
+  return (await reauthenticateDetailed(password)).user;
+}
+
+/** Como reauthenticate, guardando o token da Apple que permite revogar o login. */
+async function reauthenticateDetailed(password?: string): Promise<{ user: User; apple: AppleRevocationToken | null }> {
+  const user = auth.currentUser;
+  const info = getAccountSecurityInfo();
+  if (!user || !info) throw Object.assign(new Error('no-user'), { code: 'auth/no-current-user' });
+  if (info.reauthProvider === 'password') {
+    if (!user.email || !password) throw Object.assign(new Error('no-password'), { code: 'auth/invalid-credential' });
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+    return { user, apple: null };
+  }
+  if (isNative()) {
+    const { getNativeProviderResult } = await import('../lib/native/nativeAuth');
+    const result = await getNativeProviderResult(info.reauthProvider);
+    await reauthenticateWithCredential(user, result.credential);
+    const apple: AppleRevocationToken | null = result.appleAuthorizationCode
+      ? { type: 'CODE', token: result.appleAuthorizationCode }
+      : result.appleAccessToken
+        ? { type: 'ACCESS_TOKEN', token: result.appleAccessToken }
+        : null;
+    return { user, apple };
+  }
+  const provider = info.reauthProvider === 'apple' ? new OAuthProvider('apple.com') : new GoogleAuthProvider();
+  const result = await reauthenticateWithPopup(user, provider);
+  const accessToken = info.reauthProvider === 'apple' ? OAuthProvider.credentialFromResult(result)?.accessToken : undefined;
+  return { user, apple: accessToken ? { type: 'ACCESS_TOKEN', token: accessToken } : null };
+}
+
+/** Troca a senha depois de confirmar a atual. A política de senha é checada na tela. */
+export async function changePassword(currentPassword: string, newPassword: string): Promise<AccountActionResult> {
+  try {
+    const user = await reauthenticate(currentPassword);
+    await updatePassword(user, newPassword);
+    return { ok: true };
+  } catch (err) {
+    return accountFailure(err);
+  }
+}
+
+/**
+ * Exclui a conta pela Function deleteMyAccount, que exige login recente: a identidade
+ * é confirmada aqui logo antes. Sem erro, a sessão local é encerrada.
+ */
+export async function deleteOwnAccount(currentPassword?: string): Promise<AccountActionResult> {
+  try {
+    const { user, apple } = await reauthenticateDetailed(currentPassword);
+    await user.getIdToken(true);
+    // Revoga o Sign in with Apple enquanto a conta ainda existe (precisa do idToken).
+    if (apple) {
+      const { revokeAppleToken } = await import('../lib/appleRevoke');
+      await revokeAppleToken(user, apple);
+    }
+    const { callFunction } = await import('../lib/functions');
+    await callFunction('deleteMyAccount', { confirm: true });
+  } catch (err) {
+    return accountFailure(err);
+  }
+  try {
+    await logout();
+  } catch {
+    // A conta do Auth já não existe; o SDK limpa a sessão no próximo refresh.
+  }
+  return { ok: true };
 }
 
 export async function logout(): Promise<void> {

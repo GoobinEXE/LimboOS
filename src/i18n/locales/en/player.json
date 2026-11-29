@@ -224,7 +224,9 @@
       "dossierNokia": "> DOSSIER / FILE",
       "console": "Back to Console",
       "consoleSub": "Leave agent mode and open the panel",
-      "consoleNokia": "> MASTER CONSOLE"
+      "consoleNokia": "> MASTER CONSOLE",
+      "security": "Account & security",
+      "securityNokia": "> ACCOUNT / SECURITY"
     },
     "deck": {
       "title": "My Deck",
@@ -551,7 +553,8 @@
       "busy": "Checking...",
       "forgot": "Forgot password",
       "useLegacy": "I have a legacy agent ID",
-      "useEmail": "Sign in with email"
+      "useEmail": "Sign in with email",
+      "credentialsUpdated": "Sign-in updated. Use {{email}} and your new password."
     },
     "signup": {
       "title": "Create account",
@@ -563,8 +566,6 @@
       "privacyLink": "Privacy Policy",
       "acceptSuffix": ".",
       "termsRequired": "Read and accept the Terms of Use and the Privacy Policy.",
-      "ageLabel": "I am {{age}} or older. If I am under 18, I use LimboOS with a guardian's permission.",
-      "ageRequired": "Confirm you are {{age}} or older.",
       "consentLegend": "Terms and age",
       "goToSignIn": "Sign in with this email",
       "docRead": "read"
@@ -581,7 +582,7 @@
       "resendIn": "Resend in {{seconds}} s",
       "backToSignIn": "Back to sign in",
       "legacyNote": "Legacy agent IDs have no email for recovery. Ask your table's game master.",
-      "legacyHelp": "Signed up with Google or Apple? Use the same button on the sign-in screen. Legacy agent ID: your game master or support can reset the password."
+      "legacyHelp": "Signed up with Google or Apple? Use the same button on the sign-in screen. Legacy agent ID account (including people who typed their email into the old ID field): sign in with the old password and the app will ask for your real email. Forgot the old password? Your game master or support can reset it."
     },
     "field": {
       "email": "Email",
@@ -627,6 +628,49 @@
     "provider": {
       "signupVia": "Or sign up with",
       "legalNotice": "By continuing with Google or Apple, you confirm the"
+    }
+  },
+  "accountSecurity": {
+    "title": "Account & security",
+    "close": "Close",
+    "signedOut": "Sign in to see these options.",
+    "email": "Account email",
+    "legacyId": "Agent ID",
+    "legacyNotice": "This account still uses an agent ID. Switching to a real email and a new password is requested at your next sign-in.",
+    "currentPassword": "Current password",
+    "saving": "Saving...",
+    "password": {
+      "title": "Change password",
+      "submit": "Save new password",
+      "same": "The new password must differ from the current one.",
+      "done": "Password changed. Other open sessions were signed out."
+    },
+    "delete": {
+      "title": "Delete account",
+      "body": "Deleting removes your profile, every agent, your progress (intel and achievements), the devices registered for notifications and your dossier photo. You leave every table where you play or co-run. This cannot be undone.",
+      "owner": "If you are a game master, your folder can only be deleted once it has no players or co-GMs left. With the folder empty, its missions, media and invites are deleted too.",
+      "kept": "The record of your acceptance of the Terms and Policy is kept for up to 5 years, as stated in the Privacy Policy.",
+      "providerReauth": "When you confirm, {{provider}} asks you to sign in again.",
+      "confirmLabel": "I understand the deletion is permanent.",
+      "confirmRequired": "Tick the confirmation to continue.",
+      "submit": "Delete my account",
+      "busy": "Deleting..."
+    },
+    "data": {
+      "title": "Download my data",
+      "body": "Creates a JSON file with your account, agents, progress, terms acceptances, what other game masters’ tables keep about you and, if you are a game master, the content of your folder. Photo links last 7 days.",
+      "submit": "Download my data",
+      "busy": "Creating file...",
+      "done": "File created.",
+      "cooldown": "You just exported your data. Try again in a few minutes.",
+      "unsupported": "This device could not save the file. Open LimboOS in a browser at limboos.web.app and try there.",
+      "error": "Could not create the file. Try again."
+    },
+    "metrics": {
+      "title": "Usage metrics",
+      "body": "With metrics on, Google Analytics receives the screens you open, playback events and errors, with an identifier for your account. No data is used for advertising.",
+      "label": "Send usage metrics from this device",
+      "minor": "Accounts of people under 18 do not send usage metrics."
     }
   }
 }

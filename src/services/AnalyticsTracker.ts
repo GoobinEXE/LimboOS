@@ -54,9 +54,8 @@ export class AnalyticsTracker {
     
     activityLogger.setUser(playerData.uid, playerData.character.codinome, playerData.activeCharacterId);
     
-    firebaseAnalytics.init().then(() => {
-      firebaseAnalytics.setUser(playerData.uid, playerData.activeCharacterId, playerData.character.codinome);
-    });
+    firebaseAnalytics.setUser(playerData.uid, playerData.activeCharacterId);
+    void firebaseAnalytics.init();
     
     this.startBackgroundSync();
   }

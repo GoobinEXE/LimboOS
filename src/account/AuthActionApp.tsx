@@ -38,7 +38,7 @@ function codeErrorKey(err: unknown): string {
 /**
  * Destino dos links enviados pelo Firebase Auth (configure a URL de ação personalizada
  * do console para https://limboos.web.app/conta/acao). Trata redefinição de senha,
- * confirmação de e-mail e reversão de troca de e-mail, sempre dentro do app.
+ * confirmação de e-mail, troca de e-mail e reversão de troca de e-mail, sempre dentro do app.
  */
 export default function AuthActionApp() {
   const { t } = useTranslation('common');
@@ -67,6 +67,12 @@ export default function AuthActionApp() {
           await applyActionCode(auth, oobCode);
           await auth.currentUser?.reload().catch(() => undefined);
           setPhase({ kind: 'done', titleKey: 'account.action.verified.title', bodyKey: 'account.action.verified.body' });
+        } else if (mode === 'verifyAndChangeEmail') {
+          // Link de verifyBeforeUpdateEmail (conta antiga trocando o e-mail interno). A troca encerra a sessão.
+          const info = await checkActionCode(auth, oobCode);
+          await applyActionCode(auth, oobCode);
+          const email = info.data.email ?? '';
+          setPhase({ kind: 'done', titleKey: 'account.action.emailChanged.title', bodyKey: 'account.action.emailChanged.body', email });
         } else if (mode === 'recoverEmail') {
           const info = await checkActionCode(auth, oobCode);
           await applyActionCode(auth, oobCode);

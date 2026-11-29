@@ -3,7 +3,10 @@ import { useTranslation } from 'react-i18next';
 import { AtSign, Check, KeyRound, Lock, User, X } from 'lucide-react';
 import { signUpWithEmail } from '../../store/profile';
 import type { MasterAccount } from '../../types/player';
-import { MINIMUM_AGE, type LegalDocKind } from '../../legal/legal';
+import type { LegalDocKind } from '../../legal/legal';
+import { setMinorAccount } from '../../lib/analyticsConsent';
+import { ageBracket } from '../../legal/age';
+import AgeFields, { ageError, EMPTY_AGE, type AgeValue } from './AgeFields';
 import LegalReaderDialog from './LegalReaderDialog';
 import { AuthAlert, AuthField, ConsentCheckbox, PasswordField, SubmitButton, useToggle } from './authUi';
 import { countPasswordBreaches, evaluatePassword, looksLikeEmail, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordCheck } from './passwordPolicy';
@@ -28,7 +31,8 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
   const [showPassword, toggleShowPassword, setShowPassword] = useToggle(false);
   const [read, setRead] = useState<Record<LegalDocKind, boolean>>({ terms: false, privacy: false });
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [age, setAge] = useState<AgeValue>(EMPTY_AGE);
+  const [triedSubmit, setTriedSubmit] = useState(false);
   const [reader, setReader] = useState<LegalDocKind | null>(null);
   const [errors, setErrors] = useState<Partial<Record<FieldKey, string>>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -69,19 +73,23 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
     if (!evaluation.ok) next.password = t('auth.field.passwordWeak');
     if (confirm !== password) next.confirm = t('auth.field.passwordMismatch');
     if (!termsAccepted) next.terms = t('auth.signup.termsRequired');
-    if (!ageConfirmed) next.age = t('auth.signup.ageRequired', { age: MINIMUM_AGE });
+    if (ageError(age)) next.age = 'age';
     return next;
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const next = validate();
+    setTriedSubmit(true);
     setErrors(next);
     setEmailTaken(false);
     if (Object.keys(next).length > 0) {
       const order: FieldKey[] = ['name', 'email', 'password', 'confirm', 'terms', 'age'];
       const first = order.find((key) => next[key]);
-      document.getElementById(`signup-${first}`)?.focus();
+      const target = first === 'age'
+        ? ageError(age) === 'guardian' ? 'signup-guardian' : age.month ? 'signup-birth-year' : 'signup-birth-month'
+        : `signup-${first}`;
+      document.getElementById(target)?.focus();
       return;
     }
     setFormError(null);
@@ -94,7 +102,9 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
       document.getElementById('signup-password')?.focus();
       return;
     }
-    const result = await signUpWithEmail({ name, email, password, ageConfirmed });
+    const teen = ageBracket(age) === 'teen';
+    setMinorAccount(teen);
+    const result = await signUpWithEmail({ name, email, password, birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent });
     setBusy(false);
     if (!result.ok) {
       const fail = result as Extract<typeof result, { ok: false }>;
@@ -225,19 +235,17 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
             {t('auth.signup.acceptSuffix')}
           </ConsentCheckbox>
           {errors.terms && <p className="text-xs text-error pl-8">{errors.terms}</p>}
-          <ConsentCheckbox
-            id="signup-age"
-            checked={ageConfirmed}
-            onChange={(v) => {
-              setAgeConfirmed(v);
-              if (v) clear('age');
-            }}
-            invalid={Boolean(errors.age)}
-          >
-            {t('auth.signup.ageLabel', { age: MINIMUM_AGE })}
-          </ConsentCheckbox>
-          {errors.age && <p className="text-xs text-error pl-8">{errors.age}</p>}
         </fieldset>
+
+        <AgeFields
+          idPrefix="signup"
+          value={age}
+          onChange={(value) => {
+            setAge(value);
+            clear('age');
+          }}
+          showErrors={triedSubmit}
+        />
 
         <AuthAlert message={formError} />
 
@@ -270,7 +278,7 @@ function DocLink({ onClick, read, children }: { onClick: () => void; read: boole
 
 const SCORE_COLORS = ['bg-error', 'bg-error', 'bg-accent', 'bg-phosphor-500', 'bg-phosphor-300'];
 
-function PasswordMeter({ password, score, checks }: { password: string; score: number; checks: PasswordCheck }) {
+export function PasswordMeter({ password, score, checks }: { password: string; score: number; checks: PasswordCheck }) {
   const { t } = useTranslation('player');
   if (!password) return null;
   const items: Array<[keyof PasswordCheck, string]> = [

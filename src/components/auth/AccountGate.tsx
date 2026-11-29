@@ -7,8 +7,13 @@ import { FileCheck2, MailWarning, X } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '../../lib/firebase';
-import { logout, onAuthStateChanged, recordLegalAcceptance, resendVerificationEmail } from '../../store/profile';
-import { hasCurrentConsent, LEGAL_PATHS, MINIMUM_AGE, type LegalAcceptance, type LegalDocKind } from '../../legal/legal';
+import { completeLegacyMigration, isLegacyAccountEmail, needsCredentialUpgrade, logout, onAuthStateChanged, recordLegalAcceptance, resendVerificationEmail } from '../../store/profile';
+import { setSignInNotice } from '../../legal/signInNotice';
+import CredentialUpgradeDialog from './CredentialUpgradeDialog';
+import { hasCurrentConsent, LEGAL_PATHS, type LegalAcceptance, type LegalDocKind } from '../../legal/legal';
+import { ageBracket } from '../../legal/age';
+import { setMinorAccount } from '../../lib/analyticsConsent';
+import AgeFields, { ageError, EMPTY_AGE, type AgeValue } from './AgeFields';
 import { isSignupInFlight, subscribeSignupConsent } from '../../legal/consentState';
 import { EASE_OUT } from '../../lib/motion';
 import LegalReaderDialog from './LegalReaderDialog';
@@ -25,6 +30,9 @@ interface ProfileState {
   exists: boolean;
   suspended: boolean;
   legal: LegalAcceptance | null;
+  displayName: string;
+  pendingEmail: string | null;
+  email: string;
 }
 
 /**
@@ -56,11 +64,20 @@ export default function AccountGate() {
           exists: snap.exists(),
           suspended: data?.suspended === true,
           legal: (data?.legal as LegalAcceptance | undefined) ?? null,
+          displayName: (data?.masterName as string | undefined) || (data?.displayName as string | undefined) || '',
+          pendingEmail: (data?.credentialUpgrade?.pendingEmail as string | undefined) ?? null,
+          email: (data?.email as string | undefined) ?? '',
         });
       },
       () => setProfile(null),
     );
   }, [user]);
+
+  // Conta de adolescente: métricas de uso desligadas neste aparelho enquanto estiver logada.
+  const teenAccount = Boolean(user && profile?.uid === user.uid && profile.legal?.ageBracket === 'teen');
+  useEffect(() => {
+    setMinorAccount(teenAccount);
+  }, [teenAccount]);
 
   const onOpenPath = OPEN_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
   const needsConsent = Boolean(
@@ -74,15 +91,75 @@ export default function AccountGate() {
       && !onOpenPath,
   );
 
+  // Só a conta criada automaticamente pelo login antigo (ID + senha, sem Google/Apple):
+  // depois do aceite, precisa trocar para e-mail real e senha nova.
+  const needsUpgrade = Boolean(
+    user
+      && !needsConsent
+      && needsCredentialUpgrade(user)
+      && profile
+      && profile.uid === user.uid
+      && profile.exists
+      && !profile.suspended
+      && hasCurrentConsent(profile.legal)
+      && !onOpenPath,
+  );
+
+  // Ao confirmar o link do e-mail novo (neste ou em outro aparelho), o Firebase encerra
+  // as sessões. Quem ficou com a tela aberta é levado ao login já com o e-mail novo.
+  useEffect(() => {
+    if (!needsUpgrade || !user) return;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      void user.reload().then(
+        () => {
+          // Link confirmado neste aparelho: a sessão já tem o e-mail novo.
+          if (!isLegacyAccountEmail(user.email)) void completeLegacyMigration();
+        },
+        (err: { code?: string }) => {
+          if (err?.code === 'auth/user-token-expired' || err?.code === 'auth/user-disabled' || err?.code === 'auth/invalid-user-token') {
+            void finishUpgradeSession(profile?.pendingEmail ?? null);
+          }
+        },
+      );
+    };
+    const id = window.setInterval(check, 15000);
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('focus', check);
+    };
+  }, [needsUpgrade, user, profile?.pendingEmail]);
+
+  // Sessão com e-mail novo e perfil ainda com o antigo: conclui a migração no perfil.
+  const migrationPending = Boolean(
+    user
+      && user.email
+      && !isLegacyAccountEmail(user.email)
+      && profile
+      && profile.uid === user.uid
+      && (profile.pendingEmail || isLegacyAccountEmail(profile.email)),
+  );
+  useEffect(() => {
+    if (migrationPending) void completeLegacyMigration();
+  }, [migrationPending]);
+
   if (typeof document === 'undefined') return null;
   return createPortal(
     <>
+      <AnimatePresence>
+        {needsUpgrade && user && profile && (
+          <CredentialUpgradeDialog key="upgrade" user={user} displayName={profile.displayName} pendingEmail={profile.pendingEmail} />
+        )}
+      </AnimatePresence>
       <AnimatePresence>
         {needsConsent && user && (
           <ConsentDialog key="consent" isUpdate={Boolean(profile?.legal?.termsVersion)} />
         )}
       </AnimatePresence>
-      {user && !needsConsent && !onOpenPath && <VerifyEmailNotice user={user} />}
+      {user && !needsConsent && !needsUpgrade && !onOpenPath && <VerifyEmailNotice user={user} />}
     </>,
     document.body,
   );
@@ -93,7 +170,8 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
   const [read, setRead] = useState<Record<LegalDocKind, boolean>>({ terms: false, privacy: false });
   const [reader, setReader] = useState<LegalDocKind | null>(null);
   const [accepted, setAccepted] = useState(false);
-  const [ageConfirmed, setAgeConfirmed] = useState(false);
+  const [age, setAge] = useState<AgeValue>(EMPTY_AGE);
+  const [triedSubmit, setTriedSubmit] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -116,11 +194,13 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
   };
 
   const confirm = async () => {
-    if (!accepted || !ageConfirmed) return;
+    setTriedSubmit(true);
+    if (!accepted || ageError(age)) return;
+    const teen = ageBracket(age) === 'teen';
     setBusy(true);
     setError(null);
     try {
-      await recordLegalAcceptance({ ageConfirmed: true });
+      await recordLegalAcceptance({ birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent });
     } catch (err) {
       console.warn('[Legal] Falha ao registrar aceite:', err);
       setError(t('legal.gate.error'));
@@ -147,7 +227,7 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 16 }}
         transition={{ duration: 0.26, ease: EASE_OUT }}
-        className="relative w-full sm:max-w-md bg-surface-raised rounded-t-card sm:rounded-card shadow-panel p-6 sm:p-8 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+        className="relative w-full sm:max-w-md max-h-[92dvh] overflow-y-auto custom-scrollbar bg-surface-raised rounded-t-card sm:rounded-card shadow-panel p-6 sm:p-8 space-y-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
         <div className="w-11 h-11 rounded-card bg-accent-20 flex items-center justify-center text-accent">
           <FileCheck2 size={20} aria-hidden />
@@ -181,9 +261,7 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
           <ConsentCheckbox id="consent-accept" checked={accepted} onChange={request}>
             {bothRead ? t('legal.gate.acceptLabel') : t('legal.gate.acceptLabelUnread')}
           </ConsentCheckbox>
-          <ConsentCheckbox id="consent-age" checked={ageConfirmed} onChange={setAgeConfirmed}>
-            {t('legal.gate.ageLabel', { age: MINIMUM_AGE })}
-          </ConsentCheckbox>
+          <AgeFields idPrefix="consent" value={age} onChange={setAge} showErrors={triedSubmit} />
         </div>
 
         <AuthAlert message={error} />
@@ -195,7 +273,7 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
           <button
             type="button"
             onClick={() => void confirm()}
-            disabled={busy || !accepted || !ageConfirmed}
+            disabled={busy || !accepted || ageError(age) === 'underage'}
             className="lmb-btn lmb-btn-solid flex-1 py-3 text-xs font-display font-bold uppercase tracking-[0.1em]"
           >
             {busy ? t('legal.gate.saving') : t('legal.gate.confirm')}
@@ -205,6 +283,11 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
       <LegalReaderDialog doc={reader} onClose={() => setReader(null)} onAgree={agree} />
     </motion.div>
   );
+}
+
+async function finishUpgradeSession(email: string | null): Promise<void> {
+  setSignInNotice({ kind: 'credentialsUpdated', email: email ?? '' });
+  await logout().catch(() => undefined);
 }
 
 function readDismissed(uid: string): boolean {

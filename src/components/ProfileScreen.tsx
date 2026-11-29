@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, LogOut, Trophy, Music, Pencil, Check, X, ExternalLink, Image, Map as MapIcon, User, Phone, ChevronRight, IdCard, MonitorCog, Info } from 'lucide-react';
+import { ArrowLeft, LogOut, Trophy, Music, Pencil, Check, X, ExternalLink, Image, Map as MapIcon, User, Phone, ChevronRight, IdCard, MonitorCog, Info, ShieldCheck } from 'lucide-react';
+import AccountSecurityDialog from './auth/AccountSecurityDialog';
 import AboutDialog from './AboutDialog';
 import PlayerGallery from './PlayerGallery';
 import { AchievementCatalog } from './achievements/AchievementCatalog';
@@ -130,6 +131,7 @@ export default function ProfileScreen({
   const { isLandscape } = useLandscapeLayout();
 
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [securityOpen, setSecurityOpen] = useState(false);
   const [isEditingSpotify, setIsEditingSpotify] = useState(false);
   const [spotifyInput, setSpotifyInput] = useState(profile.character.spotifyPlaylistUrl || '');
   const [spotifyError, setSpotifyError] = useState('');
@@ -268,6 +270,10 @@ export default function ProfileScreen({
                 <span>&raquo;</span>
               </button>
             )}
+            <button onClick={() => setSecurityOpen(true)} className="w-full border-2 border-lcd-ink flex justify-between px-2 py-2 hover:bg-lcd-ink hover:text-lcd-paper font-black active:translate-y-px transition shadow-[1px_1px_0px_#111e14]">
+              <span>{t('profile.action.securityNokia')}</span>
+              <span>&raquo;</span>
+            </button>
           </div>
 
           <NokiaSection  title={t('profile.languageSection')}>
@@ -346,6 +352,7 @@ export default function ProfileScreen({
             />
           </NokiaSection>
         </div>
+        <AccountSecurityDialog open={securityOpen} onClose={() => setSecurityOpen(false)} displayName={profile.masterName} />
       </div>
     );
   }
@@ -448,6 +455,7 @@ export default function ProfileScreen({
             {onOpenAdmin && (
               <ActionRow onClick={onOpenAdmin} Icon={MonitorCog} title={t('profile.action.console')} />
             )}
+            <ActionRow onClick={() => setSecurityOpen(true)} Icon={ShieldCheck} title={t('profile.action.security')} />
             <ActionRow onClick={() => setAboutOpen(true)} Icon={Info} title={tCommon('about.title')} />
           </div>
 
@@ -617,6 +625,7 @@ export default function ProfileScreen({
         </div>
       </div>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
+      <AccountSecurityDialog open={securityOpen} onClose={() => setSecurityOpen(false)} displayName={profile.masterName} />
     </motion.div>
   );
 }

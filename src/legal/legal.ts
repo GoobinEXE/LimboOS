@@ -7,8 +7,8 @@ import { COPYRIGHT_HOLDER, WEBSITE_URL } from '../lib/appInfo';
  * novo no próximo acesso (LegalConsentGate). A Function acceptLegalTerms só aceita
  * as versões listadas em backend/functions/index.js (LEGAL_VERSIONS): atualize as duas.
  */
-export const TERMS_VERSION = '2026-11-28';
-export const PRIVACY_VERSION = '2026-11-28';
+export const TERMS_VERSION = '2026-11-28.2';
+export const PRIVACY_VERSION = '2026-11-28.2';
 export const LEGAL_EFFECTIVE_DATE = '28 de novembro de 2026';
 
 /** Canal de privacidade, denúncias e exclusão de conta (mesmo e-mail de suporte do Firebase Auth). */
@@ -47,6 +47,9 @@ export interface LegalAcceptance {
   privacyVersion?: string;
   acceptedAt?: unknown;
   ageConfirmed?: boolean;
+  /** Faixa etária calculada pelo servidor no aceite (mês e ano não são gravados). */
+  ageBracket?: 'teen' | 'adult';
+  guardianConsent?: boolean;
 }
 
 export function hasCurrentConsent(legal: LegalAcceptance | null | undefined): boolean {

@@ -5,6 +5,7 @@ import { signInWithEmail } from '../../store/profile';
 import type { MasterAccount } from '../../types/player';
 import { AuthAlert, AuthField, PasswordField, SubmitButton, TextAction, useToggle } from './authUi';
 import { looksLikeEmail } from './passwordPolicy';
+import { takeSignInNotice } from '../../legal/signInNotice';
 
 interface SignInViewProps {
   busy: boolean;
@@ -17,8 +18,11 @@ interface SignInViewProps {
 
 export default function SignInView({ busy, setBusy, externalError, onSuccess, onForgot, initialIdentifier = '' }: SignInViewProps) {
   const { t } = useTranslation('player');
-  const [legacy, toggleLegacy] = useToggle(Boolean(initialIdentifier && !initialIdentifier.includes('@')));
-  const [identifier, setIdentifier] = useState(initialIdentifier);
+  // Depois de migrar uma conta antiga, o login abre com o e-mail novo e um recado.
+  const [notice] = useState(() => takeSignInNotice());
+  const startIdentifier = initialIdentifier || notice?.email || '';
+  const [legacy, toggleLegacy] = useToggle(Boolean(startIdentifier && !startIdentifier.includes('@')));
+  const [identifier, setIdentifier] = useState(startIdentifier);
   const [password, setPassword] = useState('');
   const [showPassword, toggleShowPassword, setShowPassword] = useToggle(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,6 +98,9 @@ export default function SignInView({ busy, setBusy, externalError, onSuccess, on
         </div>
       </div>
 
+      {notice && !shownError && (
+        <AuthAlert tone="success" message={t('auth.signin.credentialsUpdated', { email: notice.email })} />
+      )}
       <AuthAlert id="signin-error" message={shownError} />
 
       <SubmitButton busy={busy} busyLabel={t('auth.signin.busy')}>

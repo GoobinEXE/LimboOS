@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Lock, ShieldAlert, User, X } from 'lucide-react';
@@ -53,6 +53,17 @@ export default function OracleQuestionnaireFlow({
 
   const [phase, setPhase] = useState<FlowPhase>(() => steps[0] || 'quiz');
   const [confirmOpen, setConfirmOpen] = useState(false);
+
+  useEffect(() => {
+    if (!confirmOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) {
+        setConfirmOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [confirmOpen, submitting]);
 
   const activePhase = steps.includes(phase) ? phase : steps[0] || 'quiz';
   const stepIdx = steps.indexOf(activePhase);
@@ -192,6 +203,12 @@ export default function OracleQuestionnaireFlow({
               })}
             </div>
 
+            {submitError && !nextPhase && (
+              <div role="alert" className="bg-error-container/30 rounded-control p-3 text-xs text-error">
+                {submitError}
+              </div>
+            )}
+
             <div className="pt-2 flex justify-end">
               {nextPhase ? (
                 <button
@@ -231,7 +248,7 @@ export default function OracleQuestionnaireFlow({
                     <span className="font-mono text-accent mr-2">[{qIdx + 1}/{questions.length}]</span>
                     {q.prompt}
                   </legend>
-                  <div className="space-y-2 pt-1">
+                  <div role="radiogroup" aria-label={q.prompt} className="space-y-2 pt-1">
                     {q.options.map((opt) => {
                       const active = answers[q.id] === opt.id;
                       return (

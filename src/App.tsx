@@ -16,6 +16,9 @@ const AdminApp = lazy(() => import('./admin/AdminApp'));
 const TerminalApp = lazy(() => import('./terminal/TerminalApp'));
 const InviteApp = lazy(() => import('./invite/InviteApp'));
 const OracleApp = lazy(() => import('./oracle/OracleApp'));
+const LegalPage = lazy(() => import('./legal/LegalPage'));
+const AuthActionApp = lazy(() => import('./account/AuthActionApp'));
+const AccountGate = lazy(() => import('./components/auth/AccountGate'));
 
 function AppRoutes() {
   const { t } = useTranslation('common');
@@ -36,6 +39,10 @@ function AppRoutes() {
         <Route path="/convite/:token" element={<InviteApp />} />
         <Route path="/oraculo" element={<OracleApp />} />
         <Route path="/oraculo/:slotCode" element={<OracleApp />} />
+        <Route path="/oraculo/*" element={<OracleApp />} />
+        <Route path="/termos" element={<LegalPage kind="terms" />} />
+        <Route path="/privacidade" element={<LegalPage kind="privacy" />} />
+        <Route path="/conta/acao" element={<AuthActionApp />} />
       </Routes>
     </Suspense>
   );
@@ -44,7 +51,8 @@ function AppRoutes() {
 /**
  * Camada comum a todas as superfícies, fora do ErrorBoundary para continuar visível
  * numa tela de erro: faixa "Sem sinal", aviso de nova versão e trava de zoom por rota
- * (o player trava; um overlay com `allowZoom`, como o leitor de evidência, destrava).
+ * (o player trava; um overlay com `allowZoom`, como o leitor de evidência, destrava)
+ * e a camada da conta (aceite dos termos e aviso de e-mail não confirmado).
  */
 function GlobalShell() {
   const { pathname } = useLocation();
@@ -60,6 +68,9 @@ function GlobalShell() {
     <>
       <OfflineBanner announceRestored={!playerRoute} />
       <UpdateNotice />
+      <Suspense fallback={null}>
+        <AccountGate />
+      </Suspense>
     </>
   );
 }

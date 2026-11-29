@@ -7,11 +7,12 @@ const PALETTE = ['#FF8C00', '#38BDF8', '#A78BFA', '#34D399', '#F472B6', '#FBBF24
 export function formatScore4(value: number | null | undefined): string {
   const n = Number(value ?? 0);
   if (!Number.isFinite(n)) return '0.0000';
-  return n.toFixed(4);
+  const clean = Math.abs(n) < 0.00005 ? 0 : n;
+  return clean.toFixed(4);
 }
 
 export function slugifyOracleId(raw: string, fallback: string): string {
-  const s = raw
+  const s = String(raw ?? '')
     .trim()
     .toLowerCase()
     .normalize('NFD')
@@ -38,45 +39,99 @@ export function resolveSlotDisplayName(
   if (Array.isArray(intakeFields) && intakeFields.length > 0) {
     for (const field of intakeFields) {
       if (field.type === 'textarea') continue;
-      const val = (data[field.id] || '').trim();
+      const val = String(data[field.id] ?? '').trim();
       if (val) filledValues.push(val);
     }
     if (filledValues.length === 0) {
       for (const field of intakeFields) {
-        const val = (data[field.id] || '').trim();
+        const val = String(data[field.id] ?? '').trim();
         if (val) {
           filledValues.push(val.slice(0, 60));
           break;
         }
       }
     }
-  }
-
-  if (filledValues.length === 0) {
+  } else {
     for (const val of Object.values(data)) {
-      const trimmed = (val || '').trim();
+      const trimmed = String(val ?? '').trim();
       if (trimmed) filledValues.push(trimmed.slice(0, 80));
     }
   }
 
-  const primary = filledValues[0] || (slotLabel || '').trim() || slotCode;
+  const primary = filledValues[0] || String(slotLabel ?? '').trim() || slotCode;
   const secondary = filledValues.length > 1 ? filledValues[1] : null;
   return { primary, secondary };
 }
 
+function stripYamlFrontmatter(text: string): string {
+  const lines = text.split('\n');
+  if (lines.length < 3 || lines[0].trim() !== '---') return text;
+
+  let endIdx = -1;
+  const limit = Math.min(lines.length, 45);
+  for (let i = 1; i < limit; i++) {
+    const trimmed = lines[i].trim();
+    if (trimmed === '---' || trimmed === '...') {
+      endIdx = i;
+      break;
+    }
+  }
+  if (endIdx < 1) return text;
+
+  const fmLines = lines.slice(1, endIdx).filter((l) => l.trim().length > 0 && !l.trim().startsWith('#'));
+  const hasYamlKeyVal = fmLines.length > 0 && fmLines.every((l) => /^[\w.-]+\s*:|^-\s+/.test(l.trim()));
+  if (!hasYamlKeyVal) return text;
+
+  return lines.slice(endIdx + 1).join('\n').trim();
+}
+
+function isFenceToggleLine(line: string): '```' | '~~~' | null {
+  const trimmed = line.trim();
+  if (trimmed.startsWith('```')) {
+    const afterOpen = trimmed.slice(3);
+    if (afterOpen.includes('```')) return null; // inline ```code``` na mesma linha
+    return '```';
+  }
+  if (trimmed.startsWith('~~~')) {
+    const afterOpen = trimmed.slice(3);
+    if (afterOpen.includes('~~~')) return null;
+    return '~~~';
+  }
+  return null;
+}
+
 function splitByHorizontalRule(text: string): string[] {
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const lines = text.split('\n');
   const blocks: string[] = [];
   let current: string[] = [];
-  let inFence = false;
+  let activeFence: '```' | '~~~' | null = null;
 
-  for (const line of lines) {
-    if (/^\s*```/.test(line)) {
-      inFence = !inFence;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const fence = isFenceToggleLine(line);
+    if (fence) {
+      if (!activeFence) activeFence = fence;
+      else if (activeFence === fence) activeFence = null;
       current.push(line);
       continue;
     }
-    if (!inFence && /^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line)) {
+
+    if (!activeFence && /^\s*(?:---+|\*\*\*+|___+)\s*$/.test(line)) {
+      const prevLine = current.length > 0 ? current[current.length - 1].trim() : '';
+      const isDashOnly = /^\s*---+\s*$/.test(line);
+      // Setext H2: linha imediatamente anterior é um texto curto sem '#', e antes dela não há corpo da seção
+      const nonEmptyInCurrent = current.filter((l) => l.trim().length > 0);
+      const isSetextUnderline =
+        isDashOnly &&
+        nonEmptyInCurrent.length === 1 &&
+        prevLine.length > 0 &&
+        !prevLine.startsWith('#');
+
+      if (isSetextUnderline) {
+        current[current.length - 1] = `## ${prevLine}`;
+        continue;
+      }
+
       const joined = current.join('\n').trim();
       if (joined) blocks.push(joined);
       current = [];
@@ -90,19 +145,21 @@ function splitByHorizontalRule(text: string): string[] {
 }
 
 function splitByHeadingLevel(text: string, level: 1 | 2): string[] {
-  const lines = text.replace(/\r\n/g, '\n').split('\n');
+  const lines = text.split('\n');
   const headingRe = level === 1 ? /^#\s+(.+)$/ : /^##\s+(.+)$/;
   const blocks: string[] = [];
   let current: string[] = [];
-  let inFence = false;
+  let activeFence: '```' | '~~~' | null = null;
 
   for (const line of lines) {
-    if (/^\s*```/.test(line)) {
-      inFence = !inFence;
+    const fence = isFenceToggleLine(line);
+    if (fence) {
+      if (!activeFence) activeFence = fence;
+      else if (activeFence === fence) activeFence = null;
       current.push(line);
       continue;
     }
-    if (!inFence && headingRe.test(line)) {
+    if (!activeFence && headingRe.test(line)) {
       const joined = current.join('\n').trim();
       if (joined) blocks.push(joined);
       current = [line];
@@ -125,7 +182,9 @@ export function parseSheetsFromSingleDocument(
   format: SheetContentFormat = 'markdown',
   existingIds: readonly string[] = [],
 ): OracleSheet[] {
-  const cleaned = rawText.replace(/\r\n/g, '\n').trim();
+  const normalized = String(rawText ?? '').replace(/\r\n?|\u2028|\u2029/g, '\n').trim();
+  if (!normalized) return [];
+  const cleaned = stripYamlFrontmatter(normalized);
   if (!cleaned) return [];
 
   let sections: string[] = [];
@@ -161,10 +220,9 @@ export function parseSheetsFromSingleDocument(
       .slice(0, 120);
     const name = rawName || `Ficha ${idx + 1}`;
 
-    // Remove apenas o título de nível 1/2 já usado no cabeçalho da ficha para evitar repetição
-    const bodyLines = headingMatch
-      ? lines.filter((_, i) => i !== firstNonEmptyIdx)
-      : lines;
+    const remainingLines = lines.filter((_, i) => i !== firstNonEmptyIdx);
+    const hasRemainingContent = remainingLines.some((l) => l.trim().length > 0);
+    const bodyLines = headingMatch || hasRemainingContent ? remainingLines : lines;
     const body = bodyLines.join('\n').trim();
 
     const baseId = slugifyOracleId(name, `ficha_${idx + 1}`);

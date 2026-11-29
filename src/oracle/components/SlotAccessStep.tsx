@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { KeyRound, ArrowRight, AlertTriangle } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -21,6 +22,10 @@ export default function SlotAccessStep({
 }: SlotAccessStepProps) {
   const { t } = useTranslation('common');
   const [code, setCode] = useState(initialCode);
+
+  useEffect(() => {
+    setCode(initialCode);
+  }, [initialCode]);
 
   const normalized = normalizeOracleCode(code);
 
@@ -96,9 +101,9 @@ export default function SlotAccessStep({
       </form>
 
       <div className="pt-3 border-t border-border-subtle flex items-center justify-between text-[11px] text-ash-500">
-        <a href="/" className="hover:text-bone transition-colors">
+        <Link to="/" className="hover:text-bone transition-colors">
           {t('oracle.access.backToApp')}
-        </a>
+        </Link>
         <span className="font-mono">LIMBO-OS</span>
       </div>
     </motion.div>

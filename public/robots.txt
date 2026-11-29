@@ -2,5 +2,7 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /convite/
+Disallow: /oraculo
+Disallow: /terminal
 
 Sitemap: https://limboos.web.app/sitemap.xml

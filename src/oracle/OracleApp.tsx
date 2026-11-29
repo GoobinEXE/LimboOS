@@ -1,9 +1,13 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { onAuthStateChanged, type User } from 'firebase/auth';
+import { auth } from '../lib/firebase';
+import { logout } from '../store/profile';
 import { normalizeOracleCode, oracleService } from '../services/OracleService';
 import { isNetworkError } from '../lib/connectivity';
 import type { PublicOracleSlotResponse } from '../types/oracle';
+import LoginScreen from '../components/LoginScreen';
 import RetroLoading from '../components/player/RetroLoading';
 import SlotAccessStep from './components/SlotAccessStep';
 import OracleQuestionnaireFlow from './components/OracleQuestionnaireFlow';
@@ -24,13 +28,54 @@ function readDraft(code: string): LocalDraft {
     if (!raw) return { intakeData: {}, answers: {}, selectedWordIds: [] };
     const parsed = JSON.parse(raw) as Partial<LocalDraft>;
     return {
-      intakeData: parsed.intakeData || {},
-      answers: parsed.answers || {},
+      intakeData:
+        parsed.intakeData && typeof parsed.intakeData === 'object' ? parsed.intakeData : {},
+      answers: parsed.answers && typeof parsed.answers === 'object' ? parsed.answers : {},
       selectedWordIds: Array.isArray(parsed.selectedWordIds) ? parsed.selectedWordIds : [],
     };
   } catch {
     return { intakeData: {}, answers: {}, selectedWordIds: [] };
   }
+}
+
+function sanitizeDraftForSlot(draft: LocalDraft, res: PublicOracleSlotResponse): LocalDraft {
+  const validFieldIds = new Set((res.intakeFields || []).map((f) => f.id));
+  const cleanIntake: Record<string, string> = {};
+  for (const [k, v] of Object.entries(draft.intakeData || {})) {
+    if (validFieldIds.has(k) && typeof v === 'string') {
+      cleanIntake[k] = v;
+    }
+  }
+
+  const cleanAnswers: Record<string, string> = {};
+  for (const q of res.questions || []) {
+    const chosenId = draft.answers?.[q.id];
+    if (typeof chosenId === 'string' && q.options.some((opt) => opt.id === chosenId)) {
+      cleanAnswers[q.id] = chosenId;
+    }
+  }
+
+  const validWordIds = new Set((res.syncWords || []).map((w) => w.id));
+  const reqWords = Math.max(0, Number(res.requiredWordCount ?? 0));
+  const seenWords = new Set<string>();
+  const cleanWords: string[] = [];
+  for (const wid of draft.selectedWordIds || []) {
+    if (
+      typeof wid === 'string' &&
+      validWordIds.has(wid) &&
+      !seenWords.has(wid) &&
+      cleanWords.length < reqWords
+    ) {
+      seenWords.add(wid);
+      cleanWords.push(wid);
+    }
+  }
+
+  return {
+    intakeData: cleanIntake,
+    answers: cleanAnswers,
+    selectedWordIds: cleanWords,
+  };
 }
 
 function writeDraft(code: string, draft: LocalDraft): void {
@@ -55,6 +100,7 @@ export default function OracleApp() {
   const { t } = useTranslation('common');
 
   const paramCode = rawParam ? normalizeOracleCode(rawParam) : '';
+  const [user, setUser] = useState<User | null | undefined>(undefined);
   const [slot, setSlot] = useState<PublicOracleSlotResponse | null>(null);
   const [loading, setLoading] = useState(Boolean(paramCode));
   const [refreshing, setRefreshing] = useState(false);
@@ -66,11 +112,23 @@ export default function OracleApp() {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
+  const requestSeqRef = useRef(0);
+
+  useEffect(() => onAuthStateChanged(auth, setUser), []);
+
   const loadSlot = useCallback(
     async (code: string, background = false) => {
+      const seq = ++requestSeqRef.current;
+      setSubmitError(null);
+
       if (!code) {
         setSlot(null);
+        setAccessError(null);
+        setIntakeData({});
+        setAnswers({});
+        setSelectedWordIds([]);
         setLoading(false);
+        setRefreshing(false);
         return;
       }
       if (!background) setLoading(true);
@@ -79,36 +137,42 @@ export default function OracleApp() {
 
       try {
         const res = await oracleService.getSlot(code);
+        if (seq !== requestSeqRef.current) return;
+
         if (!res.found) {
           setSlot(null);
           setAccessError(t('oracle.access.notFound'));
         } else {
           setSlot(res);
           if (res.status === 'pending') {
-            const draft = readDraft(code);
-            setIntakeData(draft.intakeData);
-            setAnswers(draft.answers);
-            setSelectedWordIds(draft.selectedWordIds);
+            const sanitized = sanitizeDraftForSlot(readDraft(code), res);
+            setIntakeData(sanitized.intakeData);
+            setAnswers(sanitized.answers);
+            setSelectedWordIds(sanitized.selectedWordIds);
           } else {
             clearDraft(code);
           }
         }
       } catch (err) {
+        if (seq !== requestSeqRef.current) return;
         console.error('[OracleApp] getSlot failed:', err);
         setAccessError(
           isNetworkError(err) ? t('oracle.error.network') : t('oracle.error.unexpected'),
         );
       } finally {
-        setLoading(false);
-        setRefreshing(false);
+        if (seq === requestSeqRef.current) {
+          setLoading(false);
+          setRefreshing(false);
+        }
       }
     },
     [t],
   );
 
   useEffect(() => {
+    if (!user) return;
     void loadSlot(paramCode);
-  }, [paramCode, loadSlot]);
+  }, [user, paramCode, loadSlot]);
 
   useEffect(() => {
     if (slot?.status !== 'pending' || !slot.slotCode) return;
@@ -116,14 +180,38 @@ export default function OracleApp() {
   }, [slot?.status, slot?.slotCode, intakeData, answers, selectedWordIds]);
 
   const handleOpenCode = (code: string) => {
-    navigate(`/oraculo/${encodeURIComponent(code)}`);
+    const normalized = normalizeOracleCode(code);
+    if (normalized === paramCode) {
+      void loadSlot(paramCode);
+    } else {
+      navigate(`/oraculo/${encodeURIComponent(normalized)}`);
+    }
   };
 
   const handleSwitchCode = () => {
+    requestSeqRef.current += 1;
     setSlot(null);
     setAccessError(null);
     setSubmitError(null);
+    setIntakeData({});
+    setAnswers({});
+    setSelectedWordIds([]);
     navigate('/oraculo');
+  };
+
+  const handleIntakeChange = (next: Record<string, string>) => {
+    if (submitError) setSubmitError(null);
+    setIntakeData(next);
+  };
+
+  const handleAnswersChange = (next: Record<string, string>) => {
+    if (submitError) setSubmitError(null);
+    setAnswers(next);
+  };
+
+  const handleWordsChange = (next: string[]) => {
+    if (submitError) setSubmitError(null);
+    setSelectedWordIds(next);
   };
 
   const handleSubmit = async () => {
@@ -155,9 +243,37 @@ export default function OracleApp() {
     }
   };
 
+  if (user === undefined) {
+    return <RetroLoading fullScreen message={t('oracle.loading')} />;
+  }
+
+  if (!user) {
+    return (
+      <div className="min-h-dvh bg-surface flex flex-col">
+        <div className="relative z-10 text-center pt-6 px-4 space-y-1">
+          <p className="text-protocol text-accent">
+            {paramCode
+              ? `Vaga ${paramCode} · Faça login no LimboOS para acessar o formulário e vincular seu personagem`
+              : 'Faça login no LimboOS para acessar o Oráculo e vincular seu personagem'}
+          </p>
+        </div>
+        <div className="flex-1">
+          <LoginScreen onLogin={() => { /* onAuthStateChanged atualiza a tela e abre o link */ }} />
+        </div>
+      </div>
+    );
+  }
+
   if (loading && !slot) {
     return <RetroLoading fullScreen message={t('oracle.loading')} />;
   }
+
+  const accountLabel =
+    user.displayName ||
+    (user.email?.endsWith('@limboos.local')
+      ? user.email.replace('@limboos.local', '')
+      : user.email) ||
+    'Agente';
 
   return (
     <div className="min-h-dvh w-full bg-surface relative overflow-y-auto flex flex-col items-center justify-start sm:justify-center p-4 sm:p-6 safe-area-pad [--safe-pad:1rem]">
@@ -165,9 +281,28 @@ export default function OracleApp() {
       <div className="scanlines" />
       <div className="vignette" />
 
+      <div className="relative z-10 w-full max-w-4xl flex flex-wrap items-center justify-between gap-2 mb-3 px-1 text-[11px] font-mono text-ash-400">
+        <span>
+          Conta: <strong className="text-bone">{accountLabel}</strong>
+        </span>
+        <div className="flex items-center gap-3">
+          <Link to="/" className="hover:text-bone underline">
+            Meus agentes
+          </Link>
+          <button
+            type="button"
+            onClick={() => void logout()}
+            className="hover:text-bone underline cursor-pointer"
+          >
+            Trocar conta
+          </button>
+        </div>
+      </div>
+
       <main className="relative z-10 w-full flex flex-col items-center">
         {!slot || !slot.found ? (
           <SlotAccessStep
+            key={paramCode || 'empty'}
             initialCode={paramCode}
             loading={loading}
             error={accessError}
@@ -175,19 +310,21 @@ export default function OracleApp() {
           />
         ) : slot.status === 'pending' ? (
           <OracleQuestionnaireFlow
+            key={slot.slotCode}
             slot={slot}
             intakeData={intakeData}
-            onIntakeChange={setIntakeData}
+            onIntakeChange={handleIntakeChange}
             answers={answers}
-            onAnswersChange={setAnswers}
+            onAnswersChange={handleAnswersChange}
             selectedWordIds={selectedWordIds}
-            onWordsChange={setSelectedWordIds}
+            onWordsChange={handleWordsChange}
             submitting={submitting}
             submitError={submitError}
             onConfirmSubmit={() => void handleSubmit()}
           />
         ) : slot.status === 'submitted' ? (
           <OracleWaitStep
+            key={slot.slotCode}
             slot={slot}
             refreshing={refreshing}
             onRefresh={() => {
@@ -197,6 +334,7 @@ export default function OracleApp() {
           />
         ) : (
           <OracleDossierStep
+            key={slot.slotCode}
             slot={slot}
             onFlavorSaved={(customFlavor) =>
               setSlot((prev) => (prev ? { ...prev, customFlavor } : prev))

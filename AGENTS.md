@@ -66,13 +66,16 @@ sms/                        # Diálogos de NPCs (conteúdo narrativo em Markdown
 | `/*` | `Player.tsx` | Jogadores |
 | `/admin/*` | `admin/AdminApp.tsx` | Mestre / admin |
 | `/terminal/*` | `terminal/TerminalApp.tsx` | ARG / easter egg |
+| `/oraculo/*` | `oracle/OracleApp.tsx` | Jogadores (questionário cego de designação de fichas por `slotCode`) |
+| `/termos`, `/privacidade` | `legal/LegalPage.tsx` | Público (Termos de Uso e Política de Privacidade) |
+| `/conta/acao` | `account/AuthActionApp.tsx` | Links de e-mail do Firebase Auth (redefinir senha, confirmar e-mail) |
 
 Todas são lazy-loaded em `App.tsx` com `Suspense` + `RetroLoading`.
 
 ### Navegação interna (History API)
 
 - **Admin:** rotas por caminho sob `/admin/*`: `/admin/live`, `/admin/missions[/new|/:id/:seção]`, `/admin/content/:seção?mission=`, `/admin/mesa/:seção[/:uid[/:charId]]`, `/admin/system/:seção`. A fonte única é `src/admin/lib/adminNavigation.ts` (destinos, seções, rótulos i18n, ícones, atalhos ⌘1–5, grupos da barra lateral, construtores `adminPath.*`, `parseAdminLocation` e o redirecionamento das URLs antigas `?tab=&sub=`). `Dashboard` lê `useLocation`, mantém destinos e seções montados (keep-alive) e lembra a última rota de cada destino. Navegue sempre com `useAdminNavigate()` (`src/admin/hooks/useAdminRoute.ts`); não chame `window.history` no admin. Trocar destino ou seção empilha no histórico; o filtro `?mission=` substitui.
-- **Destinos do admin:** Ao Vivo (sessão e entregas), Missões (lista e página da missão), Conteúdo (Intel & Mídia, Conquistas, NPCs & SMS, QR & Links, com um filtro de missão único), Mesa (Esquadrões, Agentes & Contas, Acesso de hardware) e Sistema (Relatórios, Log e, só para quem tem o claim `platformAdmin`, Contas da plataforma em `PlatformAccountsPanel`). Abaixo de `lg` a barra lateral vira a gaveta `AdminNavDrawer`, aberta pelo menu do cabeçalho; o conteúdo ocupa a tela inteira, respeitando as áreas seguras. Trocas de rota animam com direção (`adminMotionHint`): aprofundar ou ir para a seção à direita entra pela direita, o inverso pela esquerda, troca de destino só faz fade.
+- **Destinos do admin:** Ao Vivo (sessão e entregas), Missões (lista e página da missão), Conteúdo (Intel & Mídia, Conquistas, NPCs & SMS, QR & Links, Oráculo, com um filtro de missão único), Mesa (Esquadrões, Agentes & Contas, Acesso de hardware) e Sistema (Relatórios, Log e, só para quem tem o claim `platformAdmin`, Contas da plataforma em `PlatformAccountsPanel`). Abaixo de `lg` a barra lateral vira a gaveta `AdminNavDrawer`, aberta pelo menu do cabeçalho; o conteúdo ocupa a tela inteira, respeitando as áreas seguras. Trocas de rota animam com direção (`adminMotionHint`): aprofundar ou ir para a seção à direita entra pela direita, o inverso pela esquerda, troca de destino só faz fade.
 - **Página da missão:** seções `recursos` (padrão), `dados`, `vinculos`, `inventario`, `apps` (mini-apps liberados na missão, `Campaign.features`) e `equipe` (convites, co-mestres e jogadores, `MissionTeamTab`); uma seção nova entra em `MISSION_SECTIONS` e no `render` de `MissionWorkspace`. Intel, conquistas e NPCs da missão são criados ali com os editores reutilizáveis (`useAchievementEditor`, `useNpcContactEditor`, `IntelEditorHost`). O vínculo esquadrão↔missão só é editado em Vínculos. Rascunhos de Dados sobrevivem à navegação; recarregar, sair ou abrir o modo jogador pedem confirmação (`src/admin/lib/unsavedChanges.ts`).
 - **Player:** `useAppScreenHistory` espelha o histórico do navegador com o modelo puro `src/player/lib/screenHistoryModel.ts`. Voltar a uma tela já empilhada usa `history.go(-n)` e nunca duplica entradas; trocar de agente ou sair colapsa o histórico; mini-apps fecham para a tela de origem (`exitMiniApp`); o leitor de evidência ocupa uma entrada própria. Conta admin joga com `/?mode=play` (o parâmetro some no logout) e volta pelo "Voltar ao console" (seleção de agentes e perfil); o admin abre o modo jogo pelo atalho "Jogar como agente".
 - Lazy de telas do jogador fica inline em `PlayerScreenRouter.tsx` / `MiniAppsOverlay.tsx` (não há `lazyScreens.ts`).
@@ -94,6 +97,12 @@ Todas são lazy-loaded em `App.tsx` com `Suspense` + `RetroLoading`.
 2. **Remota** — Firestore + admin (`MediaLibraryPanel`, `useIntelCatalog`, `IntelEditorHost`)
 3. **Runtime** — `IntelService` mescla local + remoto; `IntelEngine` aplica Strategy/Factory por tipo
 
+## Conta e autenticação
+
+- **Entrada:** `LoginScreen` tem três telas (`src/components/auth/`): Entrar, Criar conta e Recuperar acesso. O login nunca cria conta; o cadastro (`signUpWithEmail` em `src/store/profile.ts`) exige nome, e-mail, senha, leitura dos dois documentos legais até o fim (`LegalReaderDialog`) e declaração de idade mínima. Contas antigas entram com o ID de agente (mapeado para `@limboos.local`) e não recuperam senha por e-mail.
+- **Senha:** `passwordPolicy.ts` segue NIST SP 800-63B rev. 4: 12+ caracteres, até 128, sem regra de composição, bloqueio de senhas comuns, de nome/e-mail na senha e de senhas vazadas (Pwned Passwords por k-anonimato, com `api.pwnedpasswords.com` liberado na CSP do Hosting e do `vite.config.ts`). Erros de login e de recuperação não revelam se o e-mail tem conta.
+- **Termos:** textos em `src/legal/*.md`, versões em `src/legal/legal.ts` e em `LEGAL_VERSIONS` de `backend/functions/index.js` (mudar uma versão obriga todos a aceitar de novo). O aceite só é gravado pela Function `acceptLegalTerms` em `users/{uid}.legal` e no histórico `users/{uid}/legalAcceptances`. `AccountGate` (montado em `App.tsx`) bloqueia quem está logado sem a versão atual (Google/Apple na primeira vez, conta antiga, termos novos) e mostra o aviso de e-mail não confirmado.
+
 ## Modelo Firestore (resumo)
 
 O app é multi-tenant: cada mestre tem uma **pasta** (`workspaces/{uidDoDono}`) com todo o conteúdo das mesas dele. Coleções globais antigas (`campaigns`, `mediaAssets`, `groups`, `system/*` etc.) ficam só leitura para quem tem o claim legado `admin` e servem de origem para a migração.
@@ -114,9 +123,11 @@ workspaces/{wsId}                        → pasta (ownerUid, name); wsId = uid 
   ├── groups/{g}                         → esquadrões; campaignIds e memberUids derivados (syncGroup)
   ├── mediaAssets, mediaFolders, qrRedirects, playEvents, activityLog → escopo por campaignId (null = só dono)
   ├── achievementDefs, npcContacts, npcDialogues, jukeboxTracks       → escopo por lista (campaignIds[] + global)
+  ├── oracleTemplates, oracleSessions                                 → modelos e sessões do Oráculo (4 casas decimais + desempate por palavras em ordem)
   ├── config/settings                    → preferências do dono (persistentItemIds)
   └── stats/*                            → agregados escritos por Functions
 invites/{hashDoToken}                    → convites de jogador ou co-mestre (só Functions leem)
+oracleCodes/{hashDoCodigo}               → índice global de códigos de vaga do Oráculo (só Functions leem/escrevem)
 ```
 
 Papéis: **dono** (tudo na própria pasta), **co-mestre** (só as campanhas listadas em `members/{uid}`; listas precisam filtrar por campanha), **jogador** (lê a própria linha do roster e as campanhas do agente; nunca lista mídia, que chega pelas Functions `resolveIntelCode`/`getMediaAssetsByIds`) e **admin da plataforma** (claim `platformAdmin`: gerencia contas pelas Functions `listAccounts`/`setAccountSuspended`/`adminResetPassword`/`adminCreateUser`, sem acesso ao conteúdo das pastas). Ninguém entra numa mesa sem convite (`/convite/:token`, `src/invite/InviteApp.tsx`).
@@ -135,6 +146,7 @@ No cliente, todo acesso à pasta passa por `src/lib/tenantScope.ts` (`wsCollecti
 | `AudioEngine` | Reprodução de fitas |
 | `CampaignService` | Campanhas do player, lidas da pasta do agente |
 | `InviteService` | Convites, co-mestres e roster (via Functions) |
+| `OracleService` | Modelos, sessões e vagas do Oráculo (via Firestore + Functions `oracle*`) |
 | `AchievementManager` | Regras e desbloqueio de conquistas |
 | `PlayerSyncService` | Snapshot listeners do estado do jogador |
 | `UserService` | CRUD de contas e personagens (admin) |
@@ -228,7 +240,7 @@ Nunca commite `.env` com credenciais reais.
 ## Fluxo mental do jogador
 
 ```
-Convite (/convite/:token) → Login → Seleção de personagem (com a mesa de cada agente) → Seleção de campanha → Dispositivo (walkman/nokia)
+Convite (/convite/:token) → Criar conta ou Entrar → Aceite dos termos → Seleção de personagem (com a mesa de cada agente) → Seleção de campanha → Dispositivo (walkman/nokia)
   → Consumo de Intel → Mini-apps desbloqueáveis (bios, limbo, terminal, win95...)
 ```
 

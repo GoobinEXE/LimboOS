@@ -7,6 +7,7 @@ import {
   slugifyOracleId,
   type DocumentSplitMode,
 } from '../../../modules/oracle';
+import { campaignAdminService } from '../../../services/CampaignAdminService';
 import { oracleService } from '../../../services/OracleService';
 import type {
   OracleAbility,
@@ -41,6 +42,23 @@ type EditorTab = 'general' | 'intake' | 'sheets' | 'quiz';
 
 const FIELD = 'lmb-field w-full px-3 py-2 text-xs text-bone rounded-sm outline-none';
 const MAX_SHEETS = 64;
+const MAX_QUESTIONS = 100;
+const MAX_OPTIONS_PER_QUESTION = 30;
+const MAX_WORDS = 200;
+const MAX_INTAKE_FIELDS = 20;
+const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+const MAX_TEMPLATE_BYTES = 600 * 1024;
+
+function isAllowedUploadFile(file: File): boolean {
+  const lower = file.name.toLowerCase();
+  if (lower.endsWith('.pdf') || lower.endsWith('.md') || lower.endsWith('.txt')) return true;
+  return (
+    file.type === 'application/pdf' ||
+    file.type === 'text/markdown' ||
+    file.type === 'text/x-markdown' ||
+    file.type === 'text/plain'
+  );
+}
 
 function toNum(raw: string, fallback = 0): number {
   const n = Number(raw);
@@ -71,26 +89,34 @@ export default function OracleTemplateEditorModal({
   const [bulkText, setBulkText] = useState('');
   const [bulkSplitMode, setBulkSplitMode] = useState<DocumentSplitMode>('auto');
   const [bulkFormat, setBulkFormat] = useState<SheetContentFormat>('markdown');
+  const [createNewMission, setCreateNewMission] = useState(false);
+  const [newMissionName, setNewMissionName] = useState('');
 
   const sharedPdfRef = useRef<HTMLInputElement>(null);
   const sheetPdfRef = useRef<HTMLInputElement>(null);
   const sheetTextFileRef = useRef<HTMLInputElement>(null);
   const bulkFileRef = useRef<HTMLInputElement>(null);
 
+  const initContextRef = useRef({ template, isCoGm, campaigns });
+  initContextRef.current = { template, isCoGm, campaigns };
+
   const templateId = template?.id || '';
   useEffect(() => {
-    if (open && template) {
-      const copy = structuredClone(template);
-      if (isCoGm && copy.campaignIds === 'global') {
-        copy.campaignIds = campaigns[0] ? [campaigns[0].id] : [];
+    const ctx = initContextRef.current;
+    if (open && ctx.template) {
+      const copy = structuredClone(ctx.template);
+      if (copy.campaignIds === 'global' || !Array.isArray(copy.campaignIds) || copy.campaignIds.length === 0) {
+        copy.campaignIds = ctx.campaigns[0] ? [ctx.campaigns[0].id] : [];
       }
       setDraft(copy);
+      setCreateNewMission(ctx.campaigns.length === 0 && !ctx.isCoGm);
+      setNewMissionName(copy.name || '');
       setTab('general');
       setActiveSheetIdx(0);
       setBulkOpen(false);
       setBulkText('');
     }
-  }, [open, templateId, template, isCoGm, campaigns]);
+  }, [open, templateId]);
 
   const balanceMap = useMemo(() => {
     const map = new Map<string, { qCount: number; wCount: number }>();
@@ -233,10 +259,15 @@ export default function OracleTemplateEditorModal({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
+    if (file.size > MAX_UPLOAD_BYTES || !isAllowedUploadFile(file)) {
+      toast.error(t('oracle.editor.uploadFail'));
+      return;
+    }
+    const targetTemplateId = draft.id;
     setUploadingKey('shared');
     try {
-      const doc = await oracleService.uploadDocument(file, draft.id);
-      setDraft({ ...draft, sharedDocument: doc });
+      const doc = await oracleService.uploadDocument(file, targetTemplateId);
+      setDraft((prev) => (prev ? { ...prev, sharedDocument: doc } : prev));
       toast.success(t('oracle.editor.uploadOk'));
     } catch (err) {
       console.error('[OracleTemplateEditor] shared upload failed:', err);
@@ -250,10 +281,24 @@ export default function OracleTemplateEditorModal({
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file || !activeSheet) return;
-    setUploadingKey(`sheet:${activeSheet.id}`);
+    if (file.size > MAX_UPLOAD_BYTES || !isAllowedUploadFile(file)) {
+      toast.error(t('oracle.editor.uploadFail'));
+      return;
+    }
+    const targetSheetIdx = safeSheetIdx;
+    const targetSheetId = activeSheet.id;
+    const targetTemplateId = draft.id;
+    setUploadingKey(`sheet:${targetSheetId}`);
     try {
-      const doc = await oracleService.uploadDocument(file, draft.id);
-      updateSheet(safeSheetIdx, { attachment: doc });
+      const doc = await oracleService.uploadDocument(file, targetTemplateId);
+      setDraft((prev) => {
+        if (!prev) return prev;
+        const nextSheets = [...prev.sheets];
+        if (nextSheets[targetSheetIdx]) {
+          nextSheets[targetSheetIdx] = { ...nextSheets[targetSheetIdx], attachment: doc };
+        }
+        return { ...prev, sheets: nextSheets };
+      });
       toast.success(t('oracle.editor.uploadOk'));
     } catch (err) {
       console.error('[OracleTemplateEditor] sheet upload failed:', err);
@@ -340,9 +385,20 @@ export default function OracleTemplateEditorModal({
       setTab('general');
       return;
     }
-    if (isCoGm && (draft.campaignIds === 'global' || draft.campaignIds.length === 0)) {
-      toast.error(t('oracle.editor.errCoGmScope'));
+    const existingIds = Array.isArray(draft.campaignIds)
+      ? draft.campaignIds.filter((id) => typeof id === 'string' && id.trim())
+      : [];
+    const wantsNewMission = !isCoGm && createNewMission && newMissionName.trim().length > 0;
+    if (existingIds.length === 0 && !wantsNewMission) {
+      toast.error(
+        'Todo Oráculo deve estar vinculado a pelo menos uma missão. Selecione uma missão existente ou crie uma nova missão.',
+      );
       setTab('general');
+      return;
+    }
+    if (draft.intakeFields.length > MAX_INTAKE_FIELDS) {
+      toast.error(t('oracle.toast.saveFail'));
+      setTab('intake');
       return;
     }
     if (draft.sheets.length < 2 || draft.sheets.length > MAX_SHEETS) {
@@ -350,18 +406,44 @@ export default function OracleTemplateEditorModal({
       setTab('sheets');
       return;
     }
-    if (draft.questions.length === 0 && draft.scoringRules.requiredWordCount === 0) {
+    for (let i = 0; i < draft.sheets.length; i++) {
+      if (!draft.sheets[i].name.trim()) {
+        toast.error(t('oracle.editor.errSheetCount'));
+        setTab('sheets');
+        setActiveSheetIdx(i);
+        return;
+      }
+    }
+    if (
+      draft.questions.length > MAX_QUESTIONS ||
+      draft.syncWords.length > MAX_WORDS ||
+      (draft.questions.length === 0 && draft.scoringRules.requiredWordCount === 0)
+    ) {
       toast.error(t('oracle.editor.errNeedQuestionsOrWords'));
       setTab('quiz');
       return;
     }
-    if (draft.scoringRules.requiredWordCount > draft.syncWords.length) {
+    if (
+      draft.scoringRules.requiredWordCount < 0 ||
+      draft.scoringRules.requiredWordCount > draft.syncWords.length
+    ) {
       toast.error(t('oracle.editor.errWordCount'));
       setTab('quiz');
       return;
     }
+    for (const w of draft.syncWords) {
+      if (!w.label.trim()) {
+        toast.error(t('oracle.toast.saveFail'));
+        setTab('quiz');
+        return;
+      }
+    }
     for (const q of draft.questions) {
-      if (!q.prompt.trim() || q.options.length < 2) {
+      if (
+        !q.prompt.trim() ||
+        q.options.length < 2 ||
+        q.options.length > MAX_OPTIONS_PER_QUESTION
+      ) {
         toast.error(t('oracle.editor.errQuestion'));
         setTab('quiz');
         return;
@@ -376,9 +458,123 @@ export default function OracleTemplateEditorModal({
       }
     }
 
+    // Normaliza e garante unicidade de IDs antes de persistir
+    const usedIntakeIds = new Set<string>();
+    const cleanIntakeFields = draft.intakeFields.map((f, idx) => {
+      const base = slugifyOracleId(f.id || f.label, `campo_${idx + 1}`);
+      let id = base;
+      let n = 2;
+      while (usedIntakeIds.has(id)) {
+        id = `${base}_${n++}`;
+      }
+      usedIntakeIds.add(id);
+      return { ...f, id, label: f.label.trim() || id };
+    });
+
+    const usedSheetIds = new Set<string>();
+    const sheetIdRemap = new Map<string, string>();
+    const cleanSheets = draft.sheets.map((s, idx) => {
+      const base = slugifyOracleId(s.id || s.name, `ficha_${idx + 1}`);
+      let id = base;
+      let n = 2;
+      while (usedSheetIds.has(id)) {
+        id = `${base}_${n++}`;
+      }
+      usedSheetIds.add(id);
+      sheetIdRemap.set(s.id, id);
+
+      const usedFlavor = new Set<string>();
+      const cleanFlavors = (s.flavorFields || []).map((ff, fIdx) => {
+        const fBase = slugifyOracleId(ff.id || ff.label, `campo_${fIdx + 1}`);
+        let fId = fBase;
+        let fn = 2;
+        while (usedFlavor.has(fId)) {
+          fId = `${fBase}_${fn++}`;
+        }
+        usedFlavor.add(fId);
+        return { ...ff, id: fId, label: ff.label.trim() || fId };
+      });
+      return { ...s, id, name: s.name.trim(), flavorFields: cleanFlavors };
+    });
+
+    const cleanQuestions = draft.questions.map((q) => ({
+      ...q,
+      options: q.options.map((o) => {
+        const mappedPrimary = o.primary ? sheetIdRemap.get(o.primary) || o.primary : null;
+        const mappedSecondary = o.secondary ? sheetIdRemap.get(o.secondary) || o.secondary : null;
+        let mappedWeights = o.weights;
+        if (mappedWeights) {
+          const nw: Record<string, number> = {};
+          for (const [k, v] of Object.entries(mappedWeights)) {
+            const nk = sheetIdRemap.get(k) || k;
+            if (Number(v) !== 0) nw[nk] = Number(v);
+          }
+          mappedWeights = Object.keys(nw).length > 0 ? nw : null;
+        }
+        return {
+          ...o,
+          primary: mappedWeights ? null : mappedPrimary,
+          secondary:
+            mappedWeights || mappedSecondary === mappedPrimary ? null : mappedSecondary,
+          weights: mappedWeights,
+        };
+      }),
+    }));
+
+    const cleanWords = draft.syncWords.map((w) => ({
+      ...w,
+      label: w.label.trim(),
+      sheetId: sheetIdRemap.get(w.sheetId) || w.sheetId,
+    }));
+
+    const finalTemplate: OracleTemplate = {
+      ...draft,
+      name: draft.name.trim(),
+      intakeFields: cleanIntakeFields,
+      sheets: cleanSheets,
+      questions: cleanQuestions,
+      syncWords: cleanWords,
+    };
+
+    const byteSize = new TextEncoder().encode(JSON.stringify(finalTemplate)).length;
+    if (byteSize > MAX_TEMPLATE_BYTES) {
+      toast.error(t('oracle.toast.saveFail'));
+      return;
+    }
+
     setSaving(true);
     try {
-      await onSave(draft);
+      const finalCampaignIds = [...existingIds];
+      if (wantsNewMission) {
+        const cleanMissionName = newMissionName.trim().slice(0, 120);
+        const slugBase =
+          cleanMissionName
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9_-]+/g, '-')
+            .replace(/^-+|-+$/g, '')
+            .slice(0, 40) || 'missao';
+        const newCampaignId = `${slugBase}-${Date.now().toString(36)}`;
+        await campaignAdminService.saveCampaign({
+          id: newCampaignId,
+          name: cleanMissionName,
+          description: draft.description.trim(),
+          location: '',
+          year: '1999',
+          rpgSystem: draft.rpgSystem.trim() || 'Sistema Livre',
+          status: 'Ativa',
+          imageUrl: '',
+          playerType: 'walkman',
+        });
+        if (!finalCampaignIds.includes(newCampaignId)) {
+          finalCampaignIds.push(newCampaignId);
+        }
+      }
+      await onSave({
+        ...finalTemplate,
+        campaignIds: finalCampaignIds,
+      });
       onClose();
     } catch (err) {
       console.error('[OracleTemplateEditor] save failed:', err);
@@ -418,7 +614,7 @@ export default function OracleTemplateEditorModal({
       const initial: Record<string, number> = {};
       if (opt.primary) initial[opt.primary] = draft.scoringRules.questionPrimaryPoints;
       if (opt.secondary) initial[opt.secondary] = draft.scoringRules.questionSecondaryPoints;
-      updateOption(qIdx, oIdx, { weights: initial });
+      updateOption(qIdx, oIdx, { weights: initial, primary: null, secondary: null });
     }
   };
 
@@ -586,13 +782,75 @@ export default function OracleTemplateEditorModal({
                         />
                       </label>
 
-                      <div>
-                        <CampaignBindingPicker
-                          label={t('oracle.editor.campaigns')}
-                          value={draft.campaignIds}
-                          campaigns={campaigns}
-                          onChange={(next) => setDraft({ ...draft, campaignIds: next })}
-                        />
+                      <div className="sm:col-span-2 space-y-2.5 bg-surface-sunken rounded-panel p-4 shadow-pressed">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <span className="lmb-eyebrow block">
+                              Missão vinculada ao Oráculo (obrigatório) *
+                            </span>
+                            <p className="text-[11px] text-ash-400">
+                              Todo Oráculo deve pertencer a pelo menos uma missão. Os personagens criados ao responder o Oráculo já nascem com acesso à missão vinculada.
+                            </p>
+                          </div>
+                          {!isCoGm && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setCreateNewMission((v) => !v);
+                                if (!newMissionName.trim()) setNewMissionName(draft.name || '');
+                              }}
+                              className={`lmb-btn h-8 px-3 text-xs ${createNewMission ? 'lmb-btn-primary' : ''}`}
+                            >
+                              <MIcon name="add" className="text-sm" />
+                              <span>{createNewMission ? 'Criar nova missão: ativo' : 'Criar nova missão'}</span>
+                            </button>
+                          )}
+                        </div>
+
+                        {campaigns.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {campaigns.map((c) => {
+                              const currentList = Array.isArray(draft.campaignIds) ? draft.campaignIds : [];
+                              const checked = currentList.includes(c.id);
+                              return (
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() => {
+                                    const next = checked
+                                      ? currentList.filter((id) => id !== c.id)
+                                      : [...currentList, c.id];
+                                    setDraft({ ...draft, campaignIds: next });
+                                  }}
+                                  className={`px-3 py-1.5 rounded-inset text-xs font-mono transition ${
+                                    checked
+                                      ? 'bg-accent-10 text-primary font-semibold'
+                                      : 'bg-surface-container-low text-ash-400 hover:text-bone'
+                                  }`}
+                                >
+                                  {checked ? '✓ ' : ''}
+                                  {c.name}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+
+                        {createNewMission && !isCoGm && (
+                          <label className="block space-y-1 pt-2 border-t border-border-subtle">
+                            <span className="lmb-eyebrow block text-accent">
+                              Nome da nova missão a criar *
+                            </span>
+                            <input
+                              type="text"
+                              value={newMissionName}
+                              onChange={(e) => setNewMissionName(e.target.value)}
+                              placeholder="Ex.: Convergência Macabra"
+                              maxLength={120}
+                              className={FIELD}
+                            />
+                          </label>
+                        )}
                       </div>
                     </div>
 
@@ -846,6 +1104,82 @@ export default function OracleTemplateEditorModal({
                         />
                         <span>{t('oracle.editor.normalizeScores')}</span>
                       </label>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border-subtle">
+                        <label className="block space-y-1">
+                          <span className="lmb-eyebrow block">
+                            Pesos posicionais de palavras (1ª, 2ª, 3ª... — opcional)
+                          </span>
+                          <input
+                            type="text"
+                            defaultValue={(draft.scoringRules.wordPositionWeights || [])
+                              .map((n) => Number(n).toFixed(4))
+                              .join(', ')}
+                            key={`wpw-${draft.id}-${(draft.scoringRules.wordPositionWeights || []).join(',')}`}
+                            onBlur={(e) => {
+                              const raw = e.target.value.trim();
+                              if (!raw) {
+                                const nextRules = { ...draft.scoringRules };
+                                delete nextRules.wordPositionWeights;
+                                setDraft({ ...draft, scoringRules: nextRules });
+                                return;
+                              }
+                              const parsed = raw
+                                .split(/[,;\s]+/)
+                                .map((s) => Number(s.replace(',', '.')))
+                                .filter((n) => Number.isFinite(n));
+                              setDraft({
+                                ...draft,
+                                scoringRules: {
+                                  ...draft.scoringRules,
+                                  wordPositionWeights: parsed.length > 0 ? parsed : undefined,
+                                },
+                              });
+                            }}
+                            placeholder="Ex.: 1.1600, 1.0800, 1.0400, 1.0200, 1.0100"
+                            className={`${FIELD} font-mono text-xs`}
+                          />
+                        </label>
+                        <label className="block space-y-1">
+                          <span className="lmb-eyebrow block">
+                            Bônus cumulativo por acertos (opcional, ex.: 2:0.25, 3:0.75)
+                          </span>
+                          <input
+                            type="text"
+                            defaultValue={Object.entries(draft.scoringRules.wordCountBonuses || {})
+                              .map(([k, v]) => `${k}:${Number(v).toFixed(4)}`)
+                              .join(', ')}
+                            key={`wcb-${draft.id}-${JSON.stringify(draft.scoringRules.wordCountBonuses || {})}`}
+                            onBlur={(e) => {
+                              const raw = e.target.value.trim();
+                              if (!raw) {
+                                const nextRules = { ...draft.scoringRules };
+                                delete nextRules.wordCountBonuses;
+                                setDraft({ ...draft, scoringRules: nextRules });
+                                return;
+                              }
+                              const out: Record<string, number> = {};
+                              for (const pair of raw.split(',')) {
+                                const [k, v] = pair.split(/[:=]/).map((x) => x.trim());
+                                const countInt = Number(k);
+                                const num = Number((v || '').replace(',', '.'));
+                                if (Number.isInteger(countInt) && countInt >= 1 && Number.isFinite(num) && num !== 0) {
+                                  out[String(countInt)] = Math.round(num * 10000) / 10000;
+                                }
+                              }
+                              setDraft({
+                                ...draft,
+                                scoringRules: {
+                                  ...draft.scoringRules,
+                                  wordCountBonuses: Object.keys(out).length > 0 ? out : undefined,
+                                },
+                              });
+                            }}
+                            placeholder="Ex.: 2:0.2500, 3:0.7500"
+                            className={`${FIELD} font-mono text-xs`}
+                          />
+                        </label>
+                      </div>
                     </div>
 
                     {/* Textos customizáveis das etapas */}
@@ -917,7 +1251,7 @@ export default function OracleTemplateEditorModal({
                       <div className="space-y-3">
                         {draft.intakeFields.map((field, idx) => (
                           <div
-                            key={`${field.id}-${idx}`}
+                            key={idx}
                             className="bg-surface-sunken rounded-card p-3.5 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end"
                           >
                             <label className="sm:col-span-3 space-y-1">
@@ -927,7 +1261,15 @@ export default function OracleTemplateEditorModal({
                                 value={field.id}
                                 onChange={(e) => {
                                   const next = [...draft.intakeFields];
-                                  next[idx] = { ...field, id: slugifyOracleId(e.target.value, field.id) };
+                                  next[idx] = { ...field, id: e.target.value };
+                                  setDraft({ ...draft, intakeFields: next });
+                                }}
+                                onBlur={(e) => {
+                                  const next = [...draft.intakeFields];
+                                  next[idx] = {
+                                    ...field,
+                                    id: slugifyOracleId(e.target.value, `campo_${idx + 1}`),
+                                  };
                                   setDraft({ ...draft, intakeFields: next });
                                 }}
                                 className={`${FIELD} font-mono`}
@@ -1699,7 +2041,15 @@ export default function OracleTemplateEditorModal({
                                     value={ff.id}
                                     onChange={(e) => {
                                       const next = [...activeSheet.flavorFields];
-                                      next[fIdx] = { ...ff, id: slugifyOracleId(e.target.value, ff.id) };
+                                      next[fIdx] = { ...ff, id: e.target.value };
+                                      updateSheet(safeSheetIdx, { flavorFields: next });
+                                    }}
+                                    onBlur={(e) => {
+                                      const next = [...activeSheet.flavorFields];
+                                      next[fIdx] = {
+                                        ...ff,
+                                        id: slugifyOracleId(e.target.value, `campo_${fIdx + 1}`),
+                                      };
                                       updateSheet(safeSheetIdx, { flavorFields: next });
                                     }}
                                     placeholder="id"
@@ -1852,9 +2202,14 @@ export default function OracleTemplateEditorModal({
                                       <>
                                         <select
                                           value={opt.primary || ''}
-                                          onChange={(e) =>
-                                            updateOption(qIdx, oIdx, { primary: e.target.value })
-                                          }
+                                          onChange={(e) => {
+                                            const nextPrimary = e.target.value;
+                                            updateOption(qIdx, oIdx, {
+                                              primary: nextPrimary,
+                                              secondary:
+                                                opt.secondary === nextPrimary ? null : opt.secondary,
+                                            });
+                                          }}
                                           className={`${FIELD} sm:col-span-3`}
                                         >
                                           {draft.sheets.map((s) => (

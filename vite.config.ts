@@ -56,7 +56,7 @@ export default defineConfig(async ({mode}): Promise<UserConfig> => {
           "img-src 'self' data: blob: https:",
           "media-src 'self' blob: https:",
           "frame-src https://open.spotify.com https://accounts.google.com https://apis.google.com https://*.firebaseapp.com" + emulatorSrc,
-          "connect-src 'self' ws: wss: https://apis.google.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.cloudfunctions.net wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://firebasestorage.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com" + emulatorSrc,
+          "connect-src 'self' ws: wss: https://apis.google.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.cloudfunctions.net wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://firebasestorage.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://api.pwnedpasswords.com" + emulatorSrc,
           "frame-ancestors 'none'",
           "base-uri 'self'",
           "form-action 'self'",

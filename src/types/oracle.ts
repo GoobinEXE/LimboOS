@@ -13,6 +13,17 @@ export interface OracleScoringRules {
   coherenceBonus: number;
   normalizeScores: boolean;
   unexpectedThreshold: number;
+  /**
+   * Pesos opcionais por posição de clique da palavra (1ª, 2ª, 3ª...).
+   * Quando preenchido, a palavra na posição `i` usa `wordPositionWeights[i]`
+   * (se não tiver peso individual próprio) em vez de `wordMatchPoints`.
+   */
+  wordPositionWeights?: number[];
+  /**
+   * Bônus cumulativo opcional por quantidade de palavras sincronizadas da mesma ficha
+   * (ex.: `{ "2": 0.25, "3": 0.75 }`). Quando preenchido, substitui `wordPairSyncBonus`.
+   */
+  wordCountBonuses?: Record<string, number>;
 }
 
 export interface OracleIntakeField {
@@ -179,6 +190,8 @@ export interface OracleSlot {
   status: SlotStatus;
   locked: boolean;
   linkedUid?: string | null;
+  createdCharacterId?: string | null;
+  createdCharacterName?: string | null;
   intakeData: Record<string, string> | null;
   answers: Record<string, string> | null;
   /** Palavras selecionadas na ordem exata de clique (1ª, 2ª, 3ª...). */
@@ -237,6 +250,15 @@ export interface PublicOracleWord {
   label: string;
 }
 
+export interface PublicOracleSlotSummary {
+  slotLabel: string;
+  status: SlotStatus;
+  displayName: string;
+  secondaryName?: string;
+  isCurrent: boolean;
+  resultSheetName?: string | null;
+}
+
 export interface PublicOracleSlotResponse {
   found: boolean;
   slotCode?: string;
@@ -254,6 +276,10 @@ export interface PublicOracleSlotResponse {
   intakeFields?: OracleIntakeField[];
   intakeData?: Record<string, string> | null;
   submittedAt?: string | null;
+  createdCharacterId?: string | null;
+  createdCharacterName?: string | null;
+  /** Progresso público da mesa (nunca expõe códigos secretos de outras vagas). */
+  tableProgress?: PublicOracleSlotSummary[];
   // Quando pending (100% cego — sem gabarito, sem pesos, sem anexos)
   questions?: PublicOracleQuestion[];
   syncWords?: PublicOracleWord[];
@@ -261,6 +287,8 @@ export interface PublicOracleSlotResponse {
   sheet?: OracleSheet | null;
   sharedDocument?: OracleDocumentAttachment | null;
   affinityScore?: number;
+  wordHitsCount?: number;
+  wordPositions?: number[];
   isUnexpectedAssignment?: boolean;
   customFlavor?: Record<string, string>;
   matchedPairs?: string[];

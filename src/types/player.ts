@@ -38,6 +38,14 @@ export interface MasterAccount {
   suspended?: boolean;
   notes?: string;
   notificationPrefs?: NotificationPrefs;
+  /** Aceite dos Termos e da Política (só a Function acceptLegalTerms grava). */
+  legal?: {
+    termsVersion?: string;
+    privacyVersion?: string;
+    ageConfirmed?: boolean;
+    acceptedAt?: Timestamp | null;
+    method?: string | null;
+  };
 }
 
 // --- Database Models: Character (Agent) ---

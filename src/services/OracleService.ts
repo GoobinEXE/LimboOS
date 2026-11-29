@@ -14,6 +14,7 @@ import {
   subscribeScoped,
   wsDoc,
 } from '../lib/tenantScope';
+import { slugifyOracleId } from '../modules/oracle/markdownSheetParser';
 import type {
   AllocationMode,
   OracleBatchMetrics,
@@ -31,6 +32,7 @@ function stripUndefined<T>(value: T): T {
   if (value === undefined) return null as T;
   if (value === null || typeof value !== 'object') return value;
   if (Array.isArray(value)) return value.map(stripUndefined) as T;
+  if (Object.getPrototypeOf(value) !== Object.prototype) return value;
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
     if (v !== undefined) out[k] = stripUndefined(v);
@@ -116,7 +118,14 @@ export function normalizeOracleCode(raw: string): string {
 }
 
 export function oracleSlotUrl(slotCode: string): string {
-  return `${window.location.origin}/oraculo/${encodeURIComponent(normalizeOracleCode(slotCode))}`;
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const isCapacitorNative =
+    origin.startsWith('capacitor://') || origin.startsWith('ionic://') || !origin;
+  const baseOrigin = isCapacitorNative
+    ? (import.meta.env.VITE_APP_URL as string | undefined)?.replace(/\/$/, '') ||
+      'https://limboos.web.app'
+    : origin;
+  return `${baseOrigin}/oraculo/${encodeURIComponent(normalizeOracleCode(slotCode))}`;
 }
 
 class OracleService {
@@ -159,14 +168,17 @@ class OracleService {
       updatedAt: _upd,
       ...rest
     } = template;
-    const docId = id.trim() || `oraculo-${Date.now()}`;
+    if (campaignIds === 'global' || !Array.isArray(campaignIds) || campaignIds.length === 0) {
+      throw new Error('Todo modelo do Oráculo deve estar vinculado a pelo menos uma missão.');
+    }
+    const docId = slugifyOracleId(id, `oraculo-${Date.now()}`);
     const payload = stripUndefined({
       ...rest,
       ...listScopeToFirestore(campaignIds),
       createdAt: createdAt || serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
-    await setDoc(wsDoc(TEMPLATES_COL, docId), payload, { merge: true });
+    await setDoc(wsDoc(TEMPLATES_COL, docId), payload);
   }
 
   async deleteTemplate(templateId: string): Promise<void> {
@@ -234,6 +246,7 @@ class OracleService {
 
   async createSession(input: {
     campaignId: string | null;
+    newCampaignName?: string | null;
     templateId?: string;
     templateData?: OracleTemplate;
     title: string;
@@ -242,7 +255,7 @@ class OracleService {
     codePrefix?: string;
     autoResolve?: boolean;
     slotLabels?: string[];
-  }): Promise<{ success: boolean; sessionId: string; slotCodes: string[] }> {
+  }): Promise<{ success: boolean; sessionId: string; campaignId: string; slotCodes: string[] }> {
     const { wsId } = requireTenantScope();
     const cleanedTemplate = input.templateData
       ? stripUndefined({
@@ -254,6 +267,7 @@ class OracleService {
     return callFunction('oracleCreateSession', {
       wsId,
       campaignId: input.campaignId,
+      newCampaignName: input.newCampaignName || null,
       templateId: input.templateId,
       templateData: cleanedTemplate,
       title: input.title,

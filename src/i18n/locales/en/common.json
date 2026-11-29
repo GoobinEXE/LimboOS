@@ -145,9 +145,9 @@
     "error": {
       "forbiddenChars": "FORBIDDEN CHARACTERS DETECTED BY SECURITY",
       "suspended": "ACCOUNT SUSPENDED: Contact the administrator.",
-      "weakPassword": "Password too weak (minimum 6 characters).",
+      "weakPassword": "Weak password: use 12 characters or more, ideally a phrase.",
       "wrongPassword": "AUTH FAILURE: INCORRECT PASSWORD",
-      "invalidCredentials": "AUTH FAILURE: INVALID CREDENTIALS",
+      "invalidCredentials": "Incorrect email or password.",
       "noConnection": "NO CONNECTION: check your network.",
       "createProfile": "Error creating profile.",
       "profileNotFound": "Profile not found. Contact the administrator.",
@@ -156,7 +156,20 @@
       "emailInUse": "Email already registered via another login method.",
       "unexpected": "Unexpected error ({{code}})",
       "provider": "Provider login error ({{code}})",
-      "tooManyRequests": "ACCESS LOCKED: too many attempts. Wait a few minutes."
+      "tooManyRequests": "ACCESS LOCKED: too many attempts. Wait a few minutes.",
+      "emailAlreadyRegistered": "This email already has an account. Sign in or recover your password.",
+      "invalidEmail": "This email is not valid.",
+      "legacyRecovery": "Legacy agent IDs cannot receive email links. Ask your table's game master.",
+      "verificationFailed": "Could not send the email right now. Try again in a few minutes.",
+      "popupBlocked": "Your browser blocked the sign-in window. Allow pop-ups for this site and try again."
+    },
+    "verify": {
+      "title": "Confirm your email",
+      "body": "We sent a link to {{email}}. Confirming protects your account recovery.",
+      "sent": "Link resent to {{email}}.",
+      "resend": "Resend link",
+      "sending": "Sending...",
+      "dismiss": "Dismiss notice"
     }
   },
   "os": {
@@ -312,6 +325,76 @@
       "network": "No connection to the server. Check your network and try again.",
       "unexpected": "Failed to read slot code. Try again.",
       "submitFail": "Could not submit answers. Try again."
+    }
+  },
+  "legal": {
+    "terms": {
+      "title": "Terms of Use",
+      "short": "Terms"
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "short": "Privacy"
+    },
+    "versionLabel": "Version {{version}} (Portuguese)",
+    "close": "Close",
+    "openPage": "Open in a new tab",
+    "reader": {
+      "scrollHint": "Scroll to the end to agree.",
+      "ready": "You reached the end of the document.",
+      "back": "Back",
+      "agree": "I have read and agree"
+    },
+    "page": {
+      "back": "Back to LimboOS"
+    },
+    "gate": {
+      "title": "Before you continue",
+      "body": "To use LimboOS, read and accept the Terms of Use and the Privacy Policy.",
+      "updatedTitle": "We updated our terms",
+      "updatedBody": "The Terms of Use or the Privacy Policy changed. Read the new version and accept to continue.",
+      "read": "Read",
+      "unread": "Read it",
+      "acceptLabel": "I have read and accept the Terms of Use and the Privacy Policy.",
+      "acceptLabelUnread": "I have read and accept the Terms of Use and the Privacy Policy (opens the reader).",
+      "ageLabel": "I am {{age}} or older. If I am under 18, I use LimboOS with a guardian's permission.",
+      "confirm": "Accept and continue",
+      "saving": "Saving...",
+      "decline": "Decline and sign out",
+      "error": "Could not record your acceptance. Check your connection and try again."
+    }
+  },
+  "account": {
+    "action": {
+      "checking": "Checking the link...",
+      "continue": "Continue",
+      "reset": {
+        "title": "New password",
+        "body": "Create a new password for {{email}}.",
+        "submit": "Save new password",
+        "busy": "Saving...",
+        "doneTitle": "Password changed",
+        "doneBody": "Your password was changed and other open sessions were signed out. Sign in with the new password."
+      },
+      "verified": {
+        "title": "Email confirmed",
+        "body": "Your email is confirmed. You can now use it to recover your account."
+      },
+      "recovered": {
+        "title": "Email restored",
+        "body": "Your account email is {{email}} again. For safety, we sent you a link to change your password."
+      },
+      "error": {
+        "title": "Invalid link",
+        "expired": "This link has expired. Request a new one on the sign-in screen.",
+        "used": "This link was already used or is incomplete. Request a new one on the sign-in screen.",
+        "disabled": "This account is suspended.",
+        "notFound": "The account for this link no longer exists.",
+        "network": "No connection. Check your network and open the link again.",
+        "missing": "The link is incomplete.",
+        "unknownMode": "This link is not recognized.",
+        "generic": "Could not complete this. Request a new link."
+      }
     }
   }
 }

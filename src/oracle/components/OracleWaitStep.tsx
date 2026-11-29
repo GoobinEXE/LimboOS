@@ -1,4 +1,5 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { RefreshCw, Radio } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -6,6 +7,7 @@ import { dialogPop } from '../../lib/motion';
 import { resolveSlotDisplayName } from '../../modules/oracle';
 import type { PublicOracleSlotResponse } from '../../types/oracle';
 import RetroSpinner from '../../components/player/RetroSpinner';
+import OracleTableProgressCard from './OracleTableProgressCard';
 
 interface OracleWaitStepProps {
   slot: PublicOracleSlotResponse;
@@ -25,12 +27,22 @@ export default function OracleWaitStep({
   const total = Math.max(slot.totalSlots ?? 1, 1);
   const pct = Math.min(100, Math.round((submitted / total) * 100));
 
+  const onRefreshRef = useRef(onRefresh);
+  onRefreshRef.current = onRefresh;
+
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (document.visibilityState === 'visible') onRefresh();
+      if (document.visibilityState === 'visible') onRefreshRef.current();
     }, 8000);
-    return () => window.clearInterval(id);
-  }, [onRefresh]);
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') onRefreshRef.current();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.clearInterval(id);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   const identity = resolveSlotDisplayName(
     slot.intakeData,
@@ -45,8 +57,9 @@ export default function OracleWaitStep({
       variants={dialogPop}
       initial="hidden"
       animate="visible"
-      className="w-full max-w-lg bg-surface-raised rounded-panel shadow-panel p-6 sm:p-8 space-y-6"
+      className="w-full max-w-2xl space-y-5"
     >
+      <div className="bg-surface-raised rounded-panel shadow-panel p-6 sm:p-8 space-y-6">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <span className="lmb-led text-phosphor-400 animate-led" aria-hidden />
@@ -87,6 +100,14 @@ export default function OracleWaitStep({
           <span className="lmb-eyebrow block">{t('oracle.wait.registeredIdentity')}</span>
           <p className="text-bone font-medium">{identity.primary}</p>
           {identity.secondary && <p className="text-ash-400">{identity.secondary}</p>}
+          {slot.createdCharacterName && (
+            <p className="text-phosphor-400 font-mono text-[11px] pt-1">
+              Personagem vinculado à sua conta: <strong>{slot.createdCharacterName}</strong> ·{' '}
+              <Link to="/" className="underline hover:text-bone">
+                Ver meus agentes
+              </Link>
+            </p>
+          )}
         </div>
       )}
 
@@ -109,6 +130,9 @@ export default function OracleWaitStep({
           <span>{t('oracle.wait.checkNow')}</span>
         </button>
       </div>
+      </div>
+
+      <OracleTableProgressCard rows={slot.tableProgress} compact />
     </motion.div>
   );
 }

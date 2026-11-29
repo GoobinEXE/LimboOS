@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import type { Campaign } from '../../../data/campaigns';
@@ -47,6 +47,7 @@ export default function OracleSessionCreatorModal({
 
   const [title, setTitle] = useState('');
   const [campaignId, setCampaignId] = useState('');
+  const [newCampaignName, setNewCampaignName] = useState('');
   const [mode, setMode] = useState<AllocationMode>('batch');
   const [autoResolve, setAutoResolve] = useState(true);
   const [codePrefix, setCodePrefix] = useState('ORC');
@@ -54,27 +55,54 @@ export default function OracleSessionCreatorModal({
   const [slotLabels, setSlotLabels] = useState<string[]>([]);
   const [creating, setCreating] = useState(false);
 
-  // Sincroniza estado ao abrir o modal com um template específico
+  const initContextRef = useRef({
+    initialTemplate,
+    templates,
+    defaultCampaignId,
+    campaigns,
+    isCoGm,
+  });
+  initContextRef.current = {
+    initialTemplate,
+    templates,
+    defaultCampaignId,
+    campaigns,
+    isCoGm,
+  };
+
+  const initialTemplateId = initialTemplate?.id || '';
+
+  // Sincroniza estado apenas ao abrir o modal ou trocar de initialTemplateId
   useEffect(() => {
     if (!open) return;
-    const target = initialTemplate || templates[0] || null;
+    const ctx = initContextRef.current;
+    const target = ctx.initialTemplate || ctx.templates[0] || null;
     if (target) {
       setSelectedTemplateId(target.id);
       setTitle(target.name);
       setCodePrefix(target.codePrefix || 'ORC');
       setSlotCount(Math.max(1, target.sheets.length));
     }
-    if (defaultCampaignId && campaigns.some((c) => c.id === defaultCampaignId)) {
-      setCampaignId(defaultCampaignId);
-    } else if (isCoGm) {
-      setCampaignId(campaigns[0]?.id || '');
+    const tplCampaigns =
+      target && Array.isArray(target.campaignIds)
+        ? target.campaignIds.filter((cid) => ctx.campaigns.some((c) => c.id === cid))
+        : [];
+    if (ctx.defaultCampaignId && ctx.campaigns.some((c) => c.id === ctx.defaultCampaignId)) {
+      setCampaignId(ctx.defaultCampaignId);
+    } else if (tplCampaigns.length > 0) {
+      setCampaignId(tplCampaigns[0]);
+    } else if (ctx.campaigns.length > 0) {
+      setCampaignId(ctx.campaigns[0].id);
+    } else if (!ctx.isCoGm) {
+      setCampaignId('__new__');
     } else {
       setCampaignId('');
     }
+    setNewCampaignName(target?.name || '');
     setMode('batch');
     setAutoResolve(true);
     setSlotLabels([]);
-  }, [open, initialTemplate, templates, defaultCampaignId, campaigns, isCoGm]);
+  }, [open, initialTemplateId]);
 
   const maxSheets = Math.max(selectedTemplate?.sheets.length || 1, 1);
 
@@ -85,21 +113,33 @@ export default function OracleSessionCreatorModal({
       setTitle(tpl.name);
       setCodePrefix(tpl.codePrefix || 'ORC');
       setSlotCount(Math.max(1, tpl.sheets.length));
+      setNewCampaignName(tpl.name);
+      if (Array.isArray(tpl.campaignIds) && tpl.campaignIds.length > 0) {
+        const match = tpl.campaignIds.find((cid) => campaigns.some((c) => c.id === cid));
+        if (match) setCampaignId(match);
+      }
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (creating || !selectedTemplate) return;
-    if (isCoGm && !campaignId) {
-      toast.error(t('oracle.creator.coGmNeedCampaign'));
+    const isCreatingNewMission = campaignId === '__new__';
+    if (isCreatingNewMission) {
+      if (!newCampaignName.trim()) {
+        toast.error('Informe o nome da nova missão para vincular o Oráculo.');
+        return;
+      }
+    } else if (!campaignId) {
+      toast.error('Todo Oráculo deve estar vinculado a uma missão.');
       return;
     }
     setCreating(true);
     try {
       const clampedCount = Math.min(Math.max(slotCount, 1), selectedTemplate.sheets.length);
       const res = await oracleService.createSession({
-        campaignId: campaignId || null,
+        campaignId: isCreatingNewMission ? null : campaignId,
+        newCampaignName: isCreatingNewMission ? newCampaignName.trim() : null,
         templateId: selectedTemplate.id,
         title: title.trim() || selectedTemplate.name,
         mode,
@@ -120,7 +160,11 @@ export default function OracleSessionCreatorModal({
   };
 
   return (
-    <OverlayPortal open={open} onClose={creating ? undefined : onClose} withExitAnimation>
+    <OverlayPortal
+      open={open && Boolean(selectedTemplate)}
+      onClose={creating ? undefined : onClose}
+      withExitAnimation
+    >
       <AnimatePresence>
         {open && selectedTemplate && (
           <motion.div
@@ -189,22 +233,44 @@ export default function OracleSessionCreatorModal({
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="lmb-eyebrow block">{t('oracle.creator.campaign')}</span>
+                    <span className="lmb-eyebrow block">Missão vinculada *</span>
                     <select
                       value={campaignId}
                       onChange={(e) => setCampaignId(e.target.value)}
                       className={FIELD}
-                      required={isCoGm}
+                      required
                     >
-                      {!isCoGm && <option value="">{t('oracle.creator.noCampaign')}</option>}
                       {campaigns.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
                         </option>
                       ))}
+                      {!isCoGm && (
+                        <option value="__new__">+ Criar nova missão agora...</option>
+                      )}
                     </select>
                   </label>
                 </div>
+
+                {campaignId === '__new__' && !isCoGm && (
+                  <label className="block space-y-1.5 bg-surface-sunken rounded-card p-3.5 shadow-pressed">
+                    <span className="lmb-eyebrow block text-accent">
+                      Nome da nova missão *
+                    </span>
+                    <input
+                      type="text"
+                      value={newCampaignName}
+                      onChange={(e) => setNewCampaignName(e.target.value)}
+                      placeholder="Ex.: Convergência Macabra"
+                      maxLength={120}
+                      className={FIELD}
+                      required
+                    />
+                    <span className="block text-[11px] text-ash-400">
+                      A missão será criada automaticamente na sua pasta e todo jogador que responder este Oráculo terá o personagem criado já com acesso liberado a ela.
+                    </span>
+                  </label>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <label className="block space-y-1.5">

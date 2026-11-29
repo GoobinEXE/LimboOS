@@ -17,6 +17,7 @@ import {
   type LicenseEntry,
 } from '../lib/appInfo';
 import { EASE_OUT } from '../lib/motion';
+import { LEGAL_PATHS, PRIVACY_VERSION, TERMS_VERSION } from '../legal/legal';
 
 interface AboutDialogProps {
   open: boolean;
@@ -191,6 +192,8 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
             <div className="rounded-card bg-surface-raised divide-y divide-border-subtle overflow-hidden">
               <LinkRow href={WEBSITE_URL} label={t('about.website')} hint={WEBSITE_URL.replace('https://', '')} />
               <LinkRow href={`${SOURCE_URL}/blob/main/LICENSE`} label={t('about.source')} hint="GitHub" />
+              <LinkRow href={LEGAL_PATHS.terms} label={t('legal.terms.title')} hint={t('legal.versionLabel', { version: TERMS_VERSION })} />
+              <LinkRow href={LEGAL_PATHS.privacy} label={t('legal.privacy.title')} hint={t('legal.versionLabel', { version: PRIVACY_VERSION })} />
               <button
                 type="button"
                 onClick={() => setShowLicenses((value) => !value)}

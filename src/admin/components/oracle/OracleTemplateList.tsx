@@ -1,6 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createBlankOracleTemplate } from '../../../modules/oracle';
+import {
+  createBlankOracleTemplate,
+  exportTemplateToMarkdown,
+  ORACLE_AI_IMPORT_PROMPT,
+  ORACLE_PRESET_TEMPLATES,
+  type OraclePresetDefinition,
+} from '../../../modules/oracle';
 import type { OracleTemplate } from '../../../types/oracle';
 import type { Campaign } from '../../../data/campaigns';
 import { bindingLabels, type CampaignScope } from '../../lib/campaignResources';
@@ -16,11 +22,12 @@ interface OracleTemplateListProps {
   onEdit: (template: OracleTemplate) => void;
   onDuplicate: (template: OracleTemplate) => void;
   onDelete: (template: OracleTemplate) => void;
-  onImportJson: (raw: unknown) => void;
+  onImportFile: (file: File) => void;
+  onCopyAiPrompt?: () => void;
 }
 
-function downloadJson(filename: string, data: unknown) {
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+function downloadBlob(filename: string, content: string, mime: string) {
+  const blob = new Blob([content], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -40,28 +47,38 @@ export default function OracleTemplateList({
   onEdit,
   onDuplicate,
   onDelete,
-  onImportJson,
+  onImportFile,
+  onCopyAiPrompt,
 }: OracleTemplateListProps) {
   const { t } = useTranslation('admin');
   const { isCoGm } = useAdminScope();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [presetPickerOpen, setPresetPickerOpen] = useState(false);
 
-  const handleFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    try {
-      const text = await file.text();
-      onImportJson(JSON.parse(text));
-    } catch {
-      onImportJson(null);
-    }
+    onImportFile(file);
   };
 
-  const defaultScopeForNew = (): string[] | 'global' => {
+  const defaultScopeForNew = (): string[] => {
     if (campaignScope !== 'all' && campaignScope !== 'global') return [campaignScope];
-    if (isCoGm) return campaigns[0] ? [campaigns[0].id] : [];
-    return 'global';
+    return campaigns[0] ? [campaigns[0].id] : [];
+  };
+
+  const handlePickPreset = (preset: OraclePresetDefinition) => {
+    setPresetPickerOpen(false);
+    onCreateNew(preset.build(defaultScopeForNew()));
+  };
+
+  const handleCopyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(ORACLE_AI_IMPORT_PROMPT);
+      onCopyAiPrompt?.();
+    } catch {
+      downloadBlob('oraculo-modelo-ia.md', ORACLE_AI_IMPORT_PROMPT, 'text/markdown;charset=utf-8');
+    }
   };
 
   return (
@@ -72,17 +89,35 @@ export default function OracleTemplateList({
           <input
             ref={fileRef}
             type="file"
-            accept=".json,application/json"
+            accept=".md,.markdown,.txt,.json,.pdf,application/json,text/markdown,text/plain,application/pdf"
             className="hidden"
-            onChange={(e) => void handleFile(e)}
+            onChange={handleFile}
           />
+          <button
+            type="button"
+            onClick={() => void handleCopyPrompt()}
+            className="lmb-btn h-9 px-3"
+            title="Copia o formato canônico em Markdown para gerar modelos por IA e importar diretamente"
+          >
+            <MIcon name="auto_awesome" className="text-base" />
+            <span>Modelo p/ IA (.md)</span>
+          </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
             className="lmb-btn h-9 px-3.5"
+            title="Importar modelo completo em .md, .json, .txt ou .pdf"
           >
             <MIcon name="upload_file" className="text-base" />
-            <span>{t('oracle.templates.importJson')}</span>
+            <span>Importar (.md / .json / .txt / .pdf)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPresetPickerOpen(true)}
+            className="lmb-btn h-9 px-3.5"
+          >
+            <MIcon name="auto_stories" className="text-base" />
+            <span>Começar de template</span>
           </button>
           <button
             type="button"
@@ -90,10 +125,70 @@ export default function OracleTemplateList({
             className="lmb-btn lmb-btn-primary h-9 px-4"
           >
             <MIcon name="add" className="text-base" />
-            <span>{t('oracle.templates.createNew')}</span>
+            <span>Novo modelo (do zero)</span>
           </button>
         </div>
       </div>
+
+      {/* Modal de galeria de templates (Convergência Macabra + Em Branco) */}
+      {presetPickerOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setPresetPickerOpen(false)}
+        >
+          <div
+            className="w-full max-w-2xl bg-surface-raised rounded-panel shadow-panel p-6 space-y-5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <h3 className="font-display font-bold text-lg text-bone uppercase tracking-wide">
+                  Começar de template
+                </h3>
+                <p className="text-xs text-ash-400 mt-1">
+                  Escolha um modelo pronto para personalizar ou inicie uma matriz em branco. Todas as fichas, perguntas e palavras ficam 100% editáveis na sua pasta.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPresetPickerOpen(false)}
+                className="lmb-btn lmb-btn-ghost lmb-btn-icon h-8 w-8"
+                aria-label="Fechar"
+              >
+                <MIcon name="close" className="text-base" />
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {ORACLE_PRESET_TEMPLATES.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() => handlePickPreset(preset)}
+                  className="text-left bg-surface-container-low hover:bg-surface-container-high transition-colors rounded-panel p-5 flex flex-col justify-between gap-4 shadow-hairline"
+                >
+                  <div className="space-y-2">
+                    <span className="inline-block text-[10px] font-mono uppercase tracking-wider text-accent">
+                      {preset.badge}
+                    </span>
+                    <h4 className="font-display font-bold text-base text-bone uppercase tracking-wide">
+                      {preset.name}
+                    </h4>
+                    <p className="text-[11px] font-mono text-ash-400">{preset.rpgSystem}</p>
+                    <p className="text-[12px] text-ash-300 leading-relaxed">{preset.description}</p>
+                  </div>
+                  <div className="flex items-center justify-between pt-3 border-t border-border-subtle text-[11px] font-mono text-ash-400">
+                    <span>
+                      {preset.sheetCount} fichas · {preset.questionCount} perg. · {preset.wordCount} pal.
+                    </span>
+                    <span className="text-accent font-semibold">Usar →</span>
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <section className="space-y-3">
         <h3 className="text-[10px] font-display font-bold uppercase tracking-[0.14em] text-ash-400">
@@ -108,11 +203,19 @@ export default function OracleTemplateList({
             <div className="flex flex-wrap justify-center gap-2">
               <button
                 type="button"
-                onClick={() => onCreateNew(createBlankOracleTemplate(defaultScopeForNew()))}
+                onClick={() => setPresetPickerOpen(true)}
                 className="lmb-btn lmb-btn-solid h-9 px-4"
               >
+                <MIcon name="auto_stories" className="text-base" />
+                <span>Começar de template</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onCreateNew(createBlankOracleTemplate(defaultScopeForNew()))}
+                className="lmb-btn h-9 px-4"
+              >
                 <MIcon name="add" className="text-base" />
-                <span>{t('oracle.templates.createNew')}</span>
+                <span>Novo modelo (do zero)</span>
               </button>
               <button
                 type="button"
@@ -120,7 +223,7 @@ export default function OracleTemplateList({
                 className="lmb-btn h-9 px-4"
               >
                 <MIcon name="upload_file" className="text-base" />
-                <span>{t('oracle.templates.importJson')}</span>
+                <span>Importar (.md / .json / .txt / .pdf)</span>
               </button>
             </div>
           </div>
@@ -133,6 +236,7 @@ export default function OracleTemplateList({
                   : bindingLabels(tpl.campaignIds, campaigns);
               const pdfCount =
                 tpl.sheets.filter((s) => Boolean(s.attachment) || (s.useSharedDocument && tpl.sharedDocument)).length;
+              const isPositional = Boolean(tpl.scoringRules.wordPositionWeights?.length);
               return (
                 <div
                   key={tpl.id}
@@ -143,6 +247,7 @@ export default function OracleTemplateList({
                       <span className="text-[11px] font-mono text-accent">
                         {tpl.codePrefix}
                         {tpl.scoringRules.normalizeScores ? ' · 0–100.0000' : ' · 0.0001'}
+                        {isPositional ? ' · Posicional' : ''}
                       </span>
                       <span className="text-[10px] font-mono text-ash-500 truncate max-w-48">
                         {scopeLabels.join(', ') || t('oracle.templates.unscoped')}
@@ -167,15 +272,17 @@ export default function OracleTemplateList({
 
                   <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-border-subtle">
                     <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => onEdit(tpl)}
-                        className="lmb-btn h-8 px-2.5"
-                        title={t('oracle.templates.edit')}
-                      >
-                        <MIcon name="edit" className="text-sm" />
-                        <span>{t('oracle.templates.edit')}</span>
-                      </button>
+                      {(!isCoGm || tpl.campaignIds !== 'global') && (
+                        <button
+                          type="button"
+                          onClick={() => onEdit(tpl)}
+                          className="lmb-btn h-8 px-2.5"
+                          title={t('oracle.templates.edit')}
+                        >
+                          <MIcon name="edit" className="text-sm" />
+                          <span>{t('oracle.templates.edit')}</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onDuplicate(tpl)}
@@ -187,22 +294,45 @@ export default function OracleTemplateList({
                       </button>
                       <button
                         type="button"
-                        onClick={() => downloadJson(`${tpl.id}.json`, tpl)}
+                        onClick={() =>
+                          downloadBlob(
+                            `${tpl.id}.md`,
+                            exportTemplateToMarkdown(tpl),
+                            'text/markdown;charset=utf-8',
+                          )
+                        }
+                        className="lmb-btn lmb-btn-ghost lmb-btn-icon h-8 w-8"
+                        title="Exportar modelo em Markdown (.md)"
+                        aria-label="Exportar modelo em Markdown (.md)"
+                      >
+                        <MIcon name="description" className="text-base" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          downloadBlob(
+                            `${tpl.id}.json`,
+                            JSON.stringify(tpl, null, 2),
+                            'application/json;charset=utf-8',
+                          )
+                        }
                         className="lmb-btn lmb-btn-ghost lmb-btn-icon h-8 w-8"
                         title={t('oracle.templates.exportJson')}
                         aria-label={t('oracle.templates.exportJson')}
                       >
                         <MIcon name="download" className="text-base" />
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => onDelete(tpl)}
-                        className="lmb-btn lmb-btn-ghost lmb-btn-icon h-8 w-8 text-red-400 hover:text-red-300"
-                        title={t('oracle.templates.delete')}
-                        aria-label={t('oracle.templates.delete')}
-                      >
-                        <MIcon name="delete" className="text-base" />
-                      </button>
+                      {(!isCoGm || tpl.campaignIds !== 'global') && (
+                        <button
+                          type="button"
+                          onClick={() => onDelete(tpl)}
+                          className="lmb-btn lmb-btn-ghost lmb-btn-icon h-8 w-8 text-red-400 hover:text-red-300"
+                          title={t('oracle.templates.delete')}
+                          aria-label={t('oracle.templates.delete')}
+                        >
+                          <MIcon name="delete" className="text-base" />
+                        </button>
+                      )}
                     </div>
 
                     <button

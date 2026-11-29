@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import QRCode from 'react-qr-code';
 import { AnimatePresence, motion } from 'motion/react';
@@ -36,13 +36,21 @@ export default function OracleSessionConsole({
   campaigns,
   onDeleted,
 }: OracleSessionConsoleProps) {
-  const { t } = useTranslation('admin');
+  const { t, i18n } = useTranslation('admin');
   const toast = useToast();
   const { showConfirm, modal } = useModal();
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
-  const [qrSlot, setQrSlot] = useState<OracleSlot | null>(null);
-  const [detailSlot, setDetailSlot] = useState<OracleSlot | null>(null);
+  const [qrSlotCode, setQrSlotCode] = useState<string | null>(null);
+  const [detailSlotCode, setDetailSlotCode] = useState<string | null>(null);
+
+  useEffect(() => {
+    setQrSlotCode(null);
+    setDetailSlotCode(null);
+  }, [session.id]);
+
+  const qrSlot = qrSlotCode ? session.slots?.[qrSlotCode] || null : null;
+  const detailSlot = detailSlotCode ? session.slots?.[detailSlotCode] || null : null;
 
   const template = session.templateSnapshot;
   const sheets = template.sheets || [];
@@ -377,7 +385,7 @@ export default function OracleSessionConsole({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setQrSlot(slot)}
+                      onClick={() => setQrSlotCode(slot.slotCode)}
                       className="lmb-btn lmb-btn-ghost lmb-btn-icon h-7 w-7"
                       title="QR Code"
                       aria-label="QR Code"
@@ -387,7 +395,7 @@ export default function OracleSessionConsole({
                     {slot.scores && (
                       <button
                         type="button"
-                        onClick={() => setDetailSlot(slot)}
+                        onClick={() => setDetailSlotCode(slot.slotCode)}
                         className="lmb-btn lmb-btn-ghost lmb-btn-icon h-7 w-7"
                         title={t('oracle.console.details')}
                         aria-label={t('oracle.console.details')}
@@ -490,7 +498,7 @@ export default function OracleSessionConsole({
                 <div className="flex flex-wrap items-baseline justify-between gap-2">
                   <span className="text-bone">{entry.message}</span>
                   <span className="text-[10px] text-ash-500">
-                    {new Date(entry.at).toLocaleString('pt-BR')}
+                    {new Date(entry.at).toLocaleString(i18n.language)}
                   </span>
                 </div>
                 {entry.details?.contenders && entry.details.contenders.length > 0 && (
@@ -498,7 +506,7 @@ export default function OracleSessionConsole({
                     {entry.details.contenders.map((c, ci) => (
                       <div key={ci}>
                         {c.slotCode} → {sheetById.get(c.sheetId)?.name || c.sheetId}:{' '}
-                        {formatScore4(c.score)} · {c.wordHits} pal.
+                        {formatScore4(c.score)} · {c.wordHits} {t('oracle.editor.wordsCount')}
                         {c.wordPositions?.length ? ` (#${c.wordPositions.join(', #')})` : ''}
                         {c.won ? ' ★' : ''}
                       </div>
@@ -512,7 +520,7 @@ export default function OracleSessionConsole({
       )}
 
       {/* Modal QR Code */}
-      <OverlayPortal open={Boolean(qrSlot)} onClose={() => setQrSlot(null)} withExitAnimation>
+      <OverlayPortal open={Boolean(qrSlot)} onClose={() => setQrSlotCode(null)} withExitAnimation>
         <AnimatePresence>
           {qrSlot && (
             <motion.div
@@ -522,7 +530,7 @@ export default function OracleSessionConsole({
               exit="exit"
               className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-scrim"
               onMouseDown={(e) => {
-                if (e.target === e.currentTarget) setQrSlot(null);
+                if (e.target === e.currentTarget) setQrSlotCode(null);
               }}
             >
               <motion.div
@@ -553,7 +561,7 @@ export default function OracleSessionConsole({
                   </button>
                   <button
                     type="button"
-                    onClick={() => setQrSlot(null)}
+                    onClick={() => setQrSlotCode(null)}
                     className="lmb-btn h-9 px-4"
                   >
                     {t('common:close')}
@@ -566,7 +574,7 @@ export default function OracleSessionConsole({
       </OverlayPortal>
 
       {/* Modal Detalhes da Vaga */}
-      <OverlayPortal open={Boolean(detailSlot)} onClose={() => setDetailSlot(null)} withExitAnimation>
+      <OverlayPortal open={Boolean(detailSlot)} onClose={() => setDetailSlotCode(null)} withExitAnimation>
         <AnimatePresence>
           {detailSlot && (
             <motion.div
@@ -576,7 +584,7 @@ export default function OracleSessionConsole({
               exit="exit"
               className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-surface-scrim"
               onMouseDown={(e) => {
-                if (e.target === e.currentTarget) setDetailSlot(null);
+                if (e.target === e.currentTarget) setDetailSlotCode(null);
               }}
             >
               <motion.div
@@ -613,7 +621,7 @@ export default function OracleSessionConsole({
                     )}
                     <button
                       type="button"
-                      onClick={() => setDetailSlot(null)}
+                      onClick={() => setDetailSlotCode(null)}
                       className="lmb-btn lmb-btn-ghost lmb-btn-icon h-8 w-8"
                       aria-label={t('common:close')}
                     >
@@ -663,7 +671,7 @@ export default function OracleSessionConsole({
                           >
                             <span className="truncate">
                               {idx + 1}. {s?.name || sid}
-                              {pos.length > 0 ? ` · pal. #${pos.join(',#')}` : ''}
+                              {pos.length > 0 ? ` · #${pos.join(',#')}` : ''}
                             </span>
                             <span className={isAssigned ? 'text-phosphor-300 font-bold' : ''}>
                               {formatScore4(detailSlot.scores?.[sid])}

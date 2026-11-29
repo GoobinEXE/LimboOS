@@ -6,11 +6,21 @@ import type {
   OracleSlot,
   OracleTemplate,
 } from '../../types/oracle';
-import { formatScore4, resolveSlotDisplayName } from './markdownSheetParser';
+import { formatScore4, resolveSlotDisplayName, slugifyOracleId } from './markdownSheetParser';
 
 function yamlSafe(val: string | number | boolean | null | undefined): string {
-  const s = String(val ?? '').replace(/\r?\n/g, ' ').replace(/"/g, '\\"');
+  const s = String(val ?? '')
+    .replace(/\\/g, '\\\\')
+    .replace(/\r\n?|\n|\u2028|\u2029/g, ' ')
+    .replace(/"/g, '\\"');
   return `"${s}"`;
+}
+
+function tableCellSafe(val: string | number | null | undefined): string {
+  return String(val ?? '')
+    .replace(/\r\n?|\n|\u2028|\u2029/g, ' ')
+    .replace(/\|/g, '\\|')
+    .trim();
 }
 
 function groupAbilities(abilities: OracleSheet['abilities']) {
@@ -39,7 +49,14 @@ export interface SlotMarkdownInput {
   submittedAt?: string | null;
 }
 
-export function exportSlotToMarkdown(input: SlotMarkdownInput): string {
+export interface ExportSlotOptions {
+  includeFrontmatter?: boolean;
+}
+
+export function exportSlotToMarkdown(
+  input: SlotMarkdownInput,
+  options: ExportSlotOptions = {},
+): string {
   const {
     sessionTitle,
     rpgSystem,
@@ -54,25 +71,32 @@ export function exportSlotToMarkdown(input: SlotMarkdownInput): string {
     customFlavor,
     submittedAt,
   } = input;
+  const includeFrontmatter = options.includeFrontmatter !== false;
 
   const identity = resolveSlotDisplayName(intakeData, intakeFields, slotLabel, slotCode);
+  const safeSheetTag = slugifyOracleId(sheet.id || sheet.name || 'ficha', 'ficha');
   const lines: string[] = [];
 
-  lines.push('---');
-  lines.push(`tags: [rpg, limbo-os, oraculo, ${sheet.id}]`);
-  lines.push(`sessao: ${yamlSafe(sessionTitle)}`);
-  lines.push(`sistema: ${yamlSafe(rpgSystem)}`);
-  lines.push(`codigo_vaga: ${yamlSafe(slotCode)}`);
-  lines.push(`identificacao: ${yamlSafe(identity.primary)}`);
-  lines.push(`ficha: ${yamlSafe(sheet.name)}`);
-  if (sheet.origin) lines.push(`origem: ${yamlSafe(sheet.origin)}`);
-  lines.push(`afinidade: ${formatScore4(affinityScore)}`);
-  lines.push(`designacao_inesperada: ${isUnexpectedAssignment ? 'true' : 'false'}`);
-  if (submittedAt) lines.push(`enviado_em: ${yamlSafe(submittedAt)}`);
-  lines.push('---');
-  lines.push('');
-  lines.push(`# ${sheet.name}`);
-  const metaParts = [sheet.origin, sheet.subtitle].filter(Boolean);
+  if (includeFrontmatter) {
+    lines.push('---');
+    lines.push(`tags: [rpg, limbo-os, oraculo, ${safeSheetTag}]`);
+    lines.push(`sessao: ${yamlSafe(sessionTitle)}`);
+    lines.push(`sistema: ${yamlSafe(rpgSystem)}`);
+    lines.push(`codigo_vaga: ${yamlSafe(slotCode)}`);
+    lines.push(`identificacao: ${yamlSafe(identity.primary)}`);
+    lines.push(`ficha: ${yamlSafe(sheet.name)}`);
+    if (sheet.origin) lines.push(`origem: ${yamlSafe(sheet.origin)}`);
+    lines.push(`afinidade: ${formatScore4(affinityScore)}`);
+    lines.push(`designacao_inesperada: ${isUnexpectedAssignment ? 'true' : 'false'}`);
+    if (submittedAt) lines.push(`enviado_em: ${yamlSafe(submittedAt)}`);
+    lines.push('---');
+    lines.push('');
+  }
+
+  lines.push(`# ${sheet.name.replace(/\r\n?|\n/g, ' ')}`);
+  const metaParts = [sheet.origin, sheet.subtitle]
+    .filter(Boolean)
+    .map((p) => String(p).replace(/\r\n?|\n/g, ' '));
   if (metaParts.length > 0) {
     lines.push(`> ${metaParts.join(' · ')}`);
     lines.push('');
@@ -80,7 +104,12 @@ export function exportSlotToMarkdown(input: SlotMarkdownInput): string {
 
   if (isUnexpectedAssignment && sheet.unexpectedNarrative) {
     lines.push('> [!warning] Designação Inesperada');
-    lines.push(`> ${sheet.unexpectedNarrative}`);
+    const calloutLines = sheet.unexpectedNarrative
+      .replace(/\r\n?|\u2028|\u2029/g, '\n')
+      .split('\n');
+    for (const cl of calloutLines) {
+      lines.push(`> ${cl}`);
+    }
     lines.push('');
   }
 
@@ -101,18 +130,32 @@ export function exportSlotToMarkdown(input: SlotMarkdownInput): string {
     lines.push('');
   }
 
-  const effectiveAttachment = sheet.attachment || (sheet.useSharedDocument ? sharedDocument : null);
-  if (effectiveAttachment) {
-    const pageInfo = sheet.attachment?.pageRange || sheet.sharedPageRange;
+  const attachmentEntries: Array<{ doc: OracleDocumentAttachment; pageInfo: string }> = [];
+  if (sheet.attachment) {
+    attachmentEntries.push({
+      doc: sheet.attachment,
+      pageInfo: sheet.attachment.pageRange || '',
+    });
+  }
+  if (sheet.useSharedDocument && sharedDocument) {
+    attachmentEntries.push({
+      doc: sharedDocument,
+      pageInfo: sheet.sharedPageRange || sharedDocument.pageRange || '',
+    });
+  }
+
+  if (attachmentEntries.length > 0) {
     lines.push('## Documento Anexado');
-    lines.push(
-      `- [${effectiveAttachment.fileName}](${effectiveAttachment.url})${pageInfo ? ` (${pageInfo})` : ''}`,
-    );
+    for (const entry of attachmentEntries) {
+      lines.push(
+        `- [${entry.doc.fileName}](${entry.doc.url})${entry.pageInfo ? ` (${entry.pageInfo})` : ''}`,
+      );
+    }
     lines.push('');
   }
 
   if (intakeFields.length > 0 && intakeData) {
-    const filled = intakeFields.filter((f) => intakeData[f.id]?.trim());
+    const filled = intakeFields.filter((f) => String(intakeData[f.id] ?? '').trim());
     if (filled.length > 0) {
       lines.push('## Identificação');
       for (const field of filled) {
@@ -123,7 +166,7 @@ export function exportSlotToMarkdown(input: SlotMarkdownInput): string {
   }
 
   const flavorEntries = (sheet.flavorFields || [])
-    .map((ff) => ({ label: ff.label, value: customFlavor?.[ff.id]?.trim() || '' }))
+    .map((ff) => ({ label: ff.label, value: String(customFlavor?.[ff.id] ?? '').trim() }))
     .filter((item) => item.value);
 
   if (flavorEntries.length > 0) {
@@ -139,7 +182,9 @@ export function exportSlotToMarkdown(input: SlotMarkdownInput): string {
     lines.push('| Atributo | Valor | Observação |');
     lines.push('| :--- | :---: | :--- |');
     for (const attr of sheet.attributes) {
-      lines.push(`| ${attr.label} | ${attr.value} | ${attr.note || '—'} |`);
+      lines.push(
+        `| ${tableCellSafe(attr.label)} | ${tableCellSafe(attr.value)} | ${tableCellSafe(attr.note || '—')} |`,
+      );
     }
     lines.push('');
   }
@@ -203,7 +248,7 @@ export function exportSessionToMarkdown(session: OracleSession): string {
   const submittedOrRevealed = slots.filter((s) => s.scores);
   if (submittedOrRevealed.length > 0) {
     lines.push('## Matriz de Afinidade');
-    const sheetHeaders = template.sheets.map((s) => s.name).join(' | ');
+    const sheetHeaders = template.sheets.map((s) => tableCellSafe(s.name)).join(' | ');
     const sheetSep = template.sheets.map(() => ':---:').join(' | ');
     lines.push(`| Vaga | Identificação | ${sheetHeaders} | Atribuída |`);
     lines.push(`| :--- | :--- | ${sheetSep} | :--- |`);
@@ -217,9 +262,11 @@ export function exportSessionToMarkdown(session: OracleSession): string {
           return pos?.length ? `${scoreTxt} (pal. #${pos.join(',#')})` : scoreTxt;
         })
         .join(' | ');
-      const assigned = template.sheets.find((s) => s.id === slot.assignedSheetId)?.name || '—';
+      const assigned = tableCellSafe(
+        template.sheets.find((s) => s.id === slot.assignedSheetId)?.name || '—',
+      );
       lines.push(
-        `| ${slot.slotCode} | ${iden.primary} | ${cells} | ${assigned}${slot.isUnexpectedAssignment ? ' (Inesperada)' : ''} |`,
+        `| ${tableCellSafe(slot.slotCode)} | ${tableCellSafe(iden.primary)} | ${cells} | ${assigned}${slot.isUnexpectedAssignment ? ' (Inesperada)' : ''} |`,
       );
     }
     lines.push('');
@@ -250,23 +297,29 @@ export function exportSessionToMarkdown(session: OracleSession): string {
   for (const slot of revealedSlots) {
     const sheet = template.sheets.find((s) => s.id === slot.assignedSheetId);
     if (!sheet) continue;
+    const identity = resolveSlotDisplayName(slot.intakeData, template.intakeFields, slot.label, slot.slotCode);
     lines.push('---');
     lines.push('');
+    lines.push(`> **Vaga:** \`${slot.slotCode}\` · **Participante:** ${identity.primary} · **Afinidade:** \`${formatScore4(slot.affinityScore ?? 0)}\``);
+    lines.push('');
     lines.push(
-      exportSlotToMarkdown({
-        sessionTitle: session.title,
-        rpgSystem: template.rpgSystem,
-        slotCode: slot.slotCode,
-        slotLabel: slot.label,
-        intakeData: slot.intakeData,
-        intakeFields: template.intakeFields,
-        sheet,
-        sharedDocument: template.sharedDocument,
-        affinityScore: slot.affinityScore ?? 0,
-        isUnexpectedAssignment: slot.isUnexpectedAssignment,
-        customFlavor: slot.customFlavor,
-        submittedAt: slot.submittedAt,
-      }).trim(),
+      exportSlotToMarkdown(
+        {
+          sessionTitle: session.title,
+          rpgSystem: template.rpgSystem,
+          slotCode: slot.slotCode,
+          slotLabel: slot.label,
+          intakeData: slot.intakeData,
+          intakeFields: template.intakeFields,
+          sheet,
+          sharedDocument: template.sharedDocument,
+          affinityScore: slot.affinityScore ?? 0,
+          isUnexpectedAssignment: slot.isUnexpectedAssignment,
+          customFlavor: slot.customFlavor,
+          submittedAt: slot.submittedAt,
+        },
+        { includeFrontmatter: false },
+      ).trim(),
     );
     lines.push('');
   }

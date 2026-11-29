@@ -28,7 +28,6 @@
       "id": "RM-USER-01 or email"
     },
     "hint": {
-      "register": "New accounts are registered automatically on first access.",
       "lostAccess": "LOST ACCESS? CONTACT YOUR GAME MASTER."
     },
     "submit": "Enter System",
@@ -539,5 +538,95 @@
   "offline": {
     "lost": "NO SIGNAL",
     "restored": "SIGNAL RESTORED"
+  },
+  "auth": {
+    "tabs": {
+      "label": "Account access",
+      "signin": "Sign in",
+      "signup": "Create account"
+    },
+    "signin": {
+      "title": "Sign in",
+      "submit": "Sign in",
+      "busy": "Checking...",
+      "forgot": "Forgot password",
+      "useLegacy": "I have a legacy agent ID",
+      "useEmail": "Sign in with email"
+    },
+    "signup": {
+      "title": "Create account",
+      "submit": "Create account",
+      "busy": "Creating account...",
+      "acceptPrefix": "I have read and accept the",
+      "termsLink": "Terms of Use",
+      "acceptJoin": "and the",
+      "privacyLink": "Privacy Policy",
+      "acceptSuffix": ".",
+      "termsRequired": "Read and accept the Terms of Use and the Privacy Policy.",
+      "ageLabel": "I am {{age}} or older. If I am under 18, I use LimboOS with a guardian's permission.",
+      "ageRequired": "Confirm you are {{age}} or older.",
+      "consentLegend": "Terms and age",
+      "goToSignIn": "Sign in with this email",
+      "docRead": "read"
+    },
+    "recover": {
+      "title": "Recover access",
+      "body": "Enter your account email. If it is registered, you will get a link to set a new password.",
+      "submit": "Send link",
+      "busy": "Sending...",
+      "sentTitle": "Check your email",
+      "sentBody": "If there is an account for {{email}}, we sent a password reset link. It is valid for 1 hour and works once.",
+      "sentSpam": "Nothing after a few minutes? Check your spam or promotions folder.",
+      "resend": "Resend link",
+      "resendIn": "Resend in {{seconds}} s",
+      "backToSignIn": "Back to sign in",
+      "legacyNote": "Legacy agent IDs have no email for recovery. Ask your table's game master.",
+      "legacyHelp": "Signed up with Google or Apple? Use the same button on the sign-in screen. Legacy agent ID: your game master or support can reset the password."
+    },
+    "field": {
+      "email": "Email",
+      "password": "Password",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "name": "Display name",
+      "legacyId": "Agent ID",
+      "nameHint": "This is how your game master and table see you. A nickname is fine.",
+      "nameShort": "Use at least 2 characters.",
+      "nameChars": "Remove the characters < > { } \" ` =.",
+      "emailRequired": "Enter your email.",
+      "emailInvalid": "This email does not look valid.",
+      "legacyRequired": "Enter your agent ID.",
+      "passwordRequired": "Enter your password.",
+      "passwordWeak": "The password does not meet the requirements below yet.",
+      "passwordMismatch": "Passwords do not match.",
+      "passwordHint": "Long phrases are stronger and easier to remember. Spaces and accents are fine.",
+      "passwordBreached": "This password has appeared in data breaches ({{count}} times). Pick one you don't use anywhere else."
+    },
+    "placeholder": {
+      "email": "you@example.com",
+      "legacyId": "RM-USER-01",
+      "name": "Agent Owl",
+      "newPassword": "{{min}} characters or more"
+    },
+    "password": {
+      "rule": {
+        "length": "{{min}} characters or more",
+        "notCommon": "Not a common password or sequence",
+        "notPersonal": "Does not contain your name or email"
+      },
+      "score": {
+        "0": "Weak",
+        "1": "Weak",
+        "2": "Fair",
+        "3": "Good",
+        "4": "Strong"
+      },
+      "met": "Met:",
+      "unmet": "Missing:"
+    },
+    "provider": {
+      "signupVia": "Or sign up with",
+      "legalNotice": "By continuing with Google or Apple, you confirm the"
+    }
   }
 }

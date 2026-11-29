@@ -1,6 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createBlankOracleTemplate } from '../../../modules/oracle';
+import {
+  createBlankOracleTemplate,
+  importOracleTemplateFromFile,
+} from '../../../modules/oracle';
 import { oracleService } from '../../../services/OracleService';
 import type { OracleSession, OracleTemplate } from '../../../types/oracle';
 import { useAdminScope } from '../../context/AdminScopeContext';
@@ -89,10 +92,9 @@ export default function OraclePanel({
     [scopedSessions, selectedSessionId],
   );
 
-  const defaultScopeForNew = (): string[] | 'global' => {
+  const defaultScopeForNew = (): string[] => {
     if (campaignScope !== 'all' && campaignScope !== 'global') return [campaignScope];
-    if (isCoGm) return campaigns[0] ? [campaigns[0].id] : [];
-    return 'global';
+    return campaigns[0] ? [campaigns[0].id] : [];
   };
 
   const openCreatorWith = (template: OracleTemplate | null) => {
@@ -132,44 +134,22 @@ export default function OraclePanel({
     }
   };
 
-  const handleImportJson = (raw: unknown) => {
-    if (!raw || typeof raw !== 'object') {
-      toast.error(t('oracle.templates.importInvalid'));
-      return;
+  const handleImportFile = async (file: File) => {
+    try {
+      const result = await importOracleTemplateFromFile(file, defaultScopeForNew());
+      setEditingTemplate(result.template);
+      if (result.warnings.length > 0) {
+        toast.info(
+          `Modelo importado (${result.template.sheets.length} fichas, ${result.template.questions.length} perg., ${result.template.syncWords.length} pal.) com ${result.warnings.length} aviso(s). Revise antes de salvar.`,
+        );
+      } else {
+        toast.success(
+          `Modelo importado (${result.template.sheets.length} fichas, ${result.template.questions.length} perg., ${result.template.syncWords.length} pal.). Revise e salve.`,
+        );
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('oracle.templates.importInvalid'));
     }
-    const candidate = raw as Partial<OracleTemplate>;
-    if (!Array.isArray(candidate.sheets) || candidate.sheets.length < 2) {
-      toast.error(t('oracle.templates.importInvalid'));
-      return;
-    }
-    const base = createBlankOracleTemplate(defaultScopeForNew());
-    const imported: OracleTemplate = {
-      ...base,
-      ...structuredClone(candidate),
-      id: `oraculo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      scoringRules: {
-        ...base.scoringRules,
-        ...(candidate.scoringRules || {}),
-      },
-      copy: {
-        ...base.copy,
-        ...(candidate.copy || {}),
-      },
-      intakeFields: Array.isArray(candidate.intakeFields) ? structuredClone(candidate.intakeFields) : [],
-      sheets: structuredClone(candidate.sheets),
-      questions: Array.isArray(candidate.questions) ? structuredClone(candidate.questions) : [],
-      syncWords: Array.isArray(candidate.syncWords) ? structuredClone(candidate.syncWords) : [],
-      createdAt: undefined,
-      updatedAt: undefined,
-      campaignIds:
-        campaignScope !== 'all' && campaignScope !== 'global'
-          ? [campaignScope]
-          : isCoGm
-            ? (campaigns[0] ? [campaigns[0].id] : [])
-            : candidate.campaignIds || 'global',
-    };
-    setEditingTemplate(imported);
-    toast.success(t('oracle.templates.importReady'));
   };
 
   const defaultCampaignForSession =
@@ -219,7 +199,10 @@ export default function OraclePanel({
           onEdit={(tpl) => setEditingTemplate(tpl)}
           onDuplicate={handleDuplicateTemplate}
           onDelete={(tpl) => void handleDeleteTemplate(tpl)}
-          onImportJson={handleImportJson}
+          onImportFile={(file) => void handleImportFile(file)}
+          onCopyAiPrompt={() =>
+            toast.success('Formato canônico (.md) copiado! Cole na sua IA para gerar o questionário e importe o arquivo.')
+          }
         />
       ) : scopedSessions.length === 0 ? (
         <div className="bg-surface-container-low rounded-panel p-10 text-center space-y-4">
@@ -313,7 +296,7 @@ export default function OraclePanel({
       <OracleSessionCreatorModal
         open={creatorOpen}
         initialTemplate={creatorTemplate}
-        templates={templates}
+        templates={scopedTemplates.length > 0 ? scopedTemplates : templates}
         campaigns={campaigns}
         defaultCampaignId={defaultCampaignForSession}
         onClose={() => setCreatorOpen(false)}

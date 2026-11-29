@@ -1,63 +1,241 @@
 import React from 'react';
 
-function renderInline(text: string): React.ReactNode[] {
+function renderInline(text: string, depth = 0): React.ReactNode[] {
+  if (!text) return [];
+  if (depth > 4) return [text];
+
+  // Protege escapes de barra invertida (\* \_ \` \~ \[ \] \\)
+  const escapedChars: string[] = [];
+  const protectedText = text.replace(/\\([\\`*_~[\]()])/g, (_, ch: string) => {
+    const idx = escapedChars.length;
+    escapedChars.push(ch);
+    return `\u0001ESC${idx}\u0002`;
+  });
+
+  const restoreEscapes = (str: string): string =>
+    str.replace(/\u0001ESC(\d+)\u0002/g, (_, idxStr: string) => escapedChars[Number(idxStr)] ?? '');
+
   const nodes: React.ReactNode[] = [];
-  const tokenRe = /(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\))/g;
+  const tokenRe =
+    /(`[^`]+`|\*\*\*(?!\s)(.+?)(?<!\s)\*\*\*|\*\*(?!\s)(.+?)(?<!\s)\*\*|__(?!\s)(.+?)(?<!\s)__|~~(?!\s)(.+?)(?<!\s)~~|\*(?!\s)([^*]+?)(?<!\s)\*|(?<![A-Za-z0-9_])_(?!\s)([^_]+?)(?<!\s)_(?![A-Za-z0-9_])|(!?)\[([^\]\[]+)\]\((https?:\/\/(?:[^\s()<>"]+|\([^\s()<>"]+\))+)\))/gi;
+
   let lastIdx = 0;
   let match: RegExpExecArray | null;
   let key = 0;
 
-  while ((match = tokenRe.exec(text)) !== null) {
+  while ((match = tokenRe.exec(protectedText)) !== null) {
     if (match.index > lastIdx) {
-      nodes.push(text.slice(lastIdx, match.index));
+      nodes.push(restoreEscapes(protectedText.slice(lastIdx, match.index)));
     }
     const token = match[0];
+
     if (token.startsWith('`')) {
       nodes.push(
-        <code key={key++} className="px-1.5 py-0.5 rounded-inset bg-surface-sunken font-mono text-[0.9em] text-accent">
-          {token.slice(1, -1)}
+        <code
+          key={key++}
+          className="px-1.5 py-0.5 rounded-inset bg-surface-sunken font-mono text-[0.9em] text-accent"
+        >
+          {restoreEscapes(token.slice(1, -1))}
         </code>,
       );
-    } else if (token.startsWith('**')) {
+    } else if (match[2] !== undefined) {
+      // ***bold+italic***
       nodes.push(
         <strong key={key++} className="font-semibold text-bone">
-          {token.slice(2, -2)}
+          <em className="italic text-ash-200">{renderInline(restoreEscapes(match[2]), depth + 1)}</em>
         </strong>,
       );
-    } else if (token.startsWith('*')) {
+    } else if (match[3] !== undefined || match[4] !== undefined) {
+      // **bold** ou __bold__
+      const inner = restoreEscapes(match[3] ?? match[4] ?? '');
+      nodes.push(
+        <strong key={key++} className="font-semibold text-bone">
+          {renderInline(inner, depth + 1)}
+        </strong>,
+      );
+    } else if (match[5] !== undefined) {
+      // ~~strike~~
+      nodes.push(
+        <del key={key++} className="line-through text-ash-400">
+          {renderInline(restoreEscapes(match[5]), depth + 1)}
+        </del>,
+      );
+    } else if (match[6] !== undefined || match[7] !== undefined) {
+      // *italic* ou _italic_
+      const inner = restoreEscapes(match[6] ?? match[7] ?? '');
       nodes.push(
         <em key={key++} className="italic text-ash-200">
-          {token.slice(1, -1)}
+          {renderInline(inner, depth + 1)}
         </em>,
       );
-    } else if (match[2] && match[3]) {
-      nodes.push(
-        <a
-          key={key++}
-          href={match[3]}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-primary underline underline-offset-2 hover:text-bone transition-colors"
-        >
-          {match[2]}
-        </a>,
-      );
+    } else if (match[9] !== undefined && match[10] !== undefined) {
+      const isImage = match[8] === '!';
+      const label = restoreEscapes(match[9]);
+      const url = restoreEscapes(match[10]);
+      if (isImage) {
+        nodes.push(
+          <a
+            key={key++}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary underline underline-offset-2 hover:text-bone transition-colors"
+          >
+            [Imagem: {label}]
+          </a>,
+        );
+      } else {
+        nodes.push(
+          <a
+            key={key++}
+            href={url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-primary underline underline-offset-2 hover:text-bone transition-colors"
+          >
+            {renderInline(label, depth + 1)}
+          </a>,
+        );
+      }
     }
+
     lastIdx = match.index + token.length;
   }
 
-  if (lastIdx < text.length) {
-    nodes.push(text.slice(lastIdx));
+  if (lastIdx < protectedText.length) {
+    nodes.push(restoreEscapes(protectedText.slice(lastIdx)));
   }
   return nodes;
 }
 
+function isTableSeparatorLine(line: string): boolean {
+  const trimmed = line.trim();
+  if (!trimmed || trimmed.length > 512) return false;
+  if (!trimmed.includes('|') || !trimmed.includes('-')) return false;
+  for (let i = 0; i < trimmed.length; i++) {
+    const ch = trimmed.charCodeAt(i);
+    // Allowed: space (32), tab (9), '-' (45), ':' (58), '|' (124)
+    if (ch !== 32 && ch !== 9 && ch !== 45 && ch !== 58 && ch !== 124) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function splitTableRow(rawLine: string): string[] {
+  const protectedLine = rawLine.trim().replace(/\\\|/g, '\u0000');
+  const stripped = protectedLine.replace(/^\|/, '').replace(/\|$/, '');
+  return stripped.split('|').map((cell) => cell.replace(/\u0000/g, '|').trim());
+}
+
+function isTableHeaderAt(lines: string[], idx: number): boolean {
+  if (idx + 1 >= lines.length) return false;
+  const headerLine = lines[idx].trim();
+  if (!headerLine.includes('|')) return false;
+  return isTableSeparatorLine(lines[idx + 1]);
+}
+
+function isTableDataRow(rawLine: string, expectedCols: number, hasLeadingPipe: boolean): boolean {
+  const trimmed = rawLine.trim();
+  if (!trimmed || !trimmed.includes('|')) return false;
+  if (hasLeadingPipe) {
+    return trimmed.startsWith('|');
+  }
+  return splitTableRow(trimmed).length === expectedCols;
+}
+
+interface ListEntry {
+  indent: number;
+  ordered: boolean;
+  markerNum: number;
+  text: string;
+}
+
+function parseListLine(rawLine: string): ListEntry | null {
+  const ulMatch = rawLine.match(/^(\s*)[-*+]\s+(.+)$/);
+  if (ulMatch) {
+    return {
+      indent: ulMatch[1].replace(/\t/g, '  ').length,
+      ordered: false,
+      markerNum: 1,
+      text: ulMatch[2].trim(),
+    };
+  }
+  const olMatch = rawLine.match(/^(\s*)(\d+)\.\s+(.+)$/);
+  if (olMatch) {
+    return {
+      indent: olMatch[1].replace(/\t/g, '  ').length,
+      ordered: true,
+      markerNum: Number(olMatch[2]) || 1,
+      text: olMatch[3].trim(),
+    };
+  }
+  return null;
+}
+
+function buildListTree(
+  entries: ListEntry[],
+  startIdx: number,
+  baseIndent: number,
+  ordered: boolean,
+): { node: React.ReactNode; nextIdx: number } {
+  const items: React.ReactNode[] = [];
+  let idx = startIdx;
+  const startNum = entries[startIdx]?.markerNum ?? 1;
+
+  while (idx < entries.length) {
+    const entry = entries[idx];
+    if (entry.indent < baseIndent) break;
+    if (entry.indent === baseIndent && entry.ordered !== ordered && items.length > 0) {
+      break;
+    }
+
+    if (entry.indent > baseIndent) {
+      const sub = buildListTree(entries, idx, entry.indent, entry.ordered);
+      items.push(<li key={`sub-${idx}`}>{sub.node}</li>);
+      idx = sub.nextIdx;
+      continue;
+    }
+
+    let childNode: React.ReactNode = null;
+    let next = idx + 1;
+    if (next < entries.length && entries[next].indent > baseIndent) {
+      const sub = buildListTree(entries, next, entries[next].indent, entries[next].ordered);
+      childNode = sub.node;
+      next = sub.nextIdx;
+    }
+
+    items.push(
+      <li key={`li-${idx}`}>
+        {renderInline(entry.text)}
+        {childNode}
+      </li>,
+    );
+    idx = next;
+  }
+
+  const Tag = ordered ? 'ol' : 'ul';
+  const cls = ordered
+    ? 'list-decimal pl-5 space-y-1 text-xs sm:text-sm text-ash-200 leading-relaxed'
+    : 'list-disc pl-5 space-y-1 text-xs sm:text-sm text-ash-200 leading-relaxed';
+
+  return {
+    node: (
+      <Tag className={cls} {...(ordered && startNum > 1 ? { start: startNum } : {})}>
+        {items}
+      </Tag>
+    ),
+    nextIdx: idx,
+  };
+}
+
 /**
  * Renderizador seguro e leve de Markdown sem `dangerouslySetInnerHTML`.
- * Suporta cabeçalhos, parágrafos, listas, citações, blocos de código, tabelas e divisores.
+ * Suporta cabeçalhos H1..H6, parágrafos, listas aninhadas, citações, blocos de código, tabelas e divisores.
  */
 export function OracleMarkdownBody({ content }: { content: string }) {
-  const lines = content.replace(/\r\n/g, '\n').split('\n');
+  const safeContent = String(content ?? '').replace(/\r\n?|\u2028|\u2029/g, '\n');
+  const lines = safeContent.split('\n');
   const blocks: React.ReactNode[] = [];
   let i = 0;
   let k = 0;
@@ -71,15 +249,16 @@ export function OracleMarkdownBody({ content }: { content: string }) {
       continue;
     }
 
-    // Bloco de código cercado
-    if (trimmed.startsWith('```')) {
+    // Bloco de código cercado (``` ou ~~~)
+    if (trimmed.startsWith('```') || trimmed.startsWith('~~~')) {
+      const fence = trimmed.startsWith('~~~') ? '~~~' : '```';
       const codeLines: string[] = [];
       i += 1;
-      while (i < lines.length && !lines[i].trim().startsWith('```')) {
+      while (i < lines.length && !lines[i].trim().startsWith(fence)) {
         codeLines.push(lines[i]);
         i += 1;
       }
-      i += 1;
+      if (i < lines.length) i += 1;
       blocks.push(
         <pre
           key={k++}
@@ -98,8 +277,8 @@ export function OracleMarkdownBody({ content }: { content: string }) {
       continue;
     }
 
-    // Cabeçalhos
-    const heading = trimmed.match(/^(#{1,4})\s+(.+)$/);
+    // Cabeçalhos H1..H6
+    const heading = trimmed.match(/^(#{1,6})\s+([\s\S]+)$/);
     if (heading) {
       const level = heading[1].length;
       const cls =
@@ -108,10 +287,23 @@ export function OracleMarkdownBody({ content }: { content: string }) {
           : level === 2
             ? 'text-display text-sm sm:text-base text-bone uppercase tracking-[0.12em] pt-2 border-b border-border-subtle pb-1'
             : 'text-xs font-display font-bold text-accent uppercase tracking-[0.12em] pt-1';
+      const HeadingTag = (
+        level === 1
+          ? 'h1'
+          : level === 2
+            ? 'h2'
+            : level === 3
+              ? 'h3'
+              : level === 4
+                ? 'h4'
+                : level === 5
+                  ? 'h5'
+                  : 'h6'
+      ) as 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
       blocks.push(
-        <div key={k++} className={cls}>
+        <HeadingTag key={k++} className={cls}>
           {renderInline(heading[2])}
-        </div>,
+        </HeadingTag>,
       );
       i += 1;
       continue;
@@ -137,24 +329,14 @@ export function OracleMarkdownBody({ content }: { content: string }) {
       continue;
     }
 
-    // Tabela Markdown simples
-    if (
-      trimmed.includes('|')
-      && i + 1 < lines.length
-      && /^\s*\|?[\s:-]+\|[\s|:-]*$/.test(lines[i + 1])
-    ) {
-      const parseRow = (r: string) =>
-        r
-          .trim()
-          .replace(/^\|/, '')
-          .replace(/\|$/, '')
-          .split('|')
-          .map((cell) => cell.trim());
-      const headers = parseRow(trimmed);
+    // Tabela Markdown
+    if (isTableHeaderAt(lines, i)) {
+      const hasLeadingPipe = trimmed.startsWith('|');
+      const headers = splitTableRow(trimmed);
       i += 2;
       const rows: string[][] = [];
-      while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim().length > 0) {
-        rows.push(parseRow(lines[i]));
+      while (i < lines.length && isTableDataRow(lines[i], headers.length, hasLeadingPipe)) {
+        rows.push(splitTableRow(lines[i]));
         i += 1;
       }
       blocks.push(
@@ -186,47 +368,55 @@ export function OracleMarkdownBody({ content }: { content: string }) {
       continue;
     }
 
-    // Lista não ordenada
-    if (/^[-*+]\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\s*[-*+]\s+/.test(lines[i])) {
-        items.push(lines[i].trim().replace(/^[-*+]\s+/, ''));
-        i += 1;
+    // Listas (não ordenada e ordenada, com suporte a aninhamento e continuação multilinha)
+    const firstListEntry = parseListLine(line);
+    if (firstListEntry) {
+      const entries: ListEntry[] = [];
+      while (i < lines.length) {
+        const curRaw = lines[i];
+        const curTrim = curRaw.trim();
+        if (!curTrim) break;
+        const parsed = parseListLine(curRaw);
+        if (parsed) {
+          entries.push(parsed);
+          i += 1;
+          continue;
+        }
+        // Linha de continuação indentada pertencente ao item anterior
+        if (
+          entries.length > 0 &&
+          /^\s{2,}\S/.test(curRaw) &&
+          !/^(#{1,6}\s|```|~~~|>|(?:---+|\*\*\*+|___+)$)/.test(curTrim) &&
+          !isTableHeaderAt(lines, i)
+        ) {
+          entries[entries.length - 1].text += ` ${curTrim}`;
+          i += 1;
+          continue;
+        }
+        break;
       }
-      blocks.push(
-        <ul key={k++} className="list-disc pl-5 space-y-1 text-xs sm:text-sm text-ash-200 leading-relaxed">
-          {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
-          ))}
-        </ul>,
-      );
-      continue;
-    }
 
-    // Lista ordenada
-    if (/^\d+\.\s+/.test(trimmed)) {
-      const items: string[] = [];
-      while (i < lines.length && /^\s*\d+\.\s+/.test(lines[i])) {
-        items.push(lines[i].trim().replace(/^\d+\.\s+/, ''));
-        i += 1;
+      let eIdx = 0;
+      while (eIdx < entries.length) {
+        const tree = buildListTree(entries, eIdx, entries[eIdx].indent, entries[eIdx].ordered);
+        blocks.push(<React.Fragment key={k++}>{tree.node}</React.Fragment>);
+        eIdx = tree.nextIdx > eIdx ? tree.nextIdx : eIdx + 1;
       }
-      blocks.push(
-        <ol key={k++} className="list-decimal pl-5 space-y-1 text-xs sm:text-sm text-ash-200 leading-relaxed">
-          {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
-          ))}
-        </ol>,
-      );
       continue;
     }
 
     // Parágrafo contínuo
     const paraLines: string[] = [];
     while (
-      i < lines.length
-      && lines[i].trim().length > 0
-      && !/^(#{1,4}\s|```|>|[-*+]\s|\d+\.\s|(?:---+|\*\*\*+|___+)$)/.test(lines[i].trim())
+      i < lines.length &&
+      lines[i].trim().length > 0 &&
+      !/^(#{1,6}\s|```|~~~|>|[-*+]\s|\d+\.\s|(?:---+|\*\*\*+|___+)$)/.test(lines[i].trim()) &&
+      !isTableHeaderAt(lines, i)
     ) {
+      paraLines.push(lines[i].trim());
+      i += 1;
+    }
+    if (paraLines.length === 0) {
       paraLines.push(lines[i].trim());
       i += 1;
     }

@@ -28,7 +28,6 @@
       "id": "RM-USER-01 ou e-mail"
     },
     "hint": {
-      "register": "Novas contas são registradas automaticamente no primeiro acesso.",
       "lostAccess": "PERDEU O ACESSO? FALE COM O MESTRE DA MESA."
     },
     "submit": "Entrar no Sistema",
@@ -539,5 +538,95 @@
   "offline": {
     "lost": "SEM SINAL",
     "restored": "SINAL RESTABELECIDO"
+  },
+  "auth": {
+    "tabs": {
+      "label": "Acesso à conta",
+      "signin": "Entrar",
+      "signup": "Criar conta"
+    },
+    "signin": {
+      "title": "Entrar na conta",
+      "submit": "Entrar",
+      "busy": "Verificando...",
+      "forgot": "Esqueci a senha",
+      "useLegacy": "Tenho um ID de agente antigo",
+      "useEmail": "Entrar com e-mail"
+    },
+    "signup": {
+      "title": "Criar conta",
+      "submit": "Criar conta",
+      "busy": "Criando conta...",
+      "acceptPrefix": "Li e aceito os",
+      "termsLink": "Termos de Uso",
+      "acceptJoin": "e a",
+      "privacyLink": "Política de Privacidade",
+      "acceptSuffix": ".",
+      "termsRequired": "Leia e aceite os Termos de Uso e a Política de Privacidade.",
+      "ageLabel": "Tenho {{age}} anos ou mais. Se tenho menos de 18, uso o LimboOS com autorização de um responsável.",
+      "ageRequired": "Confirme que tem {{age}} anos ou mais.",
+      "consentLegend": "Termos e idade",
+      "goToSignIn": "Entrar com este e-mail",
+      "docRead": "lido"
+    },
+    "recover": {
+      "title": "Recuperar acesso",
+      "body": "Informe o e-mail da conta. Se ele estiver cadastrado, você recebe um link para criar uma nova senha.",
+      "submit": "Enviar link",
+      "busy": "Enviando...",
+      "sentTitle": "Confira seu e-mail",
+      "sentBody": "Se houver uma conta com {{email}}, enviamos um link para redefinir a senha. Ele vale por 1 hora e só pode ser usado uma vez.",
+      "sentSpam": "Não chegou em alguns minutos? Veja a caixa de spam ou promoções.",
+      "resend": "Reenviar link",
+      "resendIn": "Reenviar em {{seconds}} s",
+      "backToSignIn": "Voltar para entrar",
+      "legacyNote": "IDs de agente antigos não têm e-mail para recuperação. Fale com o mestre da sua mesa.",
+      "legacyHelp": "Entrou com Google ou Apple? Use o mesmo botão na tela de entrada. Conta antiga com ID de agente: o mestre da mesa ou o suporte redefine a senha."
+    },
+    "field": {
+      "email": "E-mail",
+      "password": "Senha",
+      "newPassword": "Nova senha",
+      "confirmPassword": "Confirmar senha",
+      "name": "Nome de exibição",
+      "legacyId": "ID de agente",
+      "nameHint": "É como o mestre e a mesa veem você. Pode ser um apelido.",
+      "nameShort": "Use pelo menos 2 caracteres.",
+      "nameChars": "Remova os caracteres < > { } \" ` =.",
+      "emailRequired": "Informe o e-mail.",
+      "emailInvalid": "Esse e-mail não parece válido.",
+      "legacyRequired": "Informe o ID de agente.",
+      "passwordRequired": "Informe a senha.",
+      "passwordWeak": "A senha ainda não atende aos requisitos abaixo.",
+      "passwordMismatch": "As senhas não coincidem.",
+      "passwordHint": "Frases longas são mais fortes e mais fáceis de lembrar. Espaços e acentos valem.",
+      "passwordBreached": "Essa senha já apareceu em vazamentos de dados ({{count}} vezes). Escolha outra que você não use em nenhum lugar."
+    },
+    "placeholder": {
+      "email": "voce@exemplo.com",
+      "legacyId": "RM-USER-01",
+      "name": "Agente Coruja",
+      "newPassword": "{{min}} caracteres ou mais"
+    },
+    "password": {
+      "rule": {
+        "length": "{{min}} caracteres ou mais",
+        "notCommon": "Não é uma senha comum ou sequência",
+        "notPersonal": "Não contém seu nome nem seu e-mail"
+      },
+      "score": {
+        "0": "Fraca",
+        "1": "Fraca",
+        "2": "Razoável",
+        "3": "Boa",
+        "4": "Forte"
+      },
+      "met": "Cumprido:",
+      "unmet": "Pendente:"
+    },
+    "provider": {
+      "signupVia": "Ou cadastre-se com",
+      "legalNotice": "Ao continuar com Google ou Apple, você confirma os"
+    }
   }
 }

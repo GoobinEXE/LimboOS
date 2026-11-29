@@ -85,7 +85,7 @@ export default function InviteApp() {
         <p className="text-center text-protocol text-accent pt-6 px-4">
           {t('invite.loginFirst', { campaign: preview.campaignName, workspace: preview.workspaceName })}
         </p>
-        <LoginScreen onLogin={() => { /* onAuthStateChanged atualiza a tela */ }} />
+        <LoginScreen initialView="signup" onLogin={() => { /* onAuthStateChanged atualiza a tela */ }} />
       </div>
     );
   }

@@ -145,9 +145,9 @@
     "error": {
       "forbiddenChars": "CARACTERES PROIBIDOS DETECTADOS PELA SEGURANÇA",
       "suspended": "CONTA SUSPENSA: Contate o administrador.",
-      "weakPassword": "Senha muito fraca (mínimo 6 caracteres).",
+      "weakPassword": "Senha fraca: use 12 caracteres ou mais, de preferência uma frase.",
       "wrongPassword": "FALHA NA AUTENTICAÇÃO: SENHA INCORRETA",
-      "invalidCredentials": "FALHA NA AUTENTICAÇÃO: CREDENCIAIS INVÁLIDAS",
+      "invalidCredentials": "E-mail ou senha incorretos.",
       "noConnection": "SEM CONEXÃO: verifique a rede.",
       "createProfile": "Erro ao criar perfil.",
       "profileNotFound": "Perfil não encontrado. Contate o administrador.",
@@ -156,7 +156,20 @@
       "emailInUse": "E-mail já cadastrado através de outro método de login.",
       "unexpected": "Erro inesperado ({{code}})",
       "provider": "Erro no login via provedor ({{code}})",
-      "tooManyRequests": "ACESSO BLOQUEADO: muitas tentativas. Aguarde alguns minutos."
+      "tooManyRequests": "ACESSO BLOQUEADO: muitas tentativas. Aguarde alguns minutos.",
+      "emailAlreadyRegistered": "Esse e-mail já tem uma conta. Entre com ele ou recupere a senha.",
+      "invalidEmail": "Esse e-mail não é válido.",
+      "legacyRecovery": "IDs de agente antigos não recebem link por e-mail. Fale com o mestre da sua mesa.",
+      "verificationFailed": "Não foi possível enviar o e-mail agora. Tente de novo em alguns minutos.",
+      "popupBlocked": "O navegador bloqueou a janela de login. Libere pop-ups para este site e tente de novo."
+    },
+    "verify": {
+      "title": "Confirme seu e-mail",
+      "body": "Enviamos um link para {{email}}. A confirmação protege a recuperação da sua conta.",
+      "sent": "Link reenviado para {{email}}.",
+      "resend": "Reenviar link",
+      "sending": "Enviando...",
+      "dismiss": "Fechar aviso"
     }
   },
   "os": {
@@ -312,6 +325,76 @@
       "network": "Sem sinal com o servidor. Verifique a rede e tente de novo.",
       "unexpected": "Falha ao consultar o código. Tente novamente.",
       "submitFail": "Não foi possível enviar as respostas. Tente novamente."
+    }
+  },
+  "legal": {
+    "terms": {
+      "title": "Termos de Uso",
+      "short": "Termos"
+    },
+    "privacy": {
+      "title": "Política de Privacidade",
+      "short": "Privacidade"
+    },
+    "versionLabel": "Versão {{version}}",
+    "close": "Fechar",
+    "openPage": "Abrir em nova aba",
+    "reader": {
+      "scrollHint": "Role até o fim para concordar.",
+      "ready": "Você chegou ao fim do documento.",
+      "back": "Voltar",
+      "agree": "Li e concordo"
+    },
+    "page": {
+      "back": "Voltar ao LimboOS"
+    },
+    "gate": {
+      "title": "Antes de continuar",
+      "body": "Para usar o LimboOS, leia e aceite os Termos de Uso e a Política de Privacidade.",
+      "updatedTitle": "Atualizamos os termos",
+      "updatedBody": "Os Termos de Uso ou a Política de Privacidade mudaram. Leia a nova versão e aceite para continuar.",
+      "read": "Lido",
+      "unread": "Ler",
+      "acceptLabel": "Li e aceito os Termos de Uso e a Política de Privacidade.",
+      "acceptLabelUnread": "Li e aceito os Termos de Uso e a Política de Privacidade (abre a leitura).",
+      "ageLabel": "Tenho {{age}} anos ou mais. Se tenho menos de 18, uso o LimboOS com autorização de um responsável.",
+      "confirm": "Aceitar e continuar",
+      "saving": "Salvando...",
+      "decline": "Recusar e sair",
+      "error": "Não foi possível registrar o aceite. Verifique a conexão e tente de novo."
+    }
+  },
+  "account": {
+    "action": {
+      "checking": "Verificando o link...",
+      "continue": "Continuar",
+      "reset": {
+        "title": "Nova senha",
+        "body": "Crie uma nova senha para {{email}}.",
+        "submit": "Salvar nova senha",
+        "busy": "Salvando...",
+        "doneTitle": "Senha alterada",
+        "doneBody": "Sua senha foi trocada e as outras sessões abertas foram encerradas. Entre com a nova senha."
+      },
+      "verified": {
+        "title": "E-mail confirmado",
+        "body": "Seu e-mail foi confirmado. Você já pode recuperar a conta por ele se precisar."
+      },
+      "recovered": {
+        "title": "E-mail restaurado",
+        "body": "O e-mail da conta voltou a ser {{email}}. Por segurança, enviamos um link para você trocar a senha."
+      },
+      "error": {
+        "title": "Link inválido",
+        "expired": "Este link expirou. Peça um novo na tela de entrada.",
+        "used": "Este link já foi usado ou está incompleto. Peça um novo na tela de entrada.",
+        "disabled": "Esta conta está suspensa.",
+        "notFound": "A conta deste link não existe mais.",
+        "network": "Sem conexão. Verifique a rede e abra o link de novo.",
+        "missing": "O link está incompleto.",
+        "unknownMode": "Este link não é reconhecido.",
+        "generic": "Não foi possível concluir. Peça um novo link."
+      }
     }
   }
 }

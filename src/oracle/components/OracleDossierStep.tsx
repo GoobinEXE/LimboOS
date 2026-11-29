@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion } from 'motion/react';
 import {
@@ -19,11 +20,13 @@ import {
   OracleMarkdownBody,
   downloadMarkdownFile,
   exportSlotToMarkdown,
+  formatScore4,
   resolveSlotDisplayName,
 } from '../../modules/oracle';
 import { oracleService } from '../../services/OracleService';
 import type { OracleAbility, PublicOracleSlotResponse } from '../../types/oracle';
 import RetroSpinner from '../../components/player/RetroSpinner';
+import OracleTableProgressCard from './OracleTableProgressCard';
 
 interface OracleDossierStepProps {
   slot: PublicOracleSlotResponse;
@@ -47,7 +50,7 @@ export default function OracleDossierStep({
   const [copiedMd, setCopiedMd] = useState(false);
   const [powerQuery, setPowerQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<string>('all');
-  const [showPdfPreview, setShowPdfPreview] = useState(false);
+  const [previewDocUrls, setPreviewDocUrls] = useState<Record<string, boolean>>({});
 
   const abilities = sheet?.abilities || [];
   const categories = useMemo(
@@ -58,12 +61,13 @@ export default function OracleDossierStep({
   const groupedAbilities = useMemo(() => {
     const q = powerQuery.trim().toLowerCase();
     const filtered = abilities.filter((ab) => {
-      const catOk = activeCategory === 'all' || (ab.category || 'Geral') === activeCategory;
+      const cat = ab.category || 'Geral';
+      const catOk = activeCategory === 'all' || cat === activeCategory;
       const qOk =
         !q
-        || ab.name.toLowerCase().includes(q)
-        || ab.description.toLowerCase().includes(q)
-        || ab.category.toLowerCase().includes(q);
+        || (ab.name || '').toLowerCase().includes(q)
+        || (ab.description || '').toLowerCase().includes(q)
+        || cat.toLowerCase().includes(q);
       return catOk && qOk;
     });
     const byCat = new Map<string, OracleAbility[]>();
@@ -78,12 +82,26 @@ export default function OracleDossierStep({
 
   if (!sheet) return null;
 
-  const effectiveDoc = sheet.attachment || (sheet.useSharedDocument ? slot.sharedDocument || null : null);
-  const effectivePageRange = sheet.attachment?.pageRange || sheet.sharedPageRange || '';
-  const isPdfDoc = Boolean(
-    effectiveDoc
-    && (effectiveDoc.mimeType === 'application/pdf' || effectiveDoc.fileName.toLowerCase().endsWith('.pdf')),
-  );
+  const documentsToRender: Array<{
+    doc: NonNullable<typeof sheet.attachment>;
+    pageRange: string;
+  }> = [];
+  if (sheet.attachment) {
+    documentsToRender.push({
+      doc: sheet.attachment,
+      pageRange: sheet.attachment.pageRange || '',
+    });
+  }
+  if (
+    sheet.useSharedDocument &&
+    slot.sharedDocument &&
+    slot.sharedDocument.url !== sheet.attachment?.url
+  ) {
+    documentsToRender.push({
+      doc: slot.sharedDocument,
+      pageRange: sheet.sharedPageRange || slot.sharedDocument.pageRange || '',
+    });
+  }
 
   const identity = resolveSlotDisplayName(
     slot.intakeData,
@@ -196,6 +214,29 @@ export default function OracleDossierStep({
               {[sheet.subtitle, slot.rpgSystem].filter(Boolean).join(' · ')}
             </p>
           )}
+          {typeof slot.affinityScore === 'number' && (
+            <div className="flex flex-wrap items-center gap-2 pt-1 text-[11px] font-mono">
+              <span className="px-2 py-0.5 rounded-inset bg-surface-sunken text-accent tabular-nums">
+                {formatScore4(slot.affinityScore)} pts
+              </span>
+              {(slot.wordHitsCount ?? 0) > 0 && (
+                <span className="text-ash-400">
+                  {slot.wordHitsCount} palavra(s) sincronizada(s)
+                  {slot.wordPositions && slot.wordPositions.length > 0
+                    ? ` (${slot.wordPositions.map((p) => `${p}ª`).join(', ')})`
+                    : ''}
+                </span>
+              )}
+            </div>
+          )}
+          {slot.createdCharacterName && (
+            <p className="text-phosphor-400 font-mono text-[11px] pt-1">
+              Personagem criado na sua conta: <strong>{slot.createdCharacterName}</strong> ·{' '}
+              <Link to="/" className="underline hover:text-bone">
+                Abrir meus agentes
+              </Link>
+            </p>
+          )}
         </div>
 
         {slot.isUnexpectedAssignment && sheet.unexpectedNarrative && (
@@ -219,56 +260,66 @@ export default function OracleDossierStep({
       </header>
 
       {/* Documento PDF / arquivo anexado (se existir) */}
-      {effectiveDoc && (
-        <section className="bg-surface-raised rounded-panel shadow-panel p-5 sm:p-6 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <FileText size={20} className="text-accent shrink-0" />
-              <div className="min-w-0">
-                <h2 className="text-display text-sm text-bone uppercase tracking-[0.12em] truncate">
-                  {effectiveDoc.fileName}
-                </h2>
-                {effectivePageRange && (
-                  <p className="text-xs font-mono text-accent mt-0.5">{effectivePageRange}</p>
+      {documentsToRender.map(({ doc, pageRange }) => {
+        const isPdfDoc =
+          doc.mimeType === 'application/pdf' || doc.fileName.toLowerCase().endsWith('.pdf');
+        const showPreview = Boolean(previewDocUrls[doc.url]);
+        return (
+          <section
+            key={doc.url}
+            className="bg-surface-raised rounded-panel shadow-panel p-5 sm:p-6 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <FileText size={20} className="text-accent shrink-0" />
+                <div className="min-w-0">
+                  <h2 className="text-display text-sm text-bone uppercase tracking-[0.12em] truncate">
+                    {doc.fileName}
+                  </h2>
+                  {pageRange && (
+                    <p className="text-xs font-mono text-accent mt-0.5">{pageRange}</p>
+                  )}
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {isPdfDoc && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPreviewDocUrls((prev) => ({ ...prev, [doc.url]: !prev[doc.url] }))
+                    }
+                    className="lmb-btn h-9 px-3 text-xs"
+                  >
+                    {showPreview ? <EyeOff size={14} /> : <Eye size={14} />}
+                    <span>
+                      {showPreview ? t('oracle.dossier.hidePdf') : t('oracle.dossier.previewPdf')}
+                    </span>
+                  </button>
                 )}
+                <a
+                  href={doc.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="lmb-btn lmb-btn-primary h-9 px-3.5 text-xs"
+                >
+                  <ExternalLink size={14} />
+                  <span>{t('oracle.dossier.openDoc')}</span>
+                </a>
               </div>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-              {isPdfDoc && (
-                <button
-                  type="button"
-                  onClick={() => setShowPdfPreview((prev) => !prev)}
-                  className="lmb-btn h-9 px-3 text-xs"
-                >
-                  {showPdfPreview ? <EyeOff size={14} /> : <Eye size={14} />}
-                  <span>
-                    {showPdfPreview ? t('oracle.dossier.hidePdf') : t('oracle.dossier.previewPdf')}
-                  </span>
-                </button>
-              )}
-              <a
-                href={effectiveDoc.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="lmb-btn lmb-btn-primary h-9 px-3.5 text-xs"
-              >
-                <ExternalLink size={14} />
-                <span>{t('oracle.dossier.openDoc')}</span>
-              </a>
-            </div>
-          </div>
 
-          {isPdfDoc && showPdfPreview && (
-            <div className="rounded-card overflow-hidden bg-surface-sunken shadow-pressed">
-              <iframe
-                src={effectiveDoc.url}
-                title={effectiveDoc.fileName}
-                className="w-full h-[65vh] border-0"
-              />
-            </div>
-          )}
-        </section>
-      )}
+            {isPdfDoc && showPreview && (
+              <div className="rounded-card overflow-hidden bg-surface-sunken shadow-pressed">
+                <iframe
+                  src={doc.url}
+                  title={doc.fileName}
+                  className="w-full h-[65vh] border-0"
+                />
+              </div>
+            )}
+          </section>
+        );
+      })}
 
       {/* Corpo livre em Markdown ou texto simples (se existir) */}
       {sheet.body?.trim() && (
@@ -502,6 +553,8 @@ export default function OracleDossierStep({
           )}
         </section>
       )}
+
+      <OracleTableProgressCard rows={slot.tableProgress} compact />
 
       {/* Rodapé com ação de trocar código */}
       <div className="flex justify-start">

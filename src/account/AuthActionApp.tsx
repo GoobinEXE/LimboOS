@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { CheckCircle2, KeyRound, Lock, XCircle } from 'lucide-react';
+import { AtSign, CheckCircle2, KeyRound, Lock, XCircle } from 'lucide-react';
+import { motion } from 'motion/react';
+import { EASE_OUT } from '../lib/motion';
 import {
   applyActionCode,
   checkActionCode,
@@ -90,47 +92,79 @@ export default function AuthActionApp() {
   }, [mode, oobCode]);
 
   return (
-    <div className="min-h-dvh w-full flex items-center justify-center bg-surface px-4 py-[max(2rem,env(safe-area-inset-top))]">
-      <div className="w-full max-w-md bg-surface-raised rounded-card shadow-panel p-6 sm:p-8 space-y-6">
-        <h1 className="text-display text-3xl text-bone">
-          {t('brand.limbo')}
-          <span className="text-accent">{t('brand.os')}</span>
-        </h1>
+    <div className="min-h-dvh w-full flex items-start sm:items-center justify-center bg-surface relative overflow-y-auto pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] px-4">
+      <div className="noise-overlay" />
+      <div className="scanlines" />
+      <div className="vignette" />
+      <motion.main
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.32, ease: EASE_OUT }}
+        className="relative w-full max-w-md my-auto"
+      >
+        <div className="bg-surface-raised rounded-card shadow-panel overflow-hidden">
+          <header className="px-6 sm:px-8 pt-6 pb-4 border-b border-border-subtle">
+            <span className="text-display text-2xl text-bone">
+              {t('brand.limbo')}
+              <span className="text-accent">{t('brand.os')}</span>
+            </span>
+          </header>
 
-        {phase.kind === 'loading' && (
-          <div className="flex items-center gap-3 text-ash-400" role="status">
-            <RetroSpinner size="sm" />
-            <span className="text-sm">{t('account.action.checking')}</span>
+          <div className="px-6 sm:px-8 py-6 sm:py-7">
+            {phase.kind === 'loading' && (
+              <div className="flex items-center gap-3 text-ash-400 py-6" role="status">
+                <RetroSpinner size="sm" />
+                <span className="text-sm">{t('account.action.checking')}</span>
+              </div>
+            )}
+
+            {phase.kind === 'reset' && (
+              <ResetPasswordForm
+                email={phase.email}
+                oobCode={oobCode}
+                onDone={() => setPhase({ kind: 'done', titleKey: 'account.action.reset.doneTitle', bodyKey: 'account.action.reset.doneBody' })}
+                onError={(messageKey) => setPhase({ kind: 'error', messageKey })}
+              />
+            )}
+
+            {phase.kind === 'done' && (
+              <div className="space-y-5" role="status">
+                <StateIcon tone="ok" />
+                <div className="space-y-2">
+                  <h1 className="text-display text-xl text-bone">{t(phase.titleKey)}</h1>
+                  <p className="text-sm leading-relaxed text-ash-300 break-words">{t(phase.bodyKey, { email: phase.email })}</p>
+                </div>
+                <ContinueLink href={continueUrl} />
+              </div>
+            )}
+
+            {phase.kind === 'error' && (
+              <div className="space-y-5" role="alert">
+                <StateIcon tone="error" />
+                <div className="space-y-2">
+                  <h1 className="text-display text-xl text-bone">{t('account.action.error.title')}</h1>
+                  <p className="text-sm leading-relaxed text-ash-300">{t(phase.messageKey)}</p>
+                </div>
+                <ContinueLink href="/" />
+              </div>
+            )}
           </div>
-        )}
+        </div>
+      </motion.main>
+    </div>
+  );
+}
 
-        {phase.kind === 'reset' && (
-          <ResetPasswordForm
-            email={phase.email}
-            oobCode={oobCode}
-            onDone={() => setPhase({ kind: 'done', titleKey: 'account.action.reset.doneTitle', bodyKey: 'account.action.reset.doneBody' })}
-            onError={(messageKey) => setPhase({ kind: 'error', messageKey })}
-          />
-        )}
-
-        {phase.kind === 'done' && (
-          <div className="space-y-4" role="status">
-            <CheckCircle2 size={28} className="text-phosphor-300" aria-hidden />
-            <h2 className="text-display text-xl text-bone">{t(phase.titleKey)}</h2>
-            <p className="text-sm leading-relaxed text-ash-300">{t(phase.bodyKey, { email: phase.email })}</p>
-            <ContinueLink href={continueUrl} />
-          </div>
-        )}
-
-        {phase.kind === 'error' && (
-          <div className="space-y-4" role="alert">
-            <XCircle size={28} className="text-error" aria-hidden />
-            <h2 className="text-display text-xl text-bone">{t('account.action.error.title')}</h2>
-            <p className="text-sm leading-relaxed text-ash-300">{t(phase.messageKey)}</p>
-            <ContinueLink href="/" />
-          </div>
-        )}
-      </div>
+function StateIcon({ tone }: { tone: 'ok' | 'error' | 'accent' }) {
+  const Icon = tone === 'ok' ? CheckCircle2 : tone === 'error' ? XCircle : KeyRound;
+  const cls = tone === 'ok'
+    ? 'bg-phosphor-500/10 text-phosphor-300'
+    : tone === 'error'
+      ? 'bg-error-container/30 text-error'
+      : 'bg-accent-20 text-accent';
+  return (
+    <div className={`w-11 h-11 rounded-card flex items-center justify-center ${cls}`}>
+      <Icon size={20} aria-hidden />
     </div>
   );
 }
@@ -214,9 +248,16 @@ function ResetPasswordForm({
 
   return (
     <form onSubmit={submit} noValidate className="space-y-5">
-      <div className="space-y-2">
-        <h2 className="text-display text-xl text-bone">{t('account.action.reset.title')}</h2>
-        <p className="text-sm text-ash-400 break-words">{t('account.action.reset.body', { email })}</p>
+      <div className="space-y-4">
+        <StateIcon tone="accent" />
+        <div className="space-y-2">
+          <h1 className="text-display text-xl text-bone">{t('account.action.reset.title')}</h1>
+          <p className="text-sm leading-relaxed text-ash-300">{t('account.action.reset.body')}</p>
+        </div>
+        <div className="flex items-center gap-2.5 rounded-control bg-surface-sunken px-3 py-2.5">
+          <AtSign size={14} className="shrink-0 text-ash-500" aria-hidden />
+          <span className="text-mono-ui text-[12px] text-ash-200 break-all">{email}</span>
+        </div>
       </div>
       {/* Campo oculto para o gerenciador de senhas associar a nova senha à conta certa. */}
       <input type="email" name="email" autoComplete="username" value={email} readOnly hidden />
@@ -236,7 +277,6 @@ function ResetPasswordForm({
         visible={visible}
         onToggleVisible={toggleVisible}
         fieldError={fieldError.password}
-        hint={tPlayer('auth.field.passwordHint')}
       />
       <PasswordField
         id="reset-confirm"

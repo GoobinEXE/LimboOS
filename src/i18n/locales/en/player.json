@@ -645,7 +645,23 @@
         "personal": "The password cannot contain your name or parts of your email. Change that part.",
         "confirmEmpty": "Type the password again to confirm it.",
         "mismatch": "The confirmation does not match the password. They must be exactly the same, including upper and lower case, spaces and punctuation. Use the eye icon to check."
-      }
+      },
+      "ruleShort": {
+        "length": "{{min}} to {{max}} characters",
+        "notCommon": "Nothing common or predictable",
+        "notPersonal": "Not your name or email",
+        "match": "Same in both fields",
+        "breach": "Not in known data leaks"
+      },
+      "ruleDetail": {
+        "length": "Letters, numbers, spaces, accents and punctuation all count.",
+        "notCommon": "No sequences (123456789012, abcdefghijkl), one repeated character (aaaaaaaaaaaa) or very common passwords (password1234).",
+        "notPersonal": "Nor pieces of your email with 4 letters or more.",
+        "match": "Uppercase, lowercase, spaces and punctuation must match.",
+        "breach": "Checked when you submit, without the password leaving your device."
+      },
+      "allowShort": "Anything goes: letters, accents, numbers, spaces, punctuation, symbols and emoji. No character type is required. A phrase like \"my cat sleeps on the blue couch\" is a great password.",
+      "lengthCount": "{{count}}/{{min}}"
     },
     "provider": {
       "signupVia": "Or sign up with",

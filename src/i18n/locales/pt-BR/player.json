@@ -645,7 +645,23 @@
         "personal": "A senha não pode conter o seu nome nem pedaços do seu e-mail. Troque essa parte.",
         "confirmEmpty": "Digite a senha de novo para confirmar.",
         "mismatch": "A confirmação está diferente da senha. Elas precisam ser exatamente iguais, inclusive maiúsculas e minúsculas, espaços e pontuação. Use o ícone de olho para conferir."
-      }
+      },
+      "ruleShort": {
+        "length": "De {{min}} a {{max}} caracteres",
+        "notCommon": "Nada comum ou previsível",
+        "notPersonal": "Sem o seu nome ou e-mail",
+        "match": "Igual nos dois campos",
+        "breach": "Fora de vazamentos conhecidos"
+      },
+      "ruleDetail": {
+        "length": "Letras, números, espaços, acentos e pontuação contam como caractere.",
+        "notCommon": "Nada de sequências (123456789012, abcdefghijkl), um caractere repetido (aaaaaaaaaaaa) ou senhas muito usadas (senha1234567).",
+        "notPersonal": "Nem pedaços do e-mail com 4 letras ou mais.",
+        "match": "Maiúsculas, minúsculas, espaços e pontuação precisam bater.",
+        "breach": "Conferido quando você envia, sem que a senha saia do aparelho."
+      },
+      "allowShort": "Vale tudo: letras, acentos (á, ç, õ), números, espaços, pontuação, símbolos e emojis. Nenhum tipo é obrigatório. Uma frase como \"meu gato dorme no sofá azul\" é uma ótima senha.",
+      "lengthCount": "{{count}}/{{min}}"
     },
     "provider": {
       "signupVia": "Ou cadastre-se com",

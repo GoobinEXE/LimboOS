@@ -449,9 +449,9 @@
       "checking": "Verificando o link...",
       "continue": "Continuar",
       "reset": {
-        "title": "Nova senha",
-        "body": "Crie uma nova senha para {{email}}.",
-        "submit": "Salvar nova senha",
+        "title": "Defina sua senha",
+        "body": "Ela vale para entrar com este e-mail. Escolha algo fácil de lembrar e difícil de adivinhar.",
+        "submit": "Salvar senha",
         "busy": "Salvando...",
         "doneTitle": "Senha salva",
         "doneBody": "Sua senha foi salva e as outras sessões abertas foram encerradas. Entre com o e-mail e a nova senha."

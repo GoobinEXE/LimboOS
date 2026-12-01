@@ -1,7 +1,7 @@
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
-import { Check, Info, X } from 'lucide-react';
+import { Check, Circle, ShieldCheck, X } from 'lucide-react';
 import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
@@ -33,28 +33,48 @@ export function confirmProblem(t: TFunction, password: string, confirm: string):
   return confirm === password ? null : t('auth.password.problem.mismatch');
 }
 
-type Status = 'met' | 'unmet' | 'info';
+/** pending: ainda não dá para julgar (campo vazio); unmet só aparece depois de digitar. */
+type Status = 'pending' | 'met' | 'unmet' | 'info';
 
-function Item({ status, children }: { status: Status; children: React.ReactNode }) {
+const ICONS = {
+  pending: { Icon: Circle, tone: 'text-ash-600' },
+  met: { Icon: Check, tone: 'text-phosphor-300' },
+  unmet: { Icon: X, tone: 'text-error' },
+  info: { Icon: ShieldCheck, tone: 'text-ash-500' },
+} as const;
+
+function Rule({ status, title, detail, aside }: { status: Status; title: string; detail: string; aside?: React.ReactNode }) {
   const { t } = useTranslation('player');
-  const tone = status === 'met' ? 'text-phosphor-300' : status === 'unmet' ? 'text-ash-300' : 'text-ash-400';
-  const Icon = status === 'met' ? Check : status === 'unmet' ? X : Info;
+  const { Icon, tone } = ICONS[status];
   return (
-    <li className={`flex items-start gap-2 text-xs leading-relaxed ${tone}`}>
-      <Icon size={13} className={`mt-0.5 shrink-0 ${status === 'unmet' ? 'text-error' : ''}`} aria-hidden />
-      <span className="min-w-0 break-words">
-        {status !== 'info' && (
-          <span className="sr-only">{status === 'met' ? t('auth.password.met') : t('auth.password.unmet')} </span>
-        )}
-        {children}
+    <li className="flex items-start gap-3 py-2">
+      <span
+        className={`mt-0.5 w-5 h-5 shrink-0 rounded-full flex items-center justify-center transition-colors duration-200 ${
+          status === 'met' ? 'bg-phosphor-500/15' : status === 'unmet' ? 'bg-error-container/40' : 'bg-surface-raised'
+        }`}
+        aria-hidden
+      >
+        <Icon size={status === 'pending' ? 7 : 12} strokeWidth={status === 'pending' ? 3 : 2.5} className={tone} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className={`text-sm leading-snug transition-colors duration-200 ${status === 'met' ? 'text-phosphor-300' : 'text-ash-200'}`}>
+            {(status === 'met' || status === 'unmet') && (
+              <span className="sr-only">{status === 'met' ? t('auth.password.met') : t('auth.password.unmet')} </span>
+            )}
+            {title}
+          </span>
+          {aside}
+        </span>
+        <span className="block mt-0.5 text-xs leading-relaxed text-ash-500 break-words">{detail}</span>
       </span>
     </li>
   );
 }
 
 /**
- * Requisitos da senha nova, sempre visíveis (inclusive com o campo vazio), com o
- * estado de cada um em tempo real e a conferência da confirmação.
+ * Requisitos da senha nova, sempre visíveis (inclusive com o campo vazio). Cada item tem
+ * um título curto e o detalhe embaixo; o estado só vira erro depois de digitar.
  */
 export default function PasswordRequirements({
   password,
@@ -69,54 +89,51 @@ export default function PasswordRequirements({
   const titleId = useId();
   const { checks, score } = evaluation;
   const count = password.length;
-  const lengthStatus: Status = checks.length ? 'met' : 'unmet';
   const typed = count > 0;
-  const matchStatus: Status = confirm && confirm === password && typed ? 'met' : 'unmet';
+  const judge = (ok: boolean): Status => (!typed ? 'pending' : ok ? 'met' : 'unmet');
+  const matchStatus: Status = !confirm || !typed ? 'pending' : confirm === password ? 'met' : 'unmet';
+  const limits = { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH };
 
   return (
-    <section
-      aria-labelledby={titleId}
-      className="rounded-card bg-surface-sunken/60 shadow-hairline px-4 py-3.5 space-y-3"
-    >
-      <div className="flex items-center justify-between gap-3">
-        <h3 id={titleId} className="text-protocol text-ash-300">{t('auth.password.title')}</h3>
-        {typed && (
-          <div className="flex items-center gap-2" aria-live="polite">
-            <div className="grid grid-cols-4 gap-1 w-20" aria-hidden>
-              {[0, 1, 2, 3].map((i) => (
-                <span
-                  key={i}
-                  className={`h-1 rounded-full transition-colors duration-200 ${i < Math.max(score, 1) ? SCORE_COLORS[score] : 'bg-surface-raised'}`}
-                />
-              ))}
-            </div>
-            <span className="text-[11px] font-display uppercase tracking-wider text-ash-400">
-              {t(`auth.password.score.${score}`)}
-            </span>
+    <section aria-labelledby={titleId} className="rounded-card bg-surface-sunken/60 shadow-hairline px-4 pt-3.5 pb-3">
+      <div className="flex items-center justify-between gap-3 pb-1">
+        <h3 id={titleId} className="text-protocol text-ash-300 whitespace-nowrap">{t('auth.password.title')}</h3>
+        <div className={`flex items-center gap-2 transition-opacity duration-200 ${typed ? 'opacity-100' : 'opacity-0'}`} aria-live="polite">
+          <div className="grid grid-cols-4 gap-1 w-12 sm:w-16" aria-hidden>
+            {[0, 1, 2, 3].map((i) => (
+              <span
+                key={i}
+                className={`h-1 rounded-full transition-colors duration-200 ${i < Math.max(score, 1) ? SCORE_COLORS[score] : 'bg-surface-raised'}`}
+              />
+            ))}
           </div>
-        )}
+          <span className="text-[11px] font-display uppercase tracking-wider text-ash-400">
+            {typed ? t(`auth.password.score.${score}`) : ''}
+          </span>
+        </div>
       </div>
 
-      <p className="text-[11px] font-display uppercase tracking-wider text-ash-500">{t('auth.password.mustTitle')}</p>
-      <ul className="space-y-1.5" aria-live="polite">
-        <Item status={lengthStatus}>
-          {t('auth.password.rule.length', { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH })}{' '}
-          <span className="tabular-nums text-ash-400 whitespace-nowrap">
-            {t('auth.password.counter', { count, min: PASSWORD_MIN_LENGTH })}
-          </span>
-        </Item>
-        <Item status={typed && checks.notCommon ? 'met' : 'unmet'}>{t('auth.password.rule.notCommon')}</Item>
-        <Item status={typed && checks.notPersonal ? 'met' : 'unmet'}>{t('auth.password.rule.notPersonal')}</Item>
-        <Item status={matchStatus}>{t('auth.password.rule.match')}</Item>
-        <Item status="info">{t('auth.password.rule.breach')}</Item>
+      <ul aria-live="polite">
+        <Rule
+          status={judge(checks.length)}
+          title={t('auth.password.ruleShort.length', limits)}
+          detail={t('auth.password.ruleDetail.length')}
+          aside={
+            <span
+              className={`text-mono-ui text-[11px] tabular-nums whitespace-nowrap ${checks.length ? 'text-phosphor-300' : 'text-ash-400'}`}
+              aria-label={t('auth.password.counter', { count, min: PASSWORD_MIN_LENGTH })}
+            >
+              {t('auth.password.lengthCount', { count, min: PASSWORD_MIN_LENGTH })}
+            </span>
+          }
+        />
+        <Rule status={judge(checks.notCommon)} title={t('auth.password.ruleShort.notCommon')} detail={t('auth.password.ruleDetail.notCommon')} />
+        <Rule status={judge(checks.notPersonal)} title={t('auth.password.ruleShort.notPersonal')} detail={t('auth.password.ruleDetail.notPersonal')} />
+        <Rule status={matchStatus} title={t('auth.password.ruleShort.match')} detail={t('auth.password.ruleDetail.match')} />
+        <Rule status="info" title={t('auth.password.ruleShort.breach')} detail={t('auth.password.ruleDetail.breach')} />
       </ul>
 
-      <p className="text-[11px] font-display uppercase tracking-wider text-ash-500">{t('auth.password.mayTitle')}</p>
-      <ul className="space-y-1.5">
-        <Item status="info">{t('auth.password.allow.characters')}</Item>
-        <Item status="info">{t('auth.password.allow.spaces')}</Item>
-        <Item status="info">{t('auth.password.allow.optional')}</Item>
-      </ul>
+      <p className="mt-1 pt-3 border-t border-border-subtle text-xs leading-relaxed text-ash-400">{t('auth.password.allowShort')}</p>
     </section>
   );
 }

@@ -449,9 +449,9 @@
       "checking": "Checking the link...",
       "continue": "Continue",
       "reset": {
-        "title": "New password",
-        "body": "Create a new password for {{email}}.",
-        "submit": "Save new password",
+        "title": "Set your password",
+        "body": "It's used to sign in with this email. Pick something easy to remember and hard to guess.",
+        "submit": "Save password",
         "busy": "Saving...",
         "doneTitle": "Password saved",
         "doneBody": "Your password was saved and other open sessions were signed out. Sign in with your email and the new password."

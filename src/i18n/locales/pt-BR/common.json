@@ -192,7 +192,7 @@
       "signOut": "Sair",
       "error": {
         "currentPassword": "A senha atual está incorreta.",
-        "emailInUse": "Esse e-mail já pertence a outra conta. Use outro endereço.",
+        "emailInUse": "Esse e-mail já é o login de outra conta do LimboOS (criada pelo cadastro novo ou pelo Google, por exemplo). Por isso o link de confirmação não seria enviado. Use outro e-mail. Se a outra conta estiver vazia, entre nela, apague-a em Conta e segurança e tente de novo aqui.",
         "samePassword": "A nova senha precisa ser diferente da atual.",
         "notLegacy": "Esta conta já usa um e-mail real."
       }

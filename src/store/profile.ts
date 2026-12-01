@@ -341,7 +341,7 @@ export async function signUpWithEmail(input: SignUpInput): Promise<LoginResult> 
         await rollbackAuthOnProfileFailure(user);
       }
     }
-    if (code === 'auth/email-already-in-use') {
+    if (code === 'auth/email-already-in-use' || code === 'functions/already-exists') {
       return { ok: false, error: 'email_in_use', message: i18n.t('auth.error.emailAlreadyRegistered', { ns: 'common' }) };
     }
     if (code === 'auth/invalid-email') {
@@ -437,10 +437,13 @@ export type CredentialUpgradeResult =
 /**
  * Conta antiga → credenciais reais, no mesmo uid (nada do progresso muda):
  * 1. reautentica com a senha atual (operações sensíveis exigem login recente);
- * 2. envia o link de confirmação para o e-mail novo (verifyBeforeUpdateEmail): o e-mail
+ * 2. confere no servidor se o e-mail novo já é login de outra conta. Com a proteção
+ *    contra enumeração do Firebase, verifyBeforeUpdateEmail não acusa e-mail em uso: só
+ *    deixa de enviar o link, e a pessoa ficaria presa esperando;
+ * 3. envia o link de confirmação para o e-mail novo (verifyBeforeUpdateEmail): o e-mail
  *    só troca quando a pessoa clica, então um endereço errado não tranca a conta;
- * 3. troca a senha;
- * 4. registra o e-mail pendente no perfil (Function), para a tela retomar o processo.
+ * 4. troca a senha;
+ * 5. registra o e-mail pendente no perfil (Function), para a tela retomar o processo.
  * Ao clicar no link, o Firebase encerra as sessões; o próximo login já é pelo e-mail
  * novo e syncMigratedEmail conclui a migração no perfil.
  */
@@ -453,16 +456,18 @@ export async function upgradeLegacyCredentials(input: CredentialUpgradeInput): P
   if (isLegacyAccountEmail(newEmail)) {
     return { ok: false, error: 'invalid_email', message: i18n.t('auth.error.invalidEmail', { ns: 'common' }) };
   }
-  let step: 'reauth' | 'email' | 'password' | 'record' = 'reauth';
+  let step: 'reauth' | 'check' | 'email' | 'password' | 'record' = 'reauth';
   try {
     await reauthenticateWithCredential(user!, EmailAuthProvider.credential(user!.email!, input.currentPassword));
+    step = 'check';
+    const { callFunction } = await import('../lib/functions');
+    await callFunction('upgradeLegacyCredentials', { action: 'check', pendingEmail: newEmail });
     step = 'email';
     applyAuthLanguage();
     await verifyBeforeUpdateEmail(user!, newEmail, actionCodeSettings());
     step = 'password';
     await updatePassword(user!, input.newPassword);
     step = 'record';
-    const { callFunction } = await import('../lib/functions');
     await callFunction('upgradeLegacyCredentials', { action: 'start', pendingEmail: newEmail });
     return { ok: true, pendingEmail: newEmail };
   } catch (err: unknown) {
@@ -475,7 +480,7 @@ export async function upgradeLegacyCredentials(input: CredentialUpgradeInput): P
     if (step === 'reauth' && isBadCredential(err)) {
       return { ok: false, error: 'wrong_password', message: i18n.t('auth.upgrade.error.currentPassword', { ns: 'common' }) };
     }
-    if (code === 'auth/email-already-in-use') {
+    if (code === 'auth/email-already-in-use' || code === 'functions/already-exists') {
       return { ok: false, error: 'email_in_use', message: i18n.t('auth.upgrade.error.emailInUse', { ns: 'common' }) };
     }
     if (code === 'auth/invalid-email' || code === 'auth/invalid-new-email' || code === 'auth/missing-new-email') {

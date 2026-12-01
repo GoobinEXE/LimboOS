@@ -192,7 +192,7 @@
       "signOut": "Sign out",
       "error": {
         "currentPassword": "The current password is incorrect.",
-        "emailInUse": "This email already belongs to another account. Use a different address.",
+        "emailInUse": "This email is already the login of another LimboOS account (created through the new sign-up or Google, for example), so the confirmation link would not be sent. Use a different email. If the other account is empty, sign in to it, delete it under Account and security, then try again here.",
         "samePassword": "The new password must differ from the current one.",
         "notLegacy": "This account already uses a real email."
       }

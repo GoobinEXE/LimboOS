@@ -8,6 +8,7 @@ import type {
   InviteSummary,
   WorkspaceMember,
 } from '../types/workspace';
+import { publicOrigin } from '../lib/publicUrl';
 
 export interface CreatedInvite {
   token: string;
@@ -25,7 +26,7 @@ export interface AcceptedInvite {
 
 /** Link que a pessoa convidada abre. */
 export function inviteUrl(token: string): string {
-  return `${window.location.origin}/convite/${encodeURIComponent(token)}`;
+  return `${publicOrigin()}/convite/${encodeURIComponent(token)}`;
 }
 
 /**

@@ -18,6 +18,7 @@ import {
 } from '../lib/appInfo';
 import { EASE_OUT } from '../lib/motion';
 import { LEGAL_PATHS, PRIVACY_VERSION, TERMS_VERSION } from '../legal/legal';
+import { copyText } from '../lib/clipboard';
 
 interface AboutDialogProps {
   open: boolean;
@@ -99,7 +100,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
       .filter(Boolean)
       .join('\n');
     try {
-      await navigator.clipboard.writeText(text);
+      await copyText(text);
       setCopyState('done');
     } catch {
       setCopyState('error');

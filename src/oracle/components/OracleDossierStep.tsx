@@ -27,6 +27,7 @@ import { oracleService } from '../../services/OracleService';
 import type { OracleAbility, PublicOracleSlotResponse } from '../../types/oracle';
 import RetroSpinner from '../../components/player/RetroSpinner';
 import OracleTableProgressCard from './OracleTableProgressCard';
+import { copyText } from '../../lib/clipboard';
 
 interface OracleDossierStepProps {
   slot: PublicOracleSlotResponse;
@@ -132,7 +133,7 @@ export default function OracleDossierStep({
 
   const handleCopyMd = async () => {
     try {
-      await navigator.clipboard.writeText(buildMarkdown());
+      await copyText(buildMarkdown());
       setCopiedMd(true);
       window.setTimeout(() => setCopiedMd(false), 2000);
     } catch {

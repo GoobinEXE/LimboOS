@@ -12,6 +12,8 @@ import type { Campaign } from '../../../data/campaigns';
 import { bindingLabels, type CampaignScope } from '../../lib/campaignResources';
 import { useAdminScope } from '../../context/AdminScopeContext';
 import MIcon from '../MIcon';
+import { saveTextFile } from '../../../lib/fileSave';
+import { copyText } from '../../../lib/clipboard';
 
 interface OracleTemplateListProps {
   templates: OracleTemplate[];
@@ -27,15 +29,7 @@ interface OracleTemplateListProps {
 }
 
 function downloadBlob(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void saveTextFile(content, filename, mime);
 }
 
 export default function OracleTemplateList({
@@ -74,7 +68,7 @@ export default function OracleTemplateList({
 
   const handleCopyPrompt = async () => {
     try {
-      await navigator.clipboard.writeText(ORACLE_AI_IMPORT_PROMPT);
+      await copyText(ORACLE_AI_IMPORT_PROMPT);
       onCopyAiPrompt?.();
     } catch {
       downloadBlob('oraculo-modelo-ia.md', ORACLE_AI_IMPORT_PROMPT, 'text/markdown;charset=utf-8');

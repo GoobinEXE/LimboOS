@@ -7,6 +7,7 @@ import type {
   OracleTemplate,
 } from '../../types/oracle';
 import { formatScore4, resolveSlotDisplayName, slugifyOracleId } from './markdownSheetParser';
+import { saveTextFile } from '../../lib/fileSave';
 
 function yamlSafe(val: string | number | boolean | null | undefined): string {
   const s = String(val ?? '')
@@ -334,13 +335,5 @@ export function downloadMarkdownFile(filename: string, content: string): void {
       .replace(/[^a-z0-9._-]+/g, '-')
       .replace(/^-+|-+$/g, '') || 'ficha-oraculo';
   const finalName = safeName.endsWith('.md') ? safeName : `${safeName}.md`;
-  const blob = new Blob([content], { type: 'text/markdown;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = finalName;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  void saveTextFile(content, finalName, 'text/markdown;charset=utf-8');
 }

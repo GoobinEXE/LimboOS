@@ -11,6 +11,7 @@ import type { MasterAccount } from '../../types/player';
 import { getIntlLocale } from '../../i18n/dateLocale';
 import { ADMIN_FADE, listItem, staggerDelay } from '../lib/motion';
 import MIcon from './MIcon';
+import { saveTextFile } from '../../lib/fileSave';
 
 interface LogEntry {
   id: string;
@@ -283,13 +284,7 @@ export default function SystemLogPanel({ compact = false, filterUids }: SystemLo
       message: e.message,
       metadata: e.metadata || null,
     }));
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `sys_log_${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveTextFile(JSON.stringify(data, null, 2), `sys_log_${new Date().toISOString().slice(0, 10)}.json`, 'application/json');
   };
 
   return (

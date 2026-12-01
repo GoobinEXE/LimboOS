@@ -18,6 +18,7 @@ import MIcon from '../MIcon';
 import OverlayPortal from '../OverlayPortal';
 import { useToast } from '../ToastProvider';
 import RetroSpinner from '../../../components/player/RetroSpinner';
+import { copyText as writeClipboard } from '../../../lib/clipboard';
 
 interface OracleSessionConsoleProps {
   session: OracleSession;
@@ -82,7 +83,7 @@ export default function OracleSessionConsole({
 
   const copyText = async (text: string, okMsg: string) => {
     try {
-      await navigator.clipboard.writeText(text);
+      await writeClipboard(text);
       toast.success(okMsg);
     } catch {
       toast.error(t('oracle.toast.copyFail'));

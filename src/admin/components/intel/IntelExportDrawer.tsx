@@ -4,6 +4,7 @@ import Screw from '../../../components/player/Screw';
 import OverlayPortal from '../OverlayPortal';
 import { ADMIN_SPRING } from '../../lib/motion';
 import MIcon from '../MIcon';
+import { copyText } from '../../../lib/clipboard';
 
 interface IntelExportDrawerProps {
   open: boolean;
@@ -67,7 +68,7 @@ export default function IntelExportDrawer({
                 <button
                   type="button"
                   onClick={() => {
-                    void navigator.clipboard.writeText(exportJSON);
+                    void copyText(exportJSON);
                     onCopied();
                   }}
                   className="w-full sm:w-auto bg-primary text-black px-12 py-4 text-[11px] font-display font-bold uppercase tracking-wider hover:bg-primary-container transition rounded-sm active:translate-y-px glow-orange shadow-lg flex items-center justify-center gap-3"

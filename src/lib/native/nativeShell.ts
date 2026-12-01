@@ -57,6 +57,10 @@ export function initNativeShell(): void {
     .then(({ initDeepLinks }) => initDeepLinks())
     .catch((err) => console.warn('[Native] links:', err));
 
+  void import('./externalLinks')
+    .then(({ initExternalLinks }) => initExternalLinks())
+    .catch((err) => console.warn('[Native] links externos:', err));
+
   void import('./keyboard')
     .then(({ initKeyboard }) => initKeyboard())
     .catch((err) => console.warn('[Native] teclado:', err));

@@ -5,6 +5,8 @@ import type { IntelItem } from '../../../types/intel';
 import OverlayPortal from '../OverlayPortal';
 import { saveQrRedirect } from '../../../store/firestore';
 import MIcon from '../MIcon';
+import { saveFile } from '../../../lib/fileSave';
+import { copyPngImage } from '../../../lib/clipboard';
 
 interface IntelQrModalProps {
   item: IntelItem | null;
@@ -46,11 +48,9 @@ export default function IntelQrModal({ item, onClose, onFeedback }: IntelQrModal
         ctx.fillStyle = 'white';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, padding, padding);
-        const pngFile = canvas.toDataURL('image/png');
-        const downloadLink = document.createElement('a');
-        downloadLink.download = `qrcode_${item?.id || 'intel'}.png`;
-        downloadLink.href = pngFile;
-        downloadLink.click();
+        canvas.toBlob((blob) => {
+          if (blob) void saveFile(blob, `qrcode_${item?.id || 'intel'}.png`);
+        }, 'image/png');
       }
     };
     img.src = dataUri;
@@ -70,17 +70,12 @@ export default function IntelQrModal({ item, onClose, onFeedback }: IntelQrModal
         ctx.fillStyle = 'white';
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(img, padding, padding);
-        canvas.toBlob(async (blob) => {
-          if (blob) {
-            try {
-              await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-              onFeedback({ type: 'success', text: t('intel.qr.copied') });
-            } catch (err) {
-              console.error('Failed to copy', err);
-              onFeedback({ type: 'error', text: t('intel.qr.copyFail') });
-            }
-          }
-        }, 'image/png');
+        copyPngImage(canvas)
+          .then(() => onFeedback({ type: 'success', text: t('intel.qr.copied') }))
+          .catch((err) => {
+            console.error('Failed to copy', err);
+            onFeedback({ type: 'error', text: t('intel.qr.copyFail') });
+          });
       }
     };
     img.src = dataUri;

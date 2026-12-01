@@ -24,6 +24,7 @@ import type {
   OracleTieBreakAudit,
   PublicOracleSlotResponse,
 } from '../types/oracle';
+import { publicOrigin } from '../lib/publicUrl';
 
 const TEMPLATES_COL = 'oracleTemplates';
 const SESSIONS_COL = 'oracleSessions';
@@ -118,14 +119,7 @@ export function normalizeOracleCode(raw: string): string {
 }
 
 export function oracleSlotUrl(slotCode: string): string {
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const isCapacitorNative =
-    origin.startsWith('capacitor://') || origin.startsWith('ionic://') || !origin;
-  const baseOrigin = isCapacitorNative
-    ? (import.meta.env.VITE_APP_URL as string | undefined)?.replace(/\/$/, '') ||
-      'https://limboos.web.app'
-    : origin;
-  return `${baseOrigin}/oraculo/${encodeURIComponent(normalizeOracleCode(slotCode))}`;
+  return `${publicOrigin()}/oraculo/${encodeURIComponent(normalizeOracleCode(slotCode))}`;
 }
 
 class OracleService {

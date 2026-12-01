@@ -17,6 +17,7 @@ import { adminPath } from '../lib/adminNavigation';
 import { useAdminNavigate } from '../hooks/useAdminRoute';
 import { useAdminScope } from '../context/AdminScopeContext';
 import MIcon from './MIcon';
+import { saveTextFile } from '../../lib/fileSave';
 
 type SortField = 'masterName' | 'role' | 'createdAt' | 'lastLogin';
 type SortDir = 'asc' | 'desc';
@@ -161,13 +162,7 @@ export default function UserRegistry({
       extension = 'csv';
     }
 
-    const blob = new Blob([content], { type: mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `limboos_accounts_${new Date().toISOString().slice(0, 10)}.${extension}`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveTextFile(content, `limboos_accounts_${new Date().toISOString().slice(0, 10)}.${extension}`, mimeType);
     setShowExportMenu(false);
     toast.success(t('accounts.toast.exportOk', { format: format.toUpperCase() }));
   };

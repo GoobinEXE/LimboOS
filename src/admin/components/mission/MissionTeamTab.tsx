@@ -7,6 +7,7 @@ import { inviteService, inviteUrl } from '../../../services/InviteService';
 import { useToast } from '../ToastProvider';
 import { useModal } from '../ConfirmModal';
 import RetroSpinner from '../../../components/player/RetroSpinner';
+import { copyText } from '../../../lib/clipboard';
 
 interface MissionTeamTabProps {
   campaign: Campaign;
@@ -77,7 +78,7 @@ export default function MissionTeamTab({ campaign, groups }: MissionTeamTabProps
       const url = inviteUrl(created.token);
       setLastLink({ kind, url });
       try {
-        await navigator.clipboard.writeText(url);
+        await copyText(url);
         toast.success(t('team.toast.copied'));
       } catch {
         toast.success(t('team.toast.created'));
@@ -105,7 +106,7 @@ export default function MissionTeamTab({ campaign, groups }: MissionTeamTabProps
       const url = inviteUrl(created.token);
       setLastLink({ kind: inv.kind, url });
       try {
-        await navigator.clipboard.writeText(url);
+        await copyText(url);
       } catch {
         /* sem permissão de clipboard: o link aparece no bloco superior */
       }
@@ -143,7 +144,7 @@ export default function MissionTeamTab({ campaign, groups }: MissionTeamTabProps
 
   const copy = async (url: string) => {
     try {
-      await navigator.clipboard.writeText(url);
+      await copyText(url);
       toast.success(t('team.toast.copied'));
     } catch {
       /* sem permissão de clipboard: o link continua visível para copiar à mão */

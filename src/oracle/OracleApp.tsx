@@ -141,7 +141,7 @@ export default function OracleApp() {
 
         if (!res.found) {
           setSlot(null);
-          setAccessError(t('oracle.access.notFound'));
+          setAccessError(t(res.reason === 'expired' ? 'oracle.access.expired' : 'oracle.access.notFound'));
         } else {
           setSlot(res);
           if (res.status === 'pending') {
@@ -156,8 +156,11 @@ export default function OracleApp() {
       } catch (err) {
         if (seq !== requestSeqRef.current) return;
         console.error('[OracleApp] getSlot failed:', err);
+        const errCode = (err as { code?: string })?.code || '';
         setAccessError(
-          isNetworkError(err) ? t('oracle.error.network') : t('oracle.error.unexpected'),
+          errCode.includes('resource-exhausted')
+            ? t('oracle.access.tooManyAttempts')
+            : isNetworkError(err) ? t('oracle.error.network') : t('oracle.error.unexpected'),
         );
       } finally {
         if (seq === requestSeqRef.current) {

@@ -600,7 +600,7 @@
       "passwordRequired": "Enter your password.",
       "passwordWeak": "The password does not meet the requirements below yet.",
       "passwordMismatch": "Passwords do not match.",
-      "passwordHint": "Long phrases are stronger and easier to remember. Spaces and accents are fine.",
+      "passwordHint": "Sentences with several words are strong and easy to remember.",
       "passwordBreached": "This password has appeared in data breaches ({{count}} times). Pick one you don't use anywhere else."
     },
     "placeholder": {
@@ -611,9 +611,11 @@
     },
     "password": {
       "rule": {
-        "length": "{{min}} characters or more",
-        "notCommon": "Not a common password or sequence",
-        "notPersonal": "Does not contain your name or email"
+        "length": "Be {{min}} to {{max}} characters long. Every letter, number, space, accent and punctuation mark counts as one character.",
+        "notCommon": "Not be common or predictable: no sequences (like 123456789012 or abcdefghijkl), no single repeated character (like aaaaaaaaaaaa) and no widely used passwords (like password1234).",
+        "notPersonal": "Not contain your name or parts of your email with 4 letters or more.",
+        "match": "Be typed again, exactly the same, in the confirmation field: upper and lower case, spaces (including at the start and end) and punctuation must match.",
+        "breach": "Not appear in known data breaches. This is checked when you submit, and the password never leaves your device."
       },
       "score": {
         "0": "Weak",
@@ -623,7 +625,27 @@
         "4": "Strong"
       },
       "met": "Met:",
-      "unmet": "Missing:"
+      "unmet": "Missing:",
+      "title": "Password requirements",
+      "mustTitle": "Your password must",
+      "mayTitle": "You can use",
+      "allow": {
+        "characters": "Upper and lower case letters, numbers, accents (á, ç, õ), punctuation and symbols like . , ; : ! ? @ # $ % & * - _ ( ) / and emojis.",
+        "spaces": "Spaces anywhere. A sentence with several words, like \"my cat sleeps on the blue couch\", makes a great password.",
+        "optional": "No character type is required: we never demand upper case, numbers or symbols. Length is what makes a password strong."
+      },
+      "counter_one": "(now: {{count}} character)",
+      "counter_other": "(now: {{count}} characters)",
+      "problem": {
+        "empty": "Create a password with {{min}} to {{max}} characters. See every requirement right below.",
+        "short_one": "{{count}} more character needed: the password has {{length}} and the minimum is {{min}}. Spaces and punctuation count too.",
+        "short_other": "{{count}} more characters needed: the password has {{length}} and the minimum is {{min}}. Spaces and punctuation count too.",
+        "long": "The password has {{count}} characters and the maximum is {{max}}. Delete a few to continue.",
+        "common": "This password is too common or predictable (a sequence, a repeated character or a widely used password). Choose another one.",
+        "personal": "The password cannot contain your name or parts of your email. Change that part.",
+        "confirmEmpty": "Type the password again to confirm it.",
+        "mismatch": "The confirmation does not match the password. They must be exactly the same, including upper and lower case, spaces and punctuation. Use the eye icon to check."
+      }
     },
     "provider": {
       "signupVia": "Or sign up with",

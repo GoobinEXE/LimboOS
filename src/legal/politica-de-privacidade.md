@@ -23,7 +23,7 @@ Dentro de cada mesa, o mestre decide que conteúdo cria e que anotações faz so
 | Uso | telas abertas, eventos de reprodução, erros e tempo de carregamento | coletados só depois do seu aceite no aviso de métricas |
 | Técnicos | endereço IP e registros de acesso mantidos pelos provedores de infraestrutura | coletados automaticamente |
 
-No cadastro pedimos o mês e o ano de nascimento só para calcular a faixa etária. O servidor guarda a faixa e descarta o mês e o ano.
+No cadastro pedimos o dia, o mês e o ano de nascimento só para calcular a faixa etária. O servidor guarda a faixa e descarta a data.
 
 Quando você entra com Google ou Apple, recebemos apenas os dados que o provedor libera: e-mail, nome e identificador. Com Apple, você pode ocultar o e-mail real; nesse caso recebemos um endereço de retransmissão da Apple.
 

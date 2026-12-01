@@ -3,24 +3,34 @@ import { MINIMUM_AGE } from './legal';
 /** Idade a partir da qual a conta deixa de ser de adolescente. */
 export const ADULT_AGE = 18;
 
-/** Faixa etária guardada no aceite. Mês e ano de nascimento não vão para o banco. */
+/** Faixa etária guardada no aceite. A data de nascimento não vai para o banco. */
 export type AgeBracket = 'child' | 'teen' | 'adult';
 
 export interface BirthInput {
+  day: number | null;
   month: number | null;
   year: number | null;
 }
 
+/** Dias do mês (28 a 31); sem mês ou ano escolhidos, 31. */
+export function daysInMonth(month: number | null, year: number | null): number {
+  if (!month) return 31;
+  return new Date(Date.UTC(year ?? 2000, month, 0)).getUTCDate();
+}
+
 /**
- * Mesma conta de backend/functions/legalAge.js: no mês do aniversário a idade conta
- * como ainda não completada, para não liberar quem pode ter um ano a menos.
+ * Idade completa, mesma conta de backend/functions/legalAge.js com o dia informado.
+ * Devolve null com data incompleta, inexistente (31 de abril) ou no futuro.
  */
-export function ageFrom({ month, year }: BirthInput, now = new Date()): number | null {
-  if (!month || !year) return null;
+export function ageFrom({ day, month, year }: BirthInput, now = new Date()): number | null {
+  if (!day || !month || !year) return null;
   const nowYear = now.getUTCFullYear();
   if (month < 1 || month > 12 || year < nowYear - 120 || year > nowYear) return null;
+  if (day < 1 || day > daysInMonth(month, year)) return null;
+  if (Date.UTC(year, month - 1, day) > now.getTime()) return null;
   const nowMonth = now.getUTCMonth() + 1;
-  return nowYear - year - (nowMonth > month ? 0 : 1);
+  const hadBirthday = nowMonth > month || (nowMonth === month && now.getUTCDate() >= day);
+  return nowYear - year - (hadBirthday ? 0 : 1);
 }
 
 export function ageBracket(birth: BirthInput, now = new Date()): AgeBracket | null {

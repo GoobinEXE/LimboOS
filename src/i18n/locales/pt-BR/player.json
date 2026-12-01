@@ -600,7 +600,7 @@
       "passwordRequired": "Informe a senha.",
       "passwordWeak": "A senha ainda não atende aos requisitos abaixo.",
       "passwordMismatch": "As senhas não coincidem.",
-      "passwordHint": "Frases longas são mais fortes e mais fáceis de lembrar. Espaços e acentos valem.",
+      "passwordHint": "Frases com várias palavras são fortes e fáceis de lembrar.",
       "passwordBreached": "Essa senha já apareceu em vazamentos de dados ({{count}} vezes). Escolha outra que você não use em nenhum lugar."
     },
     "placeholder": {
@@ -611,9 +611,11 @@
     },
     "password": {
       "rule": {
-        "length": "{{min}} caracteres ou mais",
-        "notCommon": "Não é uma senha comum ou sequência",
-        "notPersonal": "Não contém seu nome nem seu e-mail"
+        "length": "Ter de {{min}} a {{max}} caracteres. Cada letra, número, espaço, acento e sinal de pontuação conta como um caractere.",
+        "notCommon": "Não ser uma senha comum ou previsível: nada de sequência (como 123456789012 ou abcdefghijkl), de um mesmo caractere repetido (como aaaaaaaaaaaa) ou de senhas muito usadas (como senha1234567).",
+        "notPersonal": "Não conter o seu nome nem pedaços do seu e-mail com 4 letras ou mais.",
+        "match": "Ser digitada de novo, exatamente igual, no campo de confirmação: as maiúsculas e minúsculas, os espaços (inclusive no começo e no fim) e a pontuação precisam bater.",
+        "breach": "Não ter aparecido em vazamentos de dados. Isso é conferido quando você envia, sem que a senha saia do seu aparelho."
       },
       "score": {
         "0": "Fraca",
@@ -623,7 +625,27 @@
         "4": "Forte"
       },
       "met": "Cumprido:",
-      "unmet": "Pendente:"
+      "unmet": "Pendente:",
+      "title": "Requisitos da senha",
+      "mustTitle": "A senha precisa",
+      "mayTitle": "Você pode usar",
+      "allow": {
+        "characters": "Letras maiúsculas e minúsculas, números, acentos (á, ç, õ), pontuação e símbolos como . , ; : ! ? @ # $ % & * - _ ( ) / e emojis.",
+        "spaces": "Espaços em qualquer lugar. Uma frase com várias palavras, como \"meu gato dorme no sofá azul\", é uma ótima senha.",
+        "optional": "Nenhum tipo de caractere é obrigatório: não exigimos maiúscula, número nem símbolo. O que deixa a senha forte é o tamanho."
+      },
+      "counter_one": "(agora: {{count}} caractere)",
+      "counter_other": "(agora: {{count}} caracteres)",
+      "problem": {
+        "empty": "Crie uma senha de {{min}} a {{max}} caracteres. Confira todos os requisitos logo abaixo.",
+        "short_one": "Falta {{count}} caractere: a senha tem {{length}} e o mínimo é {{min}}. Espaços e pontuação também contam.",
+        "short_other": "Faltam {{count}} caracteres: a senha tem {{length}} e o mínimo é {{min}}. Espaços e pontuação também contam.",
+        "long": "A senha tem {{count}} caracteres e o máximo é {{max}}. Apague alguns para continuar.",
+        "common": "Essa senha é comum ou previsível demais (sequência, caractere repetido ou senha muito usada). Escolha outra.",
+        "personal": "A senha não pode conter o seu nome nem pedaços do seu e-mail. Troque essa parte.",
+        "confirmEmpty": "Digite a senha de novo para confirmar.",
+        "mismatch": "A confirmação está diferente da senha. Elas precisam ser exatamente iguais, inclusive maiúsculas e minúsculas, espaços e pontuação. Use o ícone de olho para conferir."
+      }
     },
     "provider": {
       "signupVia": "Ou cadastre-se com",

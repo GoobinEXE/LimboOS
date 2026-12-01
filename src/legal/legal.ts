@@ -47,7 +47,7 @@ export interface LegalAcceptance {
   privacyVersion?: string;
   acceptedAt?: unknown;
   ageConfirmed?: boolean;
-  /** Faixa etária calculada pelo servidor no aceite (mês e ano não são gravados). */
+  /** Faixa etária calculada pelo servidor no aceite (a data de nascimento não é gravada). */
   ageBracket?: 'teen' | 'adult';
   guardianConsent?: boolean;
 }

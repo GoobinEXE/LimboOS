@@ -294,9 +294,11 @@
       "title": "Slot Code",
       "hint": "Enter the individual code sent by your GM to take the blind questionnaire or view your assigned sheet.",
       "codeLabel": "Slot code",
-      "placeholder": "E.G. ORC-K9M2",
+      "placeholder": "E.G. ORC-K9M2XQ7P",
       "submit": "Open Oracle",
       "notFound": "Code not found. Double-check with your GM.",
+      "expired": "This code has expired. Ask your GM for a new slot.",
+      "tooManyAttempts": "Too many invalid codes in a row. Wait a few minutes and try again.",
       "backToApp": "Back to sign in"
     },
     "flow": {
@@ -434,10 +436,11 @@
   },
   "ageGate": {
     "legend": "Date of birth",
+    "day": "Day",
     "month": "Month",
     "year": "Year",
     "hint": "We keep only your age range, not the date.",
-    "birthRequired": "Enter your birth month and year.",
+    "birthRequired": "Enter your birth day, month and year.",
     "underage": "LimboOS is for people aged {{age}} or older. You cannot continue.",
     "guardianLabel": "I am under 18 and my parent or legal guardian has allowed me to use LimboOS.",
     "guardianRequired": "Confirm your guardian’s permission to continue."

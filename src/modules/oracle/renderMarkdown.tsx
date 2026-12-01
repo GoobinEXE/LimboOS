@@ -1,5 +1,12 @@
 import React from 'react';
 
+/** Só links http(s), mailto e caminhos internos; o resto (javascript:, data:...) vira texto. */
+function safeHref(raw: string): string | null {
+  const url = raw.trim();
+  if (url.startsWith('/') || url.startsWith('#')) return url;
+  return /^(https?:|mailto:)/i.test(url) ? url : null;
+}
+
 function renderInline(text: string, depth = 0): React.ReactNode[] {
   if (!text) return [];
   if (depth > 4) return [text];
@@ -71,8 +78,10 @@ function renderInline(text: string, depth = 0): React.ReactNode[] {
     } else if (match[9] !== undefined && match[10] !== undefined) {
       const isImage = match[8] === '!';
       const label = restoreEscapes(match[9]);
-      const url = restoreEscapes(match[10]);
-      if (isImage) {
+      const url = safeHref(restoreEscapes(match[10]));
+      if (!url) {
+        nodes.push(isImage ? `[Imagem: ${label}]` : <React.Fragment key={key++}>{renderInline(label, depth + 1)}</React.Fragment>);
+      } else if (isImage) {
         nodes.push(
           <a
             key={key++}

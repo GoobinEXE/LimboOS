@@ -14,7 +14,7 @@ Todo o conteúdo narrativo é ficção. Personagens, empresas, mensagens, alerta
 
 ## 2. Quem pode usar
 
-Você precisa ter pelo menos 13 anos para criar uma conta. O cadastro pede o mês e o ano de nascimento e não segue para quem tem menos de 13. Se tiver entre 13 e 17 anos, você só usa o LimboOS depois de confirmar que mãe, pai ou responsável legal autorizou, e essa pessoa passa a responder por esse uso. Informar data de nascimento falsa viola estes termos, e contas de menores de 13 anos serão excluídas quando identificadas.
+Você precisa ter pelo menos 13 anos para criar uma conta. O cadastro pede o dia, o mês e o ano de nascimento e não segue para quem tem menos de 13. Se tiver entre 13 e 17 anos, você só usa o LimboOS depois de confirmar que mãe, pai ou responsável legal autorizou, e essa pessoa passa a responder por esse uso. Informar data de nascimento falsa viola estes termos, e contas de menores de 13 anos serão excluídas quando identificadas.
 
 Uma conta é pessoal. Não compartilhe a senha nem crie contas em nome de terceiros sem autorização deles.
 

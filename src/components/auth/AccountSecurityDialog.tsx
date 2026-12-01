@@ -19,7 +19,7 @@ import {
 } from '../../lib/analyticsConsent';
 import { AuthAlert, ConsentCheckbox, PasswordField, SubmitButton, useToggle } from './authUi';
 import { countPasswordBreaches, evaluatePassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './passwordPolicy';
-import { PasswordMeter } from './SignUpView';
+import PasswordRequirements, { confirmProblem, passwordProblem } from './PasswordRequirements';
 
 interface AccountSecurityDialogProps {
   open: boolean;
@@ -244,9 +244,10 @@ function ChangePasswordForm({ info, displayName, busy, setBusy }: FormProps & { 
     e.preventDefault();
     const nextErrors: typeof errors = {};
     if (!current) nextErrors.current = t('auth.field.passwordRequired');
-    if (!evaluation.ok) nextErrors.next = t('auth.field.passwordWeak');
+    if (!evaluation.ok) nextErrors.next = passwordProblem(t, next, evaluation.checks) ?? t('auth.field.passwordWeak');
     else if (next === current) nextErrors.next = t('accountSecurity.password.same');
-    if (confirm !== next) nextErrors.confirm = t('auth.field.passwordMismatch');
+    const confirmError = confirmProblem(t, next, confirm);
+    if (confirmError) nextErrors.confirm = confirmError;
     setErrors(nextErrors);
     setFormError(null);
     setDone(false);
@@ -300,26 +301,23 @@ function ChangePasswordForm({ info, displayName, busy, setBusy }: FormProps & { 
         onToggleVisible={toggleVisible}
         fieldError={errors.current}
       />
-      <div className="space-y-3">
-        <PasswordField
-          id="security-next"
-          label={t('auth.field.newPassword')}
-          icon={KeyRound}
-          autoComplete="new-password"
-          maxLength={PASSWORD_MAX_LENGTH}
-          placeholder={t('auth.placeholder.newPassword', { min: PASSWORD_MIN_LENGTH })}
-          hint={t('auth.field.passwordHint')}
-          value={next}
-          onChange={(e) => {
-            setNext(e.target.value);
-            setErrors((prev) => ({ ...prev, next: undefined }));
-          }}
-          visible={visible}
-          onToggleVisible={toggleVisible}
-          fieldError={errors.next}
-        />
-        <PasswordMeter password={next} score={evaluation.score} checks={evaluation.checks} />
-      </div>
+      <PasswordField
+        id="security-next"
+        label={t('auth.field.newPassword')}
+        icon={KeyRound}
+        autoComplete="new-password"
+        maxLength={PASSWORD_MAX_LENGTH}
+        placeholder={t('auth.placeholder.newPassword', { min: PASSWORD_MIN_LENGTH })}
+        hint={t('auth.field.passwordHint')}
+        value={next}
+        onChange={(e) => {
+          setNext(e.target.value);
+          setErrors((prev) => ({ ...prev, next: undefined }));
+        }}
+        visible={visible}
+        onToggleVisible={toggleVisible}
+        fieldError={errors.next}
+      />
       <PasswordField
         id="security-confirm"
         label={t('auth.field.confirmPassword')}
@@ -334,6 +332,7 @@ function ChangePasswordForm({ info, displayName, busy, setBusy }: FormProps & { 
         onToggleVisible={toggleVisible}
         fieldError={errors.confirm}
       />
+      <PasswordRequirements password={next} confirm={confirm} evaluation={evaluation} />
       <AuthAlert message={formError} />
       <AuthAlert tone="success" message={done ? t('accountSecurity.password.done') : null} />
       <SubmitButton busy={busy} busyLabel={t('accountSecurity.saving')} disabled={busy}>

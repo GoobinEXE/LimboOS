@@ -292,6 +292,7 @@ export interface SignUpInput {
   name: string;
   email: string;
   password: string;
+  birthDay: number;
   birthMonth: number;
   birthYear: number;
   guardianConsent: boolean;
@@ -320,7 +321,7 @@ export async function signUpWithEmail(input: SignUpInput): Promise<LoginResult> 
   try {
     ({ user } = await createUserWithEmailAndPassword(auth, email, input.password));
     await updateProfile(user, { displayName: name });
-    await recordLegalAcceptance({ birthMonth: input.birthMonth, birthYear: input.birthYear, guardianConsent: input.guardianConsent, displayName: name });
+    await recordLegalAcceptance({ birthDay: input.birthDay, birthMonth: input.birthMonth, birthYear: input.birthYear, guardianConsent: input.guardianConsent, displayName: name });
     const account = await ensureUserProfile(user);
     if (account.masterName !== name) {
       await updateDoc(doc(db, 'users', user.uid), { masterName: name, displayName: name }).catch(() => undefined);
@@ -400,16 +401,18 @@ export async function resendVerificationEmail(): Promise<{ ok: boolean; message?
 
 /** Registra o aceite das versões atuais dos termos e da política (Function acceptLegalTerms). */
 export async function recordLegalAcceptance(opts: {
+  birthDay: number;
   birthMonth: number;
   birthYear: number;
   guardianConsent: boolean;
   displayName?: string;
 }): Promise<void> {
   const { callFunction } = await import('../lib/functions');
-  // Mês e ano só servem para o servidor calcular a faixa etária; não são gravados.
+  // A data só serve para o servidor calcular a faixa etária; não é gravada.
   await callFunction('acceptLegalTerms', {
     termsVersion: TERMS_VERSION,
     privacyVersion: PRIVACY_VERSION,
+    birthDay: opts.birthDay,
     birthMonth: opts.birthMonth,
     birthYear: opts.birthYear,
     guardianConsent: opts.guardianConsent,

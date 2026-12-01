@@ -261,6 +261,8 @@ export interface PublicOracleSlotSummary {
 
 export interface PublicOracleSlotResponse {
   found: boolean;
+  /** 'expired' quando a vaga está pendente numa sessão vencida. */
+  reason?: 'expired';
   slotCode?: string;
   slotLabel?: string | null;
   sessionTitle?: string;

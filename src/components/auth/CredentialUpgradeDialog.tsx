@@ -13,6 +13,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from './passwordPolicy';
+import PasswordRequirements, { confirmProblem, passwordProblem } from './PasswordRequirements';
 
 interface CredentialUpgradeDialogProps {
   user: User;
@@ -50,8 +51,9 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
     if (!email.trim()) next.email = tPlayer('auth.field.emailRequired');
     else if (!looksLikeEmail(email) || email.trim().toLowerCase().endsWith('@limboos.local')) next.email = tPlayer('auth.field.emailInvalid');
     if (!currentPassword) next.current = tPlayer('auth.field.passwordRequired');
-    if (!evaluation.ok) next.password = tPlayer('auth.field.passwordWeak');
-    if (confirm !== newPassword) next.confirm = tPlayer('auth.field.passwordMismatch');
+    if (!evaluation.ok) next.password = passwordProblem(tPlayer, newPassword, evaluation.checks) ?? tPlayer('auth.field.passwordWeak');
+    const confirmError = confirmProblem(tPlayer, newPassword, confirm);
+    if (confirmError) next.confirm = confirmError;
     if (newPassword && newPassword === currentPassword) next.password = t('auth.upgrade.error.samePassword');
     setErrors(next);
     if (Object.keys(next).length) return;
@@ -178,6 +180,7 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
               onToggleVisible={toggleShowPasswords}
               fieldError={errors.confirm}
             />
+            <PasswordRequirements password={newPassword} confirm={confirm} evaluation={evaluation} />
             <AuthAlert message={formError} />
             <SubmitButton busy={busy} busyLabel={t('auth.upgrade.busy')}>
               {t('auth.upgrade.submit')}

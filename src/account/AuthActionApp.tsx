@@ -17,6 +17,7 @@ import {
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
 } from '../components/auth/passwordPolicy';
+import PasswordRequirements, { confirmProblem, passwordProblem } from '../components/auth/PasswordRequirements';
 import { requestPasswordReset } from '../store/profile';
 
 type Phase =
@@ -181,8 +182,9 @@ function ResetPasswordForm({
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const next: typeof fieldError = {};
-    if (!evaluation.ok) next.password = tPlayer('auth.field.passwordWeak');
-    if (confirm !== password) next.confirm = tPlayer('auth.field.passwordMismatch');
+    if (!evaluation.ok) next.password = passwordProblem(tPlayer, password, evaluation.checks) ?? tPlayer('auth.field.passwordWeak');
+    const confirmError = confirmProblem(tPlayer, password, confirm);
+    if (confirmError) next.confirm = confirmError;
     setFieldError(next);
     if (next.password || next.confirm) return;
     setBusy(true);
@@ -227,7 +229,10 @@ function ResetPasswordForm({
         autoFocus
         placeholder={tPlayer('auth.placeholder.newPassword', { min: PASSWORD_MIN_LENGTH })}
         value={password}
-        onChange={(e) => setPassword(e.target.value)}
+        onChange={(e) => {
+          setPassword(e.target.value);
+          setFieldError((p) => ({ ...p, password: undefined }));
+        }}
         visible={visible}
         onToggleVisible={toggleVisible}
         fieldError={fieldError.password}
@@ -239,11 +244,15 @@ function ResetPasswordForm({
         icon={KeyRound}
         autoComplete="new-password"
         value={confirm}
-        onChange={(e) => setConfirm(e.target.value)}
+        onChange={(e) => {
+          setConfirm(e.target.value);
+          setFieldError((p) => ({ ...p, confirm: undefined }));
+        }}
         visible={visible}
         onToggleVisible={toggleVisible}
         fieldError={fieldError.confirm}
       />
+      <PasswordRequirements password={password} confirm={confirm} evaluation={evaluation} />
       <AuthAlert message={error} />
       <SubmitButton busy={busy} busyLabel={t('account.action.reset.busy')}>
         {t('account.action.reset.submit')}

@@ -200,7 +200,7 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
     setBusy(true);
     setError(null);
     try {
-      await recordLegalAcceptance({ birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent });
+      await recordLegalAcceptance({ birthDay: age.day!, birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent });
     } catch (err) {
       console.warn('[Legal] Falha ao registrar aceite:', err);
       setError(t('legal.gate.error'));

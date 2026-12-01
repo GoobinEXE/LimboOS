@@ -33,7 +33,10 @@ export const EMPTY_ITEM: Omit<IntelItem, 'id'> = {
 
 export type IntelFormData = Omit<IntelItem, 'id'> & { id: string };
 
-/** Gera um ID estável a partir do título (slug). */
+/**
+ * Gera o ID a partir do título com um sufixo aleatório. O ID vai impresso no QR e
+ * funciona como código de desbloqueio, então não pode ser adivinhado pelo título.
+ */
 export const slugifyIntelId = (title: string): string => {
   const base = title
     .normalize('NFD')
@@ -41,8 +44,10 @@ export const slugifyIntelId = (title: string): string => {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
     .replace(/^_+|_+$/g, '')
-    .slice(0, 48);
-  return base || `item_${Date.now()}`;
+    .slice(0, 40);
+  const bytes = crypto.getRandomValues(new Uint8Array(6));
+  const suffix = Array.from(bytes, (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join('');
+  return `${base || 'item'}_${suffix}`;
 };
 
 export const detectTypeFromUrl = (url: string): IntelType => {

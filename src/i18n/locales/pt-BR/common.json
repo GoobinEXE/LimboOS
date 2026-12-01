@@ -294,9 +294,11 @@
       "title": "Código de Vaga",
       "hint": "Informe o código individual enviado pelo mestre para responder ao questionário ou consultar sua ficha designada.",
       "codeLabel": "Código da vaga",
-      "placeholder": "EX: ORC-K9M2",
+      "placeholder": "EX: ORC-K9M2XQ7P",
       "submit": "Acessar Oráculo",
       "notFound": "Código não localizado. Confira com o mestre se foi digitado corretamente.",
+      "expired": "Este código venceu. Peça ao mestre uma vaga nova.",
+      "tooManyAttempts": "Muitos códigos inválidos seguidos. Aguarde alguns minutos e tente de novo.",
       "backToApp": "Voltar ao login"
     },
     "flow": {
@@ -434,10 +436,11 @@
   },
   "ageGate": {
     "legend": "Data de nascimento",
+    "day": "Dia",
     "month": "Mês",
     "year": "Ano",
     "hint": "Guardamos só a faixa etária, não a data.",
-    "birthRequired": "Informe o mês e o ano de nascimento.",
+    "birthRequired": "Informe o dia, o mês e o ano de nascimento.",
     "underage": "O LimboOS é para quem tem {{age}} anos ou mais. Não é possível continuar.",
     "guardianLabel": "Tenho menos de 18 anos e minha mãe, meu pai ou responsável legal autorizou o uso do LimboOS.",
     "guardianRequired": "Confirme a autorização do responsável para continuar."

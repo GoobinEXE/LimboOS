@@ -1,15 +1,16 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AtSign, Check, KeyRound, Lock, User, X } from 'lucide-react';
+import { AtSign, Check, KeyRound, Lock, User } from 'lucide-react';
 import { signUpWithEmail } from '../../store/profile';
 import type { MasterAccount } from '../../types/player';
 import type { LegalDocKind } from '../../legal/legal';
 import { setMinorAccount } from '../../lib/analyticsConsent';
 import { ageBracket } from '../../legal/age';
-import AgeFields, { ageError, EMPTY_AGE, type AgeValue } from './AgeFields';
+import AgeFields, { ageError, EMPTY_AGE, firstMissingBirthField, type AgeValue } from './AgeFields';
 import LegalReaderDialog from './LegalReaderDialog';
 import { AuthAlert, AuthField, ConsentCheckbox, PasswordField, SubmitButton, useToggle } from './authUi';
-import { countPasswordBreaches, evaluatePassword, looksLikeEmail, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type PasswordCheck } from './passwordPolicy';
+import { countPasswordBreaches, evaluatePassword, looksLikeEmail, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './passwordPolicy';
+import PasswordRequirements, { confirmProblem, passwordProblem } from './PasswordRequirements';
 
 interface SignUpViewProps {
   busy: boolean;
@@ -70,8 +71,9 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
     else if (/[<>{}"`=]/.test(trimmedName)) next.name = t('auth.field.nameChars');
     if (!email.trim()) next.email = t('auth.field.emailRequired');
     else if (!looksLikeEmail(email)) next.email = t('auth.field.emailInvalid');
-    if (!evaluation.ok) next.password = t('auth.field.passwordWeak');
-    if (confirm !== password) next.confirm = t('auth.field.passwordMismatch');
+    if (!evaluation.ok) next.password = passwordProblem(t, password, evaluation.checks) ?? t('auth.field.passwordWeak');
+    const confirmError = confirmProblem(t, password, confirm);
+    if (confirmError) next.confirm = confirmError;
     if (!termsAccepted) next.terms = t('auth.signup.termsRequired');
     if (ageError(age)) next.age = 'age';
     return next;
@@ -87,7 +89,7 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
       const order: FieldKey[] = ['name', 'email', 'password', 'confirm', 'terms', 'age'];
       const first = order.find((key) => next[key]);
       const target = first === 'age'
-        ? ageError(age) === 'guardian' ? 'signup-guardian' : age.month ? 'signup-birth-year' : 'signup-birth-month'
+        ? ageError(age) === 'guardian' ? 'signup-guardian' : `signup-birth-${firstMissingBirthField(age)}`
         : `signup-${first}`;
       document.getElementById(target)?.focus();
       return;
@@ -104,7 +106,7 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
     }
     const teen = ageBracket(age) === 'teen';
     setMinorAccount(teen);
-    const result = await signUpWithEmail({ name, email, password, birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent });
+    const result = await signUpWithEmail({ name, email, password, birthDay: age.day!, birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent });
     setBusy(false);
     if (!result.ok) {
       const fail = result as Extract<typeof result, { ok: false }>;
@@ -182,26 +184,23 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
           )}
         </div>
 
-        <div className="space-y-3">
-          <PasswordField
-            id="signup-password"
-            label={t('auth.field.newPassword')}
-            icon={Lock}
-            autoComplete="new-password"
-            maxLength={PASSWORD_MAX_LENGTH}
-            placeholder={t('auth.placeholder.newPassword', { min: PASSWORD_MIN_LENGTH })}
-            hint={t('auth.field.passwordHint')}
-            value={password}
-            onChange={(e) => {
-              setPassword(e.target.value);
-              clear('password');
-            }}
-            visible={showPassword}
-            onToggleVisible={toggleShowPassword}
-            fieldError={errors.password}
-          />
-          <PasswordMeter password={password} score={evaluation.score} checks={evaluation.checks} />
-        </div>
+        <PasswordField
+          id="signup-password"
+          label={t('auth.field.newPassword')}
+          icon={Lock}
+          autoComplete="new-password"
+          maxLength={PASSWORD_MAX_LENGTH}
+          placeholder={t('auth.placeholder.newPassword', { min: PASSWORD_MIN_LENGTH })}
+          hint={t('auth.field.passwordHint')}
+          value={password}
+          onChange={(e) => {
+            setPassword(e.target.value);
+            clear('password');
+          }}
+          visible={showPassword}
+          onToggleVisible={toggleShowPassword}
+          fieldError={errors.password}
+        />
 
         <PasswordField
           id="signup-confirm"
@@ -218,6 +217,8 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
           onToggleVisible={toggleShowPassword}
           fieldError={errors.confirm}
         />
+
+        <PasswordRequirements password={password} confirm={confirm} evaluation={evaluation} />
 
         <fieldset className="space-y-3 pt-1">
           <legend className="sr-only">{t('auth.signup.consentLegend')}</legend>
@@ -273,45 +274,5 @@ function DocLink({ onClick, read, children }: { onClick: () => void; read: boole
       {children}
       {read && <Check size={12} className="inline ml-0.5 -mt-0.5 text-phosphor-300" aria-label={t('auth.signup.docRead')} />}
     </button>
-  );
-}
-
-const SCORE_COLORS = ['bg-error', 'bg-error', 'bg-accent', 'bg-phosphor-500', 'bg-phosphor-300'];
-
-export function PasswordMeter({ password, score, checks }: { password: string; score: number; checks: PasswordCheck }) {
-  const { t } = useTranslation('player');
-  if (!password) return null;
-  const items: Array<[keyof PasswordCheck, string]> = [
-    ['length', t('auth.password.rule.length', { min: PASSWORD_MIN_LENGTH })],
-    ['notCommon', t('auth.password.rule.notCommon')],
-    ['notPersonal', t('auth.password.rule.notPersonal')],
-  ];
-  return (
-    <div className="space-y-2" aria-live="polite">
-      <div className="flex items-center gap-3">
-        <div className="flex-1 grid grid-cols-4 gap-1" aria-hidden>
-          {[0, 1, 2, 3].map((i) => (
-            <span
-              key={i}
-              className={`h-1 rounded-full transition-colors duration-200 ${i < Math.max(score, 1) ? SCORE_COLORS[score] : 'bg-surface-sunken'}`}
-            />
-          ))}
-        </div>
-        <span className="text-[11px] font-display uppercase tracking-wider text-ash-400 w-20 text-right">
-          {t(`auth.password.score.${score}`)}
-        </span>
-      </div>
-      <ul className="grid grid-cols-1 gap-y-1">
-        {items.map(([key, label]) => (
-          <li key={key} className={`flex items-center gap-1.5 text-xs ${checks[key] ? 'text-phosphor-300' : 'text-ash-500'}`}>
-            {checks[key] ? <Check size={12} aria-hidden /> : <X size={12} aria-hidden />}
-            <span>
-              <span className="sr-only">{checks[key] ? t('auth.password.met') : t('auth.password.unmet')} </span>
-              {label}
-            </span>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

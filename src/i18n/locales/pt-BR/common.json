@@ -177,7 +177,7 @@
     },
     "upgrade": {
       "title": "Atualize seu acesso",
-      "body": "Sua conta foi criada com o ID de agente \"{{id}}\", um formato de login que o LimboOS não usa mais. Cadastre um e-mail real e uma senha nova para continuar.",
+      "body": "Sua conta foi criada com o ID de agente \"{{id}}\", um formato de login que o LimboOS não usa mais. Cadastre seu e-mail para continuar.",
       "keepData": "Seus agentes, mesas, intel e conquistas continuam na mesma conta. Só o jeito de entrar muda.",
       "emailLabel": "Seu e-mail",
       "emailHint": "Você vai receber um link para confirmar. Depois disso, entra com este e-mail.",
@@ -186,16 +186,65 @@
       "busy": "Atualizando...",
       "waitingTitle": "Confirme o novo e-mail",
       "waitingBody": "Enviamos um link para {{email}}. A troca só vale depois que você clicar nele.",
-      "waitingNext": "Ao confirmar, a sessão atual é encerrada e você entra com o novo e-mail e a senha que acabou de criar. Não chegou? Veja o spam ou reenvie.",
-      "resendOrChange": "Reenviar ou usar outro e-mail",
+      "waitingNext": "Ao confirmar, a sessão atual é encerrada e você entra com o novo e-mail e a sua senha. Não chegou? Veja o spam ou envie de novo.",
       "backToWaiting": "Voltar",
       "signOut": "Sair",
       "error": {
         "currentPassword": "A senha atual está incorreta.",
-        "emailInUse": "Esse e-mail já é o login de outra conta do LimboOS (criada pelo cadastro novo ou pelo Google, por exemplo). Por isso o link de confirmação não seria enviado. Use outro e-mail. Se a outra conta estiver vazia, entre nela, apague-a em Conta e segurança e tente de novo aqui.",
+        "emailInUse": "Esse e-mail já é o login de outra conta do LimboOS, por isso o link de confirmação não seria enviado. Se essa outra conta também é sua (criada pelo Google, por exemplo), junte as duas. Se não, use outro e-mail.",
         "samePassword": "A nova senha precisa ser diferente da atual.",
-        "notLegacy": "Esta conta já usa um e-mail real."
+        "notLegacy": "Esta conta já usa um e-mail real.",
+        "recentLogin": "Por segurança, confirme a senha atual e tente de novo."
+      },
+      "newPasswordToggle": "Quero criar uma senha nova agora",
+      "newPasswordOptional": "Opcional. Sem marcar, você continua com a senha atual e passa a entrar com o e-mail.",
+      "resend": "Enviar e-mail novamente",
+      "resent": "Link enviado de novo para {{email}}.",
+      "resendWait": "Aguarde {{seconds}} s para enviar de novo",
+      "changeEmail": "Digitar outro e-mail",
+      "changeTitle": "Usar outro e-mail",
+      "changeBody": "O link vai para o novo endereço. Sua senha não muda.",
+      "changeSubmit": "Enviar link para este e-mail",
+      "passwordNeeded": "Por segurança, confirme a senha atual para enviar o link.",
+      "mergeOffer": "Essa outra conta é minha: juntar as duas",
+      "mergeTitle": "Juntar as contas",
+      "mergedTitle": "Contas unidas",
+      "mergedBody": "Seus agentes e mesas estão nesta conta, e o login do Google ou da Apple agora abre ela. Daqui em diante você entra com {{email}}.",
+      "mergedBodyNoEmail": "Seus agentes e mesas estão nesta conta, e o login do Google ou da Apple agora abre ela.",
+      "mergedContinue": "Continuar"
+    },
+    "merge": {
+      "intro": "Entre na outra conta que também é sua. Você continua logado nesta; a outra só serve para confirmar que ela é sua.",
+      "orPassword": "ou com e-mail e senha",
+      "otherEmail": "E-mail da outra conta",
+      "otherPassword": "Senha da outra conta",
+      "signInOther": "Entrar na outra conta",
+      "checking": "Conferindo...",
+      "previewTitle": "Outra conta",
+      "agents": "Agentes:",
+      "tables": "Mesas:",
+      "noCharacters": "nenhum",
+      "noEmail": "sem e-mail",
+      "explain": "Os agentes, o progresso e as vagas nas mesas dessa conta vêm para esta. O login do Google ou da Apple dela passa a abrir esta conta, e a outra é apagada. Não dá para desfazer.",
+      "confirm": "Juntar nesta conta",
+      "busy": "Juntando...",
+      "otherAccount": "Entrar em outra conta",
+      "cancel": "Cancelar",
+      "reauthBody": "Por segurança, confirme o login desta conta para terminar.",
+      "thisPassword": "Senha desta conta",
+      "done": "Contas unidas.",
+      "error": {
+        "otherLogin": "Não foi possível entrar na outra conta. Confira o e-mail e a senha.",
+        "sameAccount": "Você entrou na mesma conta em que já está. Entre na outra.",
+        "ownsWorkspace": "A outra conta é dona de uma pasta de mestre com conteúdo e não pode ser apagada. Entre nela e junte esta conta por lá, em Conta e segurança.",
+        "generic": "Não foi possível juntar as contas. Tente de novo.",
+        "fillBoth": "Preencha o e-mail e a senha da outra conta."
       }
+    },
+    "passwordPrompt": {
+      "title": "Crie uma senha",
+      "body": "Você entra pelo Google ou pela Apple. Com uma senha, também dá para entrar digitando o e-mail {{email}}, mesmo sem acesso ao provedor.",
+      "later": "Agora não"
     }
   },
   "os": {

@@ -177,7 +177,7 @@
     },
     "upgrade": {
       "title": "Update your sign-in",
-      "body": "Your account was created with the agent ID \"{{id}}\", a sign-in format LimboOS no longer uses. Add a real email and a new password to continue.",
+      "body": "Your account was created with the agent ID \"{{id}}\", a login format LimboOS no longer uses. Add your email to continue.",
       "keepData": "Your agents, tables, intel and achievements stay in the same account. Only how you sign in changes.",
       "emailLabel": "Your email",
       "emailHint": "You will get a confirmation link. After that, you sign in with this email.",
@@ -186,16 +186,65 @@
       "busy": "Updating...",
       "waitingTitle": "Confirm the new email",
       "waitingBody": "We sent a link to {{email}}. The change only applies after you click it.",
-      "waitingNext": "Once confirmed, this session ends and you sign in with the new email and the password you just created. Nothing arrived? Check spam or resend.",
-      "resendOrChange": "Resend or use another email",
+      "waitingNext": "Once you confirm, this session ends and you sign in with the new email and your password. Didn't get it? Check spam or send it again.",
       "backToWaiting": "Back",
       "signOut": "Sign out",
       "error": {
         "currentPassword": "The current password is incorrect.",
-        "emailInUse": "This email is already the login of another LimboOS account (created through the new sign-up or Google, for example), so the confirmation link would not be sent. Use a different email. If the other account is empty, sign in to it, delete it under Account and security, then try again here.",
+        "emailInUse": "This email is already the login of another LimboOS account, so the confirmation link would not be sent. If that other account is also yours (created with Google, for example), merge the two. Otherwise, use a different email.",
         "samePassword": "The new password must differ from the current one.",
-        "notLegacy": "This account already uses a real email."
+        "notLegacy": "This account already uses a real email.",
+        "recentLogin": "For security, confirm your current password and try again."
+      },
+      "newPasswordToggle": "I want to create a new password now",
+      "newPasswordOptional": "Optional. If unchecked, you keep your current password and start signing in with your email.",
+      "resend": "Send email again",
+      "resent": "Link sent again to {{email}}.",
+      "resendWait": "Wait {{seconds}} s to send again",
+      "changeEmail": "Enter another email",
+      "changeTitle": "Use another email",
+      "changeBody": "The link goes to the new address. Your password doesn't change.",
+      "changeSubmit": "Send link to this email",
+      "passwordNeeded": "For security, confirm your current password to send the link.",
+      "mergeOffer": "That other account is mine: merge them",
+      "mergeTitle": "Merge accounts",
+      "mergedTitle": "Accounts merged",
+      "mergedBody": "Your agents and tables are in this account, and your Google or Apple sign-in now opens it. From now on you sign in with {{email}}.",
+      "mergedBodyNoEmail": "Your agents and tables are in this account, and your Google or Apple sign-in now opens it.",
+      "mergedContinue": "Continue"
+    },
+    "merge": {
+      "intro": "Sign in to the other account that is also yours. You stay signed in here; the other sign-in only proves it is yours.",
+      "orPassword": "or with email and password",
+      "otherEmail": "Other account's email",
+      "otherPassword": "Other account's password",
+      "signInOther": "Sign in to the other account",
+      "checking": "Checking...",
+      "previewTitle": "Other account",
+      "agents": "Agents:",
+      "tables": "Tables:",
+      "noCharacters": "none",
+      "noEmail": "no email",
+      "explain": "That account's agents, progress and table seats move here. Its Google or Apple sign-in will open this account, and the other one is deleted. This can't be undone.",
+      "confirm": "Merge into this account",
+      "busy": "Merging...",
+      "otherAccount": "Use a different account",
+      "cancel": "Cancel",
+      "reauthBody": "For security, confirm this account's sign-in to finish.",
+      "thisPassword": "This account's password",
+      "done": "Accounts merged.",
+      "error": {
+        "otherLogin": "Couldn't sign in to the other account. Check the email and password.",
+        "sameAccount": "You signed in to the account you're already using. Sign in to the other one.",
+        "ownsWorkspace": "The other account owns a GM folder with content and can't be deleted. Sign in to it and merge this account from there, under Account and security.",
+        "generic": "Couldn't merge the accounts. Try again.",
+        "fillBoth": "Enter the other account's email and password."
       }
+    },
+    "passwordPrompt": {
+      "title": "Create a password",
+      "body": "You sign in with Google or Apple. With a password you can also sign in by typing {{email}}, even without access to the provider.",
+      "later": "Not now"
     }
   },
   "os": {

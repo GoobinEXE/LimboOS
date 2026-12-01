@@ -7,9 +7,10 @@ import { FileCheck2, MailWarning, X } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '../../lib/firebase';
-import { completeLegacyMigration, isLegacyAccountEmail, needsCredentialUpgrade, logout, onAuthStateChanged, recordLegalAcceptance, resendVerificationEmail } from '../../store/profile';
+import { completeLegacyMigration, isLegacyAccountEmail, needsCredentialUpgrade, needsPasswordSetup, logout, onAuthStateChanged, recordLegalAcceptance, resendVerificationEmail } from '../../store/profile';
 import { setSignInNotice } from '../../legal/signInNotice';
 import CredentialUpgradeDialog from './CredentialUpgradeDialog';
+import PasswordSetupPrompt, { passwordPromptDismissed } from './PasswordSetupPrompt';
 import { hasCurrentConsent, LEGAL_PATHS, type LegalAcceptance, type LegalDocKind } from '../../legal/legal';
 import { ageBracket } from '../../legal/age';
 import { setMinorAccount } from '../../lib/analyticsConsent';
@@ -40,7 +41,9 @@ interface ProfileState {
  * 1. porteira de aceite: conta sem a versão atual dos Termos e da Política (login com
  *    Google/Apple pela primeira vez, conta antiga ou termos atualizados) só segue depois
  *    de aceitar; recusar encerra a sessão;
- * 2. aviso de e-mail não confirmado para contas de e-mail e senha.
+ * 2. atualização obrigatória das contas antigas (ID de agente → e-mail);
+ * 3. pedido de senha para contas só de Google/Apple (pode ser adiado);
+ * 4. aviso de e-mail não confirmado para contas de e-mail e senha.
  */
 export default function AccountGate() {
   const { pathname } = useLocation();
@@ -146,6 +149,24 @@ export default function AccountGate() {
     if (migrationPending) void completeLegacyMigration();
   }, [migrationPending]);
 
+  // Conta só de Google/Apple: pede uma senha para o e-mail também servir de login.
+  const [promptClosedFor, setPromptClosedFor] = useState<string | null>(null);
+  const showPasswordPrompt = Boolean(
+    user
+      && !needsConsent
+      && !needsUpgrade
+      && !onOpenPath
+      && !signupInFlight
+      && profile
+      && profile.uid === user.uid
+      && profile.exists
+      && !profile.suspended
+      && hasCurrentConsent(profile.legal)
+      && needsPasswordSetup(user)
+      && promptClosedFor !== user.uid
+      && !passwordPromptDismissed(user.uid),
+  );
+
   if (typeof document === 'undefined') return null;
   return createPortal(
     <>
@@ -157,6 +178,16 @@ export default function AccountGate() {
       <AnimatePresence>
         {needsConsent && user && (
           <ConsentDialog key="consent" isUpdate={Boolean(profile?.legal?.termsVersion)} />
+        )}
+      </AnimatePresence>
+      <AnimatePresence>
+        {showPasswordPrompt && user && profile && (
+          <PasswordSetupPrompt
+            key="password-prompt"
+            user={user}
+            displayName={profile.displayName}
+            onClose={() => setPromptClosedFor(user.uid)}
+          />
         )}
       </AnimatePresence>
       {user && !needsConsent && !needsUpgrade && !onOpenPath && <VerifyEmailNotice user={user} />}

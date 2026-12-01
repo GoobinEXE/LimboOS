@@ -6,6 +6,7 @@ import {
   reauthenticateWithCredential,
   reauthenticateWithPopup,
   updatePassword,
+  linkWithCredential,
   verifyBeforeUpdateEmail,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -423,27 +424,65 @@ export async function recordLegalAcceptance(opts: {
 export interface CredentialUpgradeInput {
   currentPassword: string;
   newEmail: string;
-  newPassword: string;
+  /** Opcional: vazio mantém a senha atual. */
+  newPassword?: string;
 }
+
+export type CredentialUpgradeError =
+  | 'wrong_password' | 'email_in_use' | 'invalid_email' | 'weak_password' | 'not_legacy'
+  | 'requires_recent_login' | 'network' | 'rate_limited' | 'unknown';
 
 export type CredentialUpgradeResult =
   | { ok: true; pendingEmail: string }
-  | {
-      ok: false;
-      error: 'wrong_password' | 'email_in_use' | 'invalid_email' | 'weak_password' | 'not_legacy' | 'network' | 'rate_limited' | 'unknown';
-      message: string;
-    };
+  | { ok: false; error: CredentialUpgradeError; message: string };
+
+function upgradeFailure(err: unknown, step: string): Extract<CredentialUpgradeResult, { ok: false }> {
+  const code = (err as { code?: string }).code ?? '';
+  const t = (key: string) => i18n.t(key, { ns: 'common' });
+  if (step === 'reauth' && isBadCredential(err)) {
+    return { ok: false, error: 'wrong_password', message: t('auth.upgrade.error.currentPassword') };
+  }
+  if (code === 'auth/requires-recent-login') {
+    return { ok: false, error: 'requires_recent_login', message: t('auth.upgrade.error.recentLogin') };
+  }
+  if (code === 'auth/email-already-in-use' || code === 'functions/already-exists') {
+    return { ok: false, error: 'email_in_use', message: t('auth.upgrade.error.emailInUse') };
+  }
+  if (code === 'auth/invalid-email' || code === 'auth/invalid-new-email' || code === 'auth/missing-new-email' || code === 'functions/invalid-argument') {
+    return { ok: false, error: 'invalid_email', message: t('auth.error.invalidEmail') };
+  }
+  if (code === 'auth/weak-password' || code === 'auth/password-does-not-meet-requirements') {
+    return { ok: false, error: 'weak_password', message: t('auth.error.weakPassword') };
+  }
+  const mapped = mapAuthError(err);
+  if (mapped) return { ok: false, error: mapped.error === 'network' || mapped.error === 'rate_limited' ? mapped.error : 'unknown', message: mapped.message };
+  return { ok: false, error: 'unknown', message: i18n.t('auth.error.unexpected', { ns: 'common', code }) };
+}
 
 /**
- * Conta antiga → credenciais reais, no mesmo uid (nada do progresso muda):
+ * Confere no servidor se o e-mail está livre, envia o link de confirmação e registra o
+ * pendente. Com a proteção contra enumeração do Firebase, verifyBeforeUpdateEmail não
+ * acusa e-mail em uso: só deixa de enviar o link, por isso a checagem vem antes.
+ */
+async function sendUpgradeLink(user: User, newEmail: string): Promise<void> {
+  const { callFunction } = await import('../lib/functions');
+  await callFunction('upgradeLegacyCredentials', { action: 'check', pendingEmail: newEmail });
+  applyAuthLanguage();
+  await verifyBeforeUpdateEmail(user, newEmail, actionCodeSettings());
+  try {
+    await callFunction('upgradeLegacyCredentials', { action: 'start', pendingEmail: newEmail });
+  } catch (err) {
+    // Link já enviado: só o registro do pendente falhou. A tela segue no passo de espera.
+    console.warn('[Auth] Falha ao registrar e-mail pendente:', err);
+  }
+}
+
+/**
+ * Conta antiga → e-mail real, no mesmo uid (nada do progresso muda):
  * 1. reautentica com a senha atual (operações sensíveis exigem login recente);
- * 2. confere no servidor se o e-mail novo já é login de outra conta. Com a proteção
- *    contra enumeração do Firebase, verifyBeforeUpdateEmail não acusa e-mail em uso: só
- *    deixa de enviar o link, e a pessoa ficaria presa esperando;
- * 3. envia o link de confirmação para o e-mail novo (verifyBeforeUpdateEmail): o e-mail
- *    só troca quando a pessoa clica, então um endereço errado não tranca a conta;
- * 4. troca a senha;
- * 5. registra o e-mail pendente no perfil (Function), para a tela retomar o processo.
+ * 2. confere o e-mail, envia o link e registra o pendente (sendUpgradeLink). O e-mail só
+ *    troca quando a pessoa clica, então um endereço errado não tranca a conta;
+ * 3. troca a senha, só se a pessoa escolheu uma nova.
  * Ao clicar no link, o Firebase encerra as sessões; o próximo login já é pelo e-mail
  * novo e syncMigratedEmail conclui a migração no perfil.
  */
@@ -456,43 +495,91 @@ export async function upgradeLegacyCredentials(input: CredentialUpgradeInput): P
   if (isLegacyAccountEmail(newEmail)) {
     return { ok: false, error: 'invalid_email', message: i18n.t('auth.error.invalidEmail', { ns: 'common' }) };
   }
-  let step: 'reauth' | 'check' | 'email' | 'password' | 'record' = 'reauth';
+  let step: 'reauth' | 'email' | 'password' = 'reauth';
   try {
     await reauthenticateWithCredential(user!, EmailAuthProvider.credential(user!.email!, input.currentPassword));
-    step = 'check';
-    const { callFunction } = await import('../lib/functions');
-    await callFunction('upgradeLegacyCredentials', { action: 'check', pendingEmail: newEmail });
     step = 'email';
-    applyAuthLanguage();
-    await verifyBeforeUpdateEmail(user!, newEmail, actionCodeSettings());
-    step = 'password';
-    await updatePassword(user!, input.newPassword);
-    step = 'record';
-    await callFunction('upgradeLegacyCredentials', { action: 'start', pendingEmail: newEmail });
+    await sendUpgradeLink(user!, newEmail);
+    if (input.newPassword) {
+      step = 'password';
+      await updatePassword(user!, input.newPassword);
+    }
     return { ok: true, pendingEmail: newEmail };
   } catch (err: unknown) {
-    const code = (err as { code?: string }).code ?? '';
-    if (step === 'record') {
-      // Link enviado e senha trocada: só o registro do pendente falhou. Segue o fluxo.
-      console.warn('[Auth] Falha ao registrar e-mail pendente:', err);
+    if (step === 'password') {
+      // Link enviado; a senha nova não entrou. A pessoa troca depois em Conta e segurança.
+      console.warn('[Auth] Link enviado, mas a senha nova falhou:', err);
       return { ok: true, pendingEmail: newEmail };
     }
-    if (step === 'reauth' && isBadCredential(err)) {
-      return { ok: false, error: 'wrong_password', message: i18n.t('auth.upgrade.error.currentPassword', { ns: 'common' }) };
-    }
-    if (code === 'auth/email-already-in-use' || code === 'functions/already-exists') {
-      return { ok: false, error: 'email_in_use', message: i18n.t('auth.upgrade.error.emailInUse', { ns: 'common' }) };
-    }
-    if (code === 'auth/invalid-email' || code === 'auth/invalid-new-email' || code === 'auth/missing-new-email') {
-      return { ok: false, error: 'invalid_email', message: i18n.t('auth.error.invalidEmail', { ns: 'common' }) };
-    }
-    if (code === 'auth/weak-password' || code === 'auth/password-does-not-meet-requirements') {
-      return { ok: false, error: 'weak_password', message: i18n.t('auth.error.weakPassword', { ns: 'common' }) };
-    }
-    const mapped = mapAuthError(err);
-    if (mapped) return { ok: false, error: mapped.error === 'network' || mapped.error === 'rate_limited' ? mapped.error : 'unknown', message: mapped.message };
-    return { ok: false, error: 'unknown', message: i18n.t('auth.error.unexpected', { ns: 'common', code }) };
+    return upgradeFailure(err, step);
   }
+}
+
+/**
+ * Passo de espera: reenviar o link (mesmo e-mail) ou mandar para outro endereço, sem
+ * refazer a senha. O Firebase pede login recente para isso; quando pede, a tela mostra
+ * só o campo da senha atual e chama de novo com ela.
+ */
+export async function resendUpgradeLink(newEmail: string, currentPassword?: string): Promise<CredentialUpgradeResult> {
+  const user = auth.currentUser;
+  if (!needsCredentialUpgrade(user)) {
+    return { ok: false, error: 'not_legacy', message: i18n.t('auth.upgrade.error.notLegacy', { ns: 'common' }) };
+  }
+  const email = newEmail.trim().toLowerCase();
+  if (isLegacyAccountEmail(email)) {
+    return { ok: false, error: 'invalid_email', message: i18n.t('auth.error.invalidEmail', { ns: 'common' }) };
+  }
+  let step: 'reauth' | 'email' = 'email';
+  try {
+    if (currentPassword) {
+      step = 'reauth';
+      await reauthenticateWithCredential(user!, EmailAuthProvider.credential(user!.email!, currentPassword));
+      step = 'email';
+    }
+    await sendUpgradeLink(user!, email);
+    return { ok: true, pendingEmail: email };
+  } catch (err) {
+    return upgradeFailure(err, step);
+  }
+}
+
+/** Google/Apple sem senha: pode criar uma para entrar também com o e-mail. */
+export function needsPasswordSetup(user: User | null): boolean {
+  if (!user || !user.email || isLegacyAccountEmail(user.email)) return false;
+  const providers = user.providerData.map((p) => p.providerId);
+  return !providers.includes('password') && providers.some((id) => SOCIAL_PROVIDERS.has(id));
+}
+
+/**
+ * Liga e-mail + senha à conta do Google/Apple (mesmo uid). Se o Firebase pedir login
+ * recente, confirma pela janela do provedor e tenta de novo.
+ */
+export async function addPasswordToAccount(password: string): Promise<AccountActionResult> {
+  const user = auth.currentUser;
+  if (!user || !user.email) return accountFailure(Object.assign(new Error('no-user'), { code: 'auth/no-current-user' }));
+  const attach = async () => {
+    try {
+      await linkWithCredential(user, EmailAuthProvider.credential(user.email!, password));
+    } catch (err) {
+      // Alguns ambientes (o emulador do Auth, por exemplo) recusam ligar um e-mail que já
+      // é o da própria conta. updatePassword cria o login por senha do mesmo jeito.
+      if ((err as { code?: string }).code !== 'auth/email-already-in-use') throw err;
+      await updatePassword(user, password);
+    }
+  };
+  try {
+    await attach();
+  } catch (err) {
+    if ((err as { code?: string }).code !== 'auth/requires-recent-login') return accountFailure(err);
+    try {
+      await reauthenticate();
+      await attach();
+    } catch (retryErr) {
+      return accountFailure(retryErr);
+    }
+  }
+  await user.reload().catch(() => undefined);
+  return { ok: true, email: user.email };
 }
 
 export async function loginWithProvider(providerName: 'google' | 'apple'): Promise<LoginResult> {
@@ -648,6 +735,17 @@ async function reauthenticateDetailed(password?: string): Promise<{ user: User; 
   const result = await reauthenticateWithPopup(user, provider);
   const accessToken = info.reauthProvider === 'apple' ? OAuthProvider.credentialFromResult(result)?.accessToken : undefined;
   return { user, apple: accessToken ? { type: 'ACCESS_TOKEN', token: accessToken } : null };
+}
+
+/** Confirma a identidade da sessão atual (senha ou janela do provedor) antes de uma ação sensível. */
+export async function confirmCurrentIdentity(password?: string): Promise<AccountActionResult> {
+  try {
+    const user = await reauthenticate(password);
+    await user.getIdToken(true);
+    return { ok: true };
+  } catch (err) {
+    return accountFailure(err);
+  }
 }
 
 /** Troca a senha depois de confirmar a atual. A política de senha é checada na tela. */

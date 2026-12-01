@@ -554,7 +554,8 @@
       "forgot": "Esqueci a senha",
       "useLegacy": "Tenho um ID de agente antigo",
       "useEmail": "Entrar com e-mail",
-      "credentialsUpdated": "Acesso atualizado. Entre com {{email}} e a senha nova."
+      "credentialsUpdated": "Acesso atualizado. Entre com {{email}} e a sua senha.",
+      "accountsMerged": "Contas unidas. Seus agentes e mesas estão juntos. Entre com {{email}} e a senha da conta antiga, ou pelo Google ou pela Apple."
     },
     "signup": {
       "title": "Criar conta",
@@ -693,6 +694,15 @@
       "body": "Com as métricas ligadas, o Google Analytics recebe as telas que você abre, eventos de reprodução e erros, com um identificador da sua conta. Nenhum dado vai para publicidade.",
       "label": "Enviar métricas de uso deste aparelho",
       "minor": "Contas de quem tem menos de 18 anos não enviam métricas de uso."
+    },
+    "createPassword": {
+      "title": "Criar senha",
+      "body": "Crie uma senha para entrar também com o e-mail {{email}}, além do Google ou da Apple.",
+      "submit": "Criar senha",
+      "done": "Senha criada. Agora você também entra com {{email}} e essa senha."
+    },
+    "merge": {
+      "title": "Juntar outra conta"
     }
   }
 }

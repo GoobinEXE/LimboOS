@@ -554,7 +554,8 @@
       "forgot": "Forgot password",
       "useLegacy": "I have a legacy agent ID",
       "useEmail": "Sign in with email",
-      "credentialsUpdated": "Sign-in updated. Use {{email}} and your new password."
+      "credentialsUpdated": "Sign-in updated. Use {{email}} and your password.",
+      "accountsMerged": "Accounts merged. Your agents and tables are together. Sign in with {{email}} and your old account's password, or with Google or Apple."
     },
     "signup": {
       "title": "Create account",
@@ -693,6 +694,15 @@
       "body": "With metrics on, Google Analytics receives the screens you open, playback events and errors, with an identifier for your account. No data is used for advertising.",
       "label": "Send usage metrics from this device",
       "minor": "Accounts of people under 18 do not send usage metrics."
+    },
+    "createPassword": {
+      "title": "Create password",
+      "body": "Create a password to also sign in with {{email}}, besides Google or Apple.",
+      "submit": "Create password",
+      "done": "Password created. You can now also sign in with {{email}} and this password."
+    },
+    "merge": {
+      "title": "Merge another account"
     }
   }
 }

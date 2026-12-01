@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { BarChart3, ChevronDown, Download, KeyRound, Lock, ShieldAlert, Trash2, X } from 'lucide-react';
+import { BarChart3, ChevronDown, Download, KeyRound, Lock, ShieldAlert, Trash2, Users, X } from 'lucide-react';
 import { EASE_OUT } from '../../lib/motion';
 import {
   changePassword,
@@ -20,6 +20,8 @@ import {
 import { AuthAlert, ConsentCheckbox, PasswordField, SubmitButton, useToggle } from './authUi';
 import { countPasswordBreaches, evaluatePassword, PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from './passwordPolicy';
 import PasswordRequirements, { confirmProblem, passwordProblem } from './PasswordRequirements';
+import CreatePasswordForm from './CreatePasswordForm';
+import AccountMergePanel from './AccountMergePanel';
 
 interface AccountSecurityDialogProps {
   open: boolean;
@@ -28,10 +30,11 @@ interface AccountSecurityDialogProps {
   displayName?: string;
 }
 
-type SectionKey = 'password' | 'data' | 'metrics' | 'delete';
+type SectionKey = 'password' | 'createPassword' | 'merge' | 'data' | 'metrics' | 'delete';
 
 /**
- * Conta e segurança, aberta pelo perfil: trocar senha, baixar os dados da conta (LGPD,
+ * Conta e segurança, aberta pelo perfil: trocar senha (ou criar uma, em conta só de
+ * Google/Apple), juntar outra conta da mesma pessoa, baixar os dados da conta (LGPD,
  * art. 18), ligar ou desligar as métricas de uso e excluir a conta (App Store 5.1.1(v)). Toda ação confirma a identidade de novo antes de mexer na conta. Contas
  * antigas com ID de agente trocam o login pela CredentialUpgradeDialog (AccountGate).
  */
@@ -135,6 +138,41 @@ function SecurityPanel({ onClose, displayName }: { onClose: () => void; displayN
                   onToggle={() => toggle('password')}
                 >
                   <ChangePasswordForm info={info} displayName={displayName} busy={busy} setBusy={setBusy} />
+                </Section>
+              )}
+
+              {!info.hasPassword && !info.legacy && info.email && (
+                <Section
+                  id="createPassword"
+                  title={t('accountSecurity.createPassword.title')}
+                  Icon={KeyRound}
+                  open={openSection === 'createPassword'}
+                  onToggle={() => toggle('createPassword')}
+                >
+                  <CreatePasswordForm
+                    email={info.email}
+                    displayName={displayName}
+                    idPrefix="security-create"
+                    busy={busy}
+                    setBusy={setBusy}
+                  />
+                </Section>
+              )}
+
+              {!info.legacy && (
+                <Section
+                  id="merge"
+                  title={t('accountSecurity.merge.title')}
+                  Icon={Users}
+                  open={openSection === 'merge'}
+                  onToggle={() => toggle('merge')}
+                >
+                  <AccountMergePanel
+                    targetHasPassword={info.hasPassword}
+                    busy={busy}
+                    setBusy={setBusy}
+                    onDone={() => undefined}
+                  />
                 </Section>
               )}
 

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { FileCheck2, MailWarning, X } from 'lucide-react';
+import { FileCheck2, MailWarning } from 'lucide-react';
 import { doc, onSnapshot } from 'firebase/firestore';
 import type { User } from 'firebase/auth';
 import { db } from '../../lib/firebase';
@@ -24,7 +24,6 @@ import { AuthAlert, ConsentCheckbox } from './authUi';
 const OPEN_PATHS = [LEGAL_PATHS.terms, LEGAL_PATHS.privacy, '/conta/acao'];
 
 const LEGACY_DOMAIN = '@limboos.local';
-const VERIFY_DISMISS_KEY = 'limboos.verifyNotice.dismissed';
 
 interface ProfileState {
   uid: string;
@@ -43,7 +42,7 @@ interface ProfileState {
  *    de aceitar; recusar encerra a sessão;
  * 2. atualização obrigatória das contas antigas (ID de agente → e-mail);
  * 3. pedido de senha para contas só de Google/Apple (pode ser adiado);
- * 4. aviso de e-mail não confirmado para contas de e-mail e senha.
+ * 4. bloqueio até confirmar o e-mail (link enviado ao endereço) nas contas de e-mail e senha.
  */
 export default function AccountGate() {
   const { pathname } = useLocation();
@@ -149,11 +148,28 @@ export default function AccountGate() {
     if (migrationPending) void completeLegacyMigration();
   }, [migrationPending]);
 
+  // Conta de e-mail e senha sem o link de confirmação clicado: bloqueada até confirmar.
+  const [verifiedUid, setVerifiedUid] = useState<string | null>(null);
+  const needsVerify = Boolean(
+    user
+      && !needsConsent
+      && !needsUpgrade
+      && !onOpenPath
+      && !signupInFlight
+      && profile
+      && profile.uid === user.uid
+      && profile.exists
+      && !profile.suspended
+      && verifiedUid !== user.uid
+      && needsEmailVerification(user),
+  );
+
   // Conta só de Google/Apple: pede uma senha para o e-mail também servir de login.
   const [promptClosedFor, setPromptClosedFor] = useState<string | null>(null);
   const showPasswordPrompt = Boolean(
     user
       && !needsConsent
+      && !needsVerify
       && !needsUpgrade
       && !onOpenPath
       && !signupInFlight
@@ -182,15 +198,14 @@ export default function AccountGate() {
       </AnimatePresence>
       <AnimatePresence>
         {showPasswordPrompt && user && profile && (
-          <PasswordSetupPrompt
-            key="password-prompt"
-            user={user}
-            displayName={profile.displayName}
-            onClose={() => setPromptClosedFor(user.uid)}
-          />
+          <PasswordSetupPrompt key="password-prompt" user={user} onClose={() => setPromptClosedFor(user.uid)} />
         )}
       </AnimatePresence>
-      {user && !needsConsent && !needsUpgrade && !onOpenPath && <VerifyEmailNotice user={user} />}
+      <AnimatePresence>
+        {needsVerify && user && (
+          <VerifyEmailGate key={`verify-${user.uid}`} user={user} onVerified={() => setVerifiedUid(user.uid)} />
+        )}
+      </AnimatePresence>
     </>,
     document.body,
   );
@@ -321,90 +336,132 @@ async function finishUpgradeSession(email: string | null): Promise<void> {
   await logout().catch(() => undefined);
 }
 
-function readDismissed(uid: string): boolean {
-  try {
-    return sessionStorage.getItem(VERIFY_DISMISS_KEY) === uid;
-  } catch {
-    return false;
-  }
+/** Conta de e-mail e senha (não a antiga, de e-mail interno) que ainda não clicou no link. */
+function needsEmailVerification(user: User): boolean {
+  const isPasswordAccount = user.providerData.some((p) => p.providerId === 'password');
+  const isLegacy = (user.email ?? '').toLowerCase().endsWith(LEGACY_DOMAIN);
+  return isPasswordAccount && !isLegacy && Boolean(user.email) && !user.emailVerified;
 }
 
-function VerifyEmailNotice({ user }: { user: User }) {
+const VERIFY_RESEND_COOLDOWN_S = 30;
+
+/**
+ * Bloqueio até confirmar o e-mail: a conta só é usada depois que a pessoa clica no link
+ * enviado ao endereço, o que prova que ele é dela. Volta a checar ao retornar à aba.
+ */
+function VerifyEmailGate({ user, onVerified }: { user: User; onVerified: () => void }) {
   const { t } = useTranslation('common');
-  const [verified, setVerified] = useState(user.emailVerified);
-  const [dismissed, setDismissed] = useState(() => readDismissed(user.uid));
-  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const [state, setState] = useState<'idle' | 'sending' | 'sent' | 'error' | 'checking' | 'notYet'>('idle');
+  const [cooldown, setCooldown] = useState(0);
 
-  const isPasswordAccount = user.providerData.some((p) => p.providerId === 'password');
-  const isLegacy = (user.email ?? '').endsWith(LEGACY_DOMAIN);
-  const applies = isPasswordAccount && !isLegacy && Boolean(user.email);
-
-  // Volta à aba depois de clicar no link do e-mail: recarrega o estado da conta.
   useEffect(() => {
-    if (!applies || verified) return;
+    if (cooldown <= 0) return;
+    const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown]);
+
+  const check = async (manual: boolean) => {
+    if (manual) setState('checking');
+    try {
+      await user.reload();
+      if (user.emailVerified) {
+        // O token novo leva email_verified=true para as Functions.
+        await user.getIdToken(true).catch(() => undefined);
+        onVerified();
+        return;
+      }
+    } catch {
+      // sem rede: tenta de novo no próximo foco
+    }
+    if (manual) setState('notYet');
+  };
+
+  useEffect(() => {
     const refresh = () => {
-      if (document.visibilityState !== 'visible') return;
-      void user.reload().then(() => setVerified(user.emailVerified)).catch(() => undefined);
+      if (document.visibilityState === 'visible') void check(false);
     };
+    const id = window.setInterval(refresh, 15000);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);
     return () => {
+      window.clearInterval(id);
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('focus', refresh);
     };
-  }, [applies, verified, user]);
-
-  if (!applies || verified || dismissed) return null;
-
-  const dismiss = () => {
-    setDismissed(true);
-    try {
-      sessionStorage.setItem(VERIFY_DISMISS_KEY, user.uid);
-    } catch {
-      // sem storage: some só nesta montagem
-    }
-  };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const resend = async () => {
     setState('sending');
     const result = await resendVerificationEmail();
     setState(result.ok ? 'sent' : 'error');
+    if (result.ok) setCooldown(VERIFY_RESEND_COOLDOWN_S);
   };
 
+  const message = state === 'sent'
+    ? { tone: 'success' as const, text: t('auth.verify.sent', { email: user.email }) }
+    : state === 'error'
+      ? { tone: 'error' as const, text: t('auth.error.verificationFailed') }
+      : state === 'notYet'
+        ? { tone: 'error' as const, text: t('auth.verify.notYet') }
+        : null;
+
   return (
-    <div
-      role="status"
-      className="fixed z-[9990] left-1/2 -translate-x-1/2 top-[max(0.75rem,env(safe-area-inset-top))] w-[calc(100%-2rem)] max-w-md rounded-card bg-surface-panel shadow-panel px-4 py-3 flex items-start gap-3"
+    <motion.div
+      className="fixed inset-0 z-[10035] flex items-end sm:items-center justify-center"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
     >
-      <MailWarning size={16} className="text-accent shrink-0 mt-0.5" aria-hidden />
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="text-sm text-bone leading-snug">{t('auth.verify.title')}</p>
-        <p className="text-xs text-ash-400 leading-snug break-words">
-          {state === 'sent'
-            ? t('auth.verify.sent', { email: user.email })
-            : state === 'error'
-              ? t('auth.error.verificationFailed')
-              : t('auth.verify.body', { email: user.email })}
-        </p>
-        {state !== 'sent' && (
+      <div className="absolute inset-0 bg-black/85" aria-hidden />
+      <motion.div
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="verify-gate-title"
+        initial={{ opacity: 0, y: 24 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: 16 }}
+        transition={{ duration: 0.26, ease: EASE_OUT }}
+        className="relative w-full sm:max-w-md max-h-[94dvh] overflow-y-auto custom-scrollbar bg-surface-raised rounded-t-card sm:rounded-card shadow-panel p-6 sm:p-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] space-y-5"
+      >
+        <div className="w-11 h-11 rounded-card bg-accent-20 flex items-center justify-center text-accent">
+          <MailWarning size={20} aria-hidden />
+        </div>
+        <div className="space-y-2">
+          <h2 id="verify-gate-title" className="text-display text-xl text-bone">{t('auth.verify.title')}</h2>
+          <p className="text-sm leading-relaxed text-ash-300 break-words">{t('auth.verify.gateBody', { email: user.email })}</p>
+          <p className="text-xs leading-relaxed text-ash-500">{t('auth.verify.gateHint')}</p>
+        </div>
+        <AuthAlert tone={message?.tone} message={message?.text ?? null} />
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={() => void check(true)}
+            disabled={state === 'checking'}
+            className="lmb-btn lmb-btn-primary w-full py-3 text-xs disabled:opacity-50"
+          >
+            {state === 'checking' ? t('auth.verify.checking') : t('auth.verify.done')}
+          </button>
           <button
             type="button"
             onClick={() => void resend()}
-            disabled={state === 'sending'}
-            className="text-xs text-accent hover:text-primary hover:underline underline-offset-4 disabled:opacity-50"
+            disabled={state === 'sending' || cooldown > 0}
+            className="lmb-btn lmb-btn-ghost w-full py-3 text-xs disabled:opacity-50"
           >
-            {state === 'sending' ? t('auth.verify.sending') : t('auth.verify.resend')}
+            {state === 'sending'
+              ? t('auth.verify.sending')
+              : cooldown > 0
+                ? t('auth.upgrade.resendWait', { seconds: cooldown })
+                : t('auth.verify.resend')}
           </button>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label={t('auth.verify.dismiss')}
-        className="w-8 h-8 -mr-1 -mt-1 shrink-0 rounded-control flex items-center justify-center text-ash-500 hover:text-white"
-      >
-        <X size={14} />
-      </button>
-    </div>
+        </div>
+        <div className="flex justify-end">
+          <button type="button" onClick={() => void logout()} className="text-sm text-ash-400 hover:text-bone">
+            {t('auth.upgrade.signOut')}
+          </button>
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }

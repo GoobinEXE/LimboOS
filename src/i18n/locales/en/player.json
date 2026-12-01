@@ -554,8 +554,7 @@
       "forgot": "Forgot password",
       "useLegacy": "I have a legacy agent ID",
       "useEmail": "Sign in with email",
-      "credentialsUpdated": "Sign-in updated. Use {{email}} and your password.",
-      "accountsMerged": "Accounts merged. Your agents and tables are together. Sign in with {{email}} and your old account's password, or with Google or Apple."
+      "credentialsUpdated": "Sign-in updated. Use {{email}} and your password."
     },
     "signup": {
       "title": "Create account",
@@ -697,9 +696,11 @@
     },
     "createPassword": {
       "title": "Create password",
-      "body": "Create a password to also sign in with {{email}}, besides Google or Apple.",
-      "submit": "Create password",
-      "done": "Password created. You can now also sign in with {{email}} and this password."
+      "body": "Create a password to also sign in with {{email}}, besides Google or Apple. We email a link to that address, and the password is created on the link's page.",
+      "submit": "Email me a link to create a password",
+      "sent": "We sent a link to {{email}}. Open the email and create the password on the link's page.",
+      "resend": "Send link again",
+      "wait": "Wait {{seconds}} s to send again"
     },
     "merge": {
       "title": "Merge another account"

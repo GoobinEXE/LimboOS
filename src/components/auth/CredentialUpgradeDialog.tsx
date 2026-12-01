@@ -4,7 +4,6 @@ import { useTranslation } from 'react-i18next';
 import { AtSign, KeyRound, Lock, MailCheck, ShieldCheck, Users } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { logout, resendUpgradeLink, upgradeLegacyCredentials, type CredentialUpgradeResult } from '../../store/profile';
-import type { MergeResult } from '../../lib/accountMerge';
 import { EASE_OUT } from '../../lib/motion';
 import { AuthAlert, AuthField, ConsentCheckbox, PasswordField, SubmitButton, useToggle } from './authUi';
 import {
@@ -24,7 +23,7 @@ interface CredentialUpgradeDialogProps {
   pendingEmail: string | null;
 }
 
-type Mode = 'form' | 'waiting' | 'change' | 'merge' | 'merged';
+type Mode = 'form' | 'waiting' | 'change' | 'merge';
 type Fail = Extract<CredentialUpgradeResult, { ok: false }>;
 
 /** Intervalo mínimo entre dois envios do link, para não esbarrar no limite do Firebase. */
@@ -55,7 +54,6 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
   const [notice, setNotice] = useState<string | null>(null);
   const [needsPassword, setNeedsPassword] = useState(false);
   const [cooldown, setCooldown] = useState(0);
-  const [merged, setMerged] = useState<MergeResult | null>(null);
 
   const legacyId = (user.email ?? '').split('@')[0];
   const evaluation = useMemo(() => evaluatePassword(newPassword, [displayName, email, legacyId]), [newPassword, displayName, email, legacyId]);
@@ -129,10 +127,9 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
   };
 
   /** Reenvio (mesmo e-mail) ou troca de endereço, sem mexer na senha. */
-  const send = async (target: string) => {
+  const send = async (target: string, successNotice?: string) => {
     setBusy(true);
     setFormError(null);
-    setNotice(null);
     const result = await resendUpgradeLink(target, needsPassword ? currentPassword : undefined);
     setBusy(false);
     if (!result.ok) return handleFailure(result as Fail, target.trim().toLowerCase());
@@ -140,7 +137,7 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
     setNeedsPassword(false);
     setCurrentPassword('');
     setCooldown(RESEND_COOLDOWN_S);
-    setNotice(t('auth.upgrade.resent', { email: result.pendingEmail }));
+    setNotice(successNotice ?? t('auth.upgrade.resent', { email: result.pendingEmail }));
     setMode('waiting');
   };
 
@@ -153,6 +150,7 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
     setErrors(next);
     setEmailInUse(null);
     if (Object.keys(next).length) return;
+    setNotice(null);
     void send(email);
   };
 
@@ -236,19 +234,7 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
   );
 
   let content: React.ReactNode;
-  if (mode === 'merged') {
-    content = (
-      <div className="space-y-5" role="status">
-        {header(MailCheck, t('auth.upgrade.mergedTitle'), 'ok')}
-        <p className="text-sm leading-relaxed text-ash-300 break-words">
-          {merged?.email ? t('auth.upgrade.mergedBody', { email: merged.email }) : t('auth.upgrade.mergedBodyNoEmail')}
-        </p>
-        <button type="button" onClick={() => window.location.reload()} className="lmb-btn lmb-btn-primary w-full py-3 text-xs">
-          {t('auth.upgrade.mergedContinue')}
-        </button>
-      </div>
-    );
-  } else if (mode === 'merge') {
+  if (mode === 'merge') {
     content = (
       <div className="space-y-5">
         {header(Users, t('auth.upgrade.mergeTitle'))}
@@ -259,8 +245,13 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
           setBusy={setBusy}
           onCancel={() => setMode('form')}
           onDone={(result) => {
-            setMerged(result);
-            setMode('merged');
+            // Contas unidas; o e-mail só vira login pelo link de confirmação enviado a ele.
+            setEmailInUse(null);
+            setErrors({});
+            setEmail(result.suggestedEmail ?? '');
+            setMode('change');
+            setNotice(t('auth.upgrade.mergedNotice'));
+            if (result.suggestedEmail) void send(result.suggestedEmail, t('auth.upgrade.mergedSent', { email: result.suggestedEmail }));
           }}
         />
       </div>
@@ -287,7 +278,10 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
             <AuthAlert message={formError} />
             <button
               type="button"
-              onClick={() => sentTo && void send(sentTo)}
+              onClick={() => {
+                setNotice(null);
+                if (sentTo) void send(sentTo);
+              }}
               disabled={busy || cooldown > 0 || !sentTo}
               className="lmb-btn lmb-btn-primary w-full py-3 text-xs disabled:opacity-50"
             >
@@ -317,6 +311,7 @@ export default function CredentialUpgradeDialog({ user, displayName, pendingEmai
       <form onSubmit={submitChange} noValidate className="space-y-5">
         {header(AtSign, t('auth.upgrade.changeTitle'))}
         <p className="text-sm leading-relaxed text-ash-300">{t('auth.upgrade.changeBody')}</p>
+        <AuthAlert tone="success" message={notice} />
         {emailField}
         {mergeOffer}
         {needsPassword && currentPasswordField}

@@ -99,10 +99,7 @@ export default function SignInView({ busy, setBusy, externalError, onSuccess, on
       </div>
 
       {notice && !shownError && (
-        <AuthAlert
-          tone="success"
-          message={t(notice.kind === 'accountsMerged' ? 'auth.signin.accountsMerged' : 'auth.signin.credentialsUpdated', { email: notice.email })}
-        />
+        <AuthAlert tone="success" message={t('auth.signin.credentialsUpdated', { email: notice.email })} />
       )}
       <AuthAlert id="signin-error" message={shownError} />
 

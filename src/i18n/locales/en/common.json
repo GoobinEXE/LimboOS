@@ -170,10 +170,14 @@
     "verify": {
       "title": "Confirm your email",
       "body": "We sent a link to {{email}}. Confirming protects your account recovery.",
-      "sent": "Link resent to {{email}}.",
-      "resend": "Resend link",
+      "sent": "Link sent again to {{email}}.",
+      "resend": "Send email again",
       "sending": "Sending...",
-      "dismiss": "Dismiss notice"
+      "gateBody": "We sent a link to {{email}}. Open the email and click the link to unlock your account. That's how we know the address is yours.",
+      "gateHint": "Didn't get it? Check spam or send it again. After clicking, come back here.",
+      "done": "I've confirmed it",
+      "checking": "Checking...",
+      "notYet": "The email isn't confirmed yet. Click the link we sent and try again."
     },
     "upgrade": {
       "title": "Update your sign-in",
@@ -208,10 +212,8 @@
       "passwordNeeded": "For security, confirm your current password to send the link.",
       "mergeOffer": "That other account is mine: merge them",
       "mergeTitle": "Merge accounts",
-      "mergedTitle": "Accounts merged",
-      "mergedBody": "Your agents and tables are in this account, and your Google or Apple sign-in now opens it. From now on you sign in with {{email}}.",
-      "mergedBodyNoEmail": "Your agents and tables are in this account, and your Google or Apple sign-in now opens it.",
-      "mergedContinue": "Continue"
+      "mergedNotice": "Accounts merged. Your email still needs confirming: it becomes your login only after you click the link.",
+      "mergedSent": "Accounts merged. We sent a link to {{email}}: click it so this email becomes your login."
     },
     "merge": {
       "intro": "Sign in to the other account that is also yours. You stay signed in here; the other sign-in only proves it is yours.",
@@ -225,25 +227,27 @@
       "tables": "Tables:",
       "noCharacters": "none",
       "noEmail": "no email",
-      "explain": "That account's agents, progress and table seats move here. Its Google or Apple sign-in will open this account, and the other one is deleted. This can't be undone.",
+      "explain": "That account's agents, progress and table seats move here. Its Google or Apple sign-in will open this account, and the other one is deleted. This can't be undone. The login email only changes after you confirm it through the link sent to it.",
       "confirm": "Merge into this account",
       "busy": "Merging...",
       "otherAccount": "Use a different account",
       "cancel": "Cancel",
       "reauthBody": "For security, confirm this account's sign-in to finish.",
       "thisPassword": "This account's password",
-      "done": "Accounts merged.",
       "error": {
         "otherLogin": "Couldn't sign in to the other account. Check the email and password.",
         "sameAccount": "You signed in to the account you're already using. Sign in to the other one.",
         "ownsWorkspace": "The other account owns a GM folder with content and can't be deleted. Sign in to it and merge this account from there, under Account and security.",
         "generic": "Couldn't merge the accounts. Try again.",
-        "fillBoth": "Enter the other account's email and password."
-      }
+        "fillBoth": "Enter the other account's email and password.",
+        "sourceUnverified": "The other account's email isn't confirmed yet. Sign in to it, click the confirmation link and try again.",
+        "targetUnverified": "Confirm this account's email through the link we sent before merging accounts."
+      },
+      "done": "Accounts merged."
     },
     "passwordPrompt": {
       "title": "Create a password",
-      "body": "You sign in with Google or Apple. With a password you can also sign in by typing {{email}}, even without access to the provider.",
+      "body": "You sign in with Google or Apple. To also sign in by typing {{email}} and a password, we'll email you a link: the password is created on the link's page.",
       "later": "Not now"
     }
   },
@@ -449,8 +453,8 @@
         "body": "Create a new password for {{email}}.",
         "submit": "Save new password",
         "busy": "Saving...",
-        "doneTitle": "Password changed",
-        "doneBody": "Your password was changed and other open sessions were signed out. Sign in with the new password."
+        "doneTitle": "Password saved",
+        "doneBody": "Your password was saved and other open sessions were signed out. Sign in with your email and the new password."
       },
       "verified": {
         "title": "Email confirmed",

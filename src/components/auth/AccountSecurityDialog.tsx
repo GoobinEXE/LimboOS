@@ -149,13 +149,7 @@ function SecurityPanel({ onClose, displayName }: { onClose: () => void; displayN
                   open={openSection === 'createPassword'}
                   onToggle={() => toggle('createPassword')}
                 >
-                  <CreatePasswordForm
-                    email={info.email}
-                    displayName={displayName}
-                    idPrefix="security-create"
-                    busy={busy}
-                    setBusy={setBusy}
-                  />
+                  <CreatePasswordForm email={info.email} busy={busy} setBusy={setBusy} />
                 </Section>
               )}
 

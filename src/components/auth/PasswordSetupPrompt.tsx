@@ -19,12 +19,12 @@ export function passwordPromptDismissed(uid: string): boolean {
 
 /**
  * Conta que só entra pelo Google ou pela Apple: pede para criar uma senha, para que o
- * e-mail da conta também sirva de login. Pode ser adiado.
+ * e-mail da conta também sirva de login. A senha é criada pelo link enviado ao e-mail.
+ * "Agora não" adia até o próximo login.
  */
-export default function PasswordSetupPrompt({ user, displayName, onClose }: { user: User; displayName: string; onClose: () => void }) {
+export default function PasswordSetupPrompt({ user, onClose }: { user: User; onClose: () => void }) {
   const { t } = useTranslation('common');
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
   const email = user.email ?? '';
 
   const later = () => {
@@ -62,22 +62,14 @@ export default function PasswordSetupPrompt({ user, displayName, onClose }: { us
           <h2 id="password-prompt-title" className="text-display text-xl text-bone">{t('auth.passwordPrompt.title')}</h2>
           <p className="text-sm leading-relaxed text-ash-300 break-words">{t('auth.passwordPrompt.body', { email })}</p>
         </div>
-        <CreatePasswordForm
-          email={email}
-          displayName={displayName}
-          idPrefix="password-prompt"
-          hideIntro
-          busy={busy}
-          setBusy={setBusy}
-          onDone={() => setDone(true)}
-        />
+        <CreatePasswordForm email={email} hideIntro busy={busy} setBusy={setBusy} />
         <button
           type="button"
-          onClick={done ? onClose : later}
+          onClick={later}
           disabled={busy}
           className="lmb-btn lmb-btn-ghost w-full py-3 text-xs disabled:opacity-50"
         >
-          {done ? t('auth.upgrade.mergedContinue') : t('auth.passwordPrompt.later')}
+          {t('auth.passwordPrompt.later')}
         </button>
       </motion.div>
     </motion.div>

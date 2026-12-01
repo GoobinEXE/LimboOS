@@ -554,8 +554,7 @@
       "forgot": "Esqueci a senha",
       "useLegacy": "Tenho um ID de agente antigo",
       "useEmail": "Entrar com e-mail",
-      "credentialsUpdated": "Acesso atualizado. Entre com {{email}} e a sua senha.",
-      "accountsMerged": "Contas unidas. Seus agentes e mesas estão juntos. Entre com {{email}} e a senha da conta antiga, ou pelo Google ou pela Apple."
+      "credentialsUpdated": "Acesso atualizado. Entre com {{email}} e a sua senha."
     },
     "signup": {
       "title": "Criar conta",
@@ -697,9 +696,11 @@
     },
     "createPassword": {
       "title": "Criar senha",
-      "body": "Crie uma senha para entrar também com o e-mail {{email}}, além do Google ou da Apple.",
-      "submit": "Criar senha",
-      "done": "Senha criada. Agora você também entra com {{email}} e essa senha."
+      "body": "Crie uma senha para entrar também com o e-mail {{email}}, além do Google ou da Apple. Mandamos um link para esse e-mail, e a senha é criada na página do link.",
+      "submit": "Enviar link para criar senha",
+      "sent": "Enviamos um link para {{email}}. Abra o e-mail e crie a senha na página do link.",
+      "resend": "Enviar link de novo",
+      "wait": "Aguarde {{seconds}} s para enviar de novo"
     },
     "merge": {
       "title": "Juntar outra conta"

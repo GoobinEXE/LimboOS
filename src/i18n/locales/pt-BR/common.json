@@ -170,10 +170,14 @@
     "verify": {
       "title": "Confirme seu e-mail",
       "body": "Enviamos um link para {{email}}. A confirmação protege a recuperação da sua conta.",
-      "sent": "Link reenviado para {{email}}.",
-      "resend": "Reenviar link",
+      "sent": "Link enviado de novo para {{email}}.",
+      "resend": "Enviar e-mail novamente",
       "sending": "Enviando...",
-      "dismiss": "Fechar aviso"
+      "gateBody": "Enviamos um link para {{email}}. Abra o e-mail e clique no link para liberar a conta. Só assim temos certeza de que o endereço é seu.",
+      "gateHint": "Não chegou? Veja o spam ou envie de novo. Depois de clicar, volte aqui.",
+      "done": "Já confirmei",
+      "checking": "Conferindo...",
+      "notYet": "O e-mail ainda não foi confirmado. Clique no link que enviamos e tente de novo."
     },
     "upgrade": {
       "title": "Atualize seu acesso",
@@ -208,10 +212,8 @@
       "passwordNeeded": "Por segurança, confirme a senha atual para enviar o link.",
       "mergeOffer": "Essa outra conta é minha: juntar as duas",
       "mergeTitle": "Juntar as contas",
-      "mergedTitle": "Contas unidas",
-      "mergedBody": "Seus agentes e mesas estão nesta conta, e o login do Google ou da Apple agora abre ela. Daqui em diante você entra com {{email}}.",
-      "mergedBodyNoEmail": "Seus agentes e mesas estão nesta conta, e o login do Google ou da Apple agora abre ela.",
-      "mergedContinue": "Continuar"
+      "mergedNotice": "Contas unidas. Falta confirmar o e-mail: ele só vira o seu login depois que você clicar no link.",
+      "mergedSent": "Contas unidas. Enviamos um link para {{email}}: clique nele para que esse e-mail vire o seu login."
     },
     "merge": {
       "intro": "Entre na outra conta que também é sua. Você continua logado nesta; a outra só serve para confirmar que ela é sua.",
@@ -225,25 +227,27 @@
       "tables": "Mesas:",
       "noCharacters": "nenhum",
       "noEmail": "sem e-mail",
-      "explain": "Os agentes, o progresso e as vagas nas mesas dessa conta vêm para esta. O login do Google ou da Apple dela passa a abrir esta conta, e a outra é apagada. Não dá para desfazer.",
+      "explain": "Os agentes, o progresso e as vagas nas mesas dessa conta vêm para esta. O login do Google ou da Apple dela passa a abrir esta conta, e a outra é apagada. Não dá para desfazer. O e-mail de login só muda depois que você confirmar pelo link enviado a ele.",
       "confirm": "Juntar nesta conta",
       "busy": "Juntando...",
       "otherAccount": "Entrar em outra conta",
       "cancel": "Cancelar",
       "reauthBody": "Por segurança, confirme o login desta conta para terminar.",
       "thisPassword": "Senha desta conta",
-      "done": "Contas unidas.",
       "error": {
         "otherLogin": "Não foi possível entrar na outra conta. Confira o e-mail e a senha.",
         "sameAccount": "Você entrou na mesma conta em que já está. Entre na outra.",
         "ownsWorkspace": "A outra conta é dona de uma pasta de mestre com conteúdo e não pode ser apagada. Entre nela e junte esta conta por lá, em Conta e segurança.",
         "generic": "Não foi possível juntar as contas. Tente de novo.",
-        "fillBoth": "Preencha o e-mail e a senha da outra conta."
-      }
+        "fillBoth": "Preencha o e-mail e a senha da outra conta.",
+        "sourceUnverified": "O e-mail da outra conta ainda não foi confirmado. Entre nela, clique no link de confirmação e tente de novo.",
+        "targetUnverified": "Confirme o e-mail desta conta pelo link enviado antes de juntar contas."
+      },
+      "done": "Contas unidas."
     },
     "passwordPrompt": {
       "title": "Crie uma senha",
-      "body": "Você entra pelo Google ou pela Apple. Com uma senha, também dá para entrar digitando o e-mail {{email}}, mesmo sem acesso ao provedor.",
+      "body": "Você entra pelo Google ou pela Apple. Para também entrar digitando o e-mail {{email}} e uma senha, mandamos um link para esse e-mail: a senha é criada na página do link.",
       "later": "Agora não"
     }
   },
@@ -449,8 +453,8 @@
         "body": "Crie uma nova senha para {{email}}.",
         "submit": "Salvar nova senha",
         "busy": "Salvando...",
-        "doneTitle": "Senha alterada",
-        "doneBody": "Sua senha foi trocada e as outras sessões abertas foram encerradas. Entre com a nova senha."
+        "doneTitle": "Senha salva",
+        "doneBody": "Sua senha foi salva e as outras sessões abertas foram encerradas. Entre com o e-mail e a nova senha."
       },
       "verified": {
         "title": "E-mail confirmado",

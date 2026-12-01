@@ -64,6 +64,8 @@ export default function AccountMergePanel({
     }
     if (reason === 'same-account') return t('auth.merge.error.sameAccount');
     if (reason === 'source-owns-workspace') return t('auth.merge.error.ownsWorkspace');
+    if (reason === 'source-email-unverified') return t('auth.merge.error.sourceUnverified');
+    if (reason === 'target-email-unverified') return t('auth.merge.error.targetUnverified');
     if (reason === 'source-login-invalid') return t('auth.merge.error.otherLogin');
     if (code === 'auth/network-request-failed' || code === 'functions/unavailable') return t('auth.error.network');
     return t('auth.merge.error.generic');

@@ -74,7 +74,8 @@ export interface MergePreview {
 export interface MergeResult {
   characters: number;
   tables: number;
-  email: string | null;
+  /** E-mail da outra conta, sugerido à conta antiga: só vale depois do link de confirmação. */
+  suggestedEmail: string | null;
   linked: string[];
   warnings: string[];
 }
@@ -84,23 +85,13 @@ export async function previewMerge(sourceIdToken: string): Promise<MergePreview>
   return callFunction<{ sourceIdToken: string }, MergePreview>('mergeAccounts', { sourceIdToken });
 }
 
-/**
- * Junta a outra conta nesta. Quando o e-mail de login muda (conta antiga que herdou o
- * e-mail da outra), o Firebase encerra as sessões: o login abre com o e-mail novo e um
- * recado. Sem troca de e-mail, a sessão atual só recarrega os provedores.
- */
+/** Junta a outra conta nesta. O e-mail de login não muda: a sessão só recarrega os provedores. */
 export async function confirmMerge(sourceIdToken: string): Promise<MergeResult> {
   const { callFunction } = await import('./functions');
   const result = await callFunction<{ sourceIdToken: string; confirm: true }, MergeResult>('mergeAccounts', {
     sourceIdToken,
     confirm: true,
   });
-  if (result.email) {
-    const [{ setSignInNotice }, { logout }] = await Promise.all([import('../legal/signInNotice'), import('../store/profile')]);
-    setSignInNotice({ kind: 'accountsMerged', email: result.email });
-    await logout().catch(() => undefined);
-    return result;
-  }
   const user = auth.currentUser;
   if (user) {
     await user.reload().catch(() => undefined);

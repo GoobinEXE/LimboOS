@@ -6,7 +6,6 @@ import {
   reauthenticateWithCredential,
   reauthenticateWithPopup,
   updatePassword,
-  linkWithCredential,
   verifyBeforeUpdateEmail,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -185,14 +184,14 @@ export function isLegacyAccountEmail(email: string | null | undefined): boolean 
 const SOCIAL_PROVIDERS = new Set(['google.com', 'apple.com']);
 
 /**
- * Conta que precisa da atualização de credenciais: só as criadas automaticamente pelo
- * login antigo (ID de agente + senha → e-mail interno), sem Google ou Apple vinculado.
- * Contas de Google/Apple, antigas ou novas, nunca passam por ela.
+ * Conta que precisa da atualização de credenciais: toda conta com login por senha que
+ * ainda usa o e-mail interno do login antigo (ID de agente), mesmo com Google ou Apple
+ * ligados (por exemplo, depois de juntar contas). O e-mail real só entra pelo link de
+ * confirmação enviado a ele.
  */
 export function needsCredentialUpgrade(user: User | null): boolean {
   if (!user || !isLegacyAccountEmail(user.email)) return false;
-  const providers = user.providerData.map((p) => p.providerId);
-  return providers.includes('password') && !providers.some((id) => SOCIAL_PROVIDERS.has(id));
+  return user.providerData.some((p) => p.providerId === 'password');
 }
 
 /**
@@ -543,43 +542,14 @@ export async function resendUpgradeLink(newEmail: string, currentPassword?: stri
   }
 }
 
-/** Google/Apple sem senha: pode criar uma para entrar também com o e-mail. */
+/**
+ * Google/Apple sem senha: pode criar uma para entrar também com o e-mail. A senha é
+ * criada pelo link enviado ao e-mail da conta (requestPasswordReset), que prova a posse.
+ */
 export function needsPasswordSetup(user: User | null): boolean {
   if (!user || !user.email || isLegacyAccountEmail(user.email)) return false;
   const providers = user.providerData.map((p) => p.providerId);
   return !providers.includes('password') && providers.some((id) => SOCIAL_PROVIDERS.has(id));
-}
-
-/**
- * Liga e-mail + senha à conta do Google/Apple (mesmo uid). Se o Firebase pedir login
- * recente, confirma pela janela do provedor e tenta de novo.
- */
-export async function addPasswordToAccount(password: string): Promise<AccountActionResult> {
-  const user = auth.currentUser;
-  if (!user || !user.email) return accountFailure(Object.assign(new Error('no-user'), { code: 'auth/no-current-user' }));
-  const attach = async () => {
-    try {
-      await linkWithCredential(user, EmailAuthProvider.credential(user.email!, password));
-    } catch (err) {
-      // Alguns ambientes (o emulador do Auth, por exemplo) recusam ligar um e-mail que já
-      // é o da própria conta. updatePassword cria o login por senha do mesmo jeito.
-      if ((err as { code?: string }).code !== 'auth/email-already-in-use') throw err;
-      await updatePassword(user, password);
-    }
-  };
-  try {
-    await attach();
-  } catch (err) {
-    if ((err as { code?: string }).code !== 'auth/requires-recent-login') return accountFailure(err);
-    try {
-      await reauthenticate();
-      await attach();
-    } catch (retryErr) {
-      return accountFailure(retryErr);
-    }
-  }
-  await user.reload().catch(() => undefined);
-  return { ok: true, email: user.email };
 }
 
 export async function loginWithProvider(providerName: 'google' | 'apple'): Promise<LoginResult> {

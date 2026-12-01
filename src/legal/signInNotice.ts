@@ -5,8 +5,7 @@
 const KEY = 'limboos.signInNotice';
 
 export interface SignInNotice {
-  /** credentialsUpdated: conta antiga confirmou o e-mail novo; accountsMerged: duas contas viraram uma. */
-  kind: 'credentialsUpdated' | 'accountsMerged';
+  kind: 'credentialsUpdated';
   email: string;
 }
 
@@ -24,7 +23,7 @@ export function takeSignInNotice(): SignInNotice | null {
     if (!raw) return null;
     sessionStorage.removeItem(KEY);
     const parsed = JSON.parse(raw) as SignInNotice;
-    return parsed?.kind === 'credentialsUpdated' || parsed?.kind === 'accountsMerged' ? parsed : null;
+    return parsed?.kind === 'credentialsUpdated' ? parsed : null;
   } catch {
     return null;
   }

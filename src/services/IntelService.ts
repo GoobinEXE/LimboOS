@@ -396,6 +396,19 @@ class IntelService {
 
   // --- Coleção do Jogador ---
 
+  /** Itens Persistentes da pasta ativa (`config/settings.persistentItemIds`). */
+  private async fetchPersistentItemIds(): Promise<Set<string>> {
+    if (!getTenantScope()?.wsId) return new Set();
+    try {
+      const snap = await getDoc(wsDoc('config', 'settings'));
+      const ids = snap.exists() ? snap.data().persistentItemIds : null;
+      return new Set(Array.isArray(ids) ? ids : []);
+    } catch (error) {
+      console.warn('[IntelService] Itens persistentes indisponíveis:', error);
+      return new Set();
+    }
+  }
+
   /**
    * Monta a coleção completa de Intel do jogador a partir dos IDs desbloqueados.
    */
@@ -425,10 +438,12 @@ class IntelService {
       .filter((item): item is IntelItem => !!item);
 
     // 3. ISOLAMENTO DE INVENTÁRIO (INSTÂNCIAS)
-    // Filtra apenas itens da campanha ativa ou itens globais (sem campaignId)
+    // Mostra itens da campanha ativa, itens globais (sem campaignId) e os
+    // Itens Persistentes da pasta, que acompanham o agente entre missões.
     const activeCampaignId = playerData.character.campaignId;
-    resolvedItems = resolvedItems.filter(item => 
-      !item.campaignId || item.campaignId === activeCampaignId
+    const persistentIds = await this.fetchPersistentItemIds();
+    resolvedItems = resolvedItems.filter(item =>
+      !item.campaignId || item.campaignId === activeCampaignId || persistentIds.has(item.id)
     );
 
     // 4. Monta estrutura organizada

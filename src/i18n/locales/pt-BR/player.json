@@ -666,6 +666,26 @@
     "provider": {
       "signupVia": "Ou cadastre-se com",
       "legalNotice": "Ao continuar com Google ou Apple, você confirma os"
+    },
+    "captcha": {
+      "label": "Verificação \"Não sou um robô\"",
+      "required": "Marque \"Não sou um robô\" para continuar.",
+      "notConfigured": "O cadastro está temporariamente indisponível. Tente mais tarde.",
+      "loadFailed": "Não foi possível carregar a verificação \"Não sou um robô\". Confira a conexão e recarregue a página."
+    },
+    "signupCode": {
+      "sendCode": "Enviar código",
+      "sending": "Enviando código...",
+      "title": "Digite o código",
+      "body": "Enviamos um código de 6 dígitos para {{email}}. Ele vale por 10 minutos.",
+      "hint": "A conta só é criada depois do código: é assim que confirmamos que o e-mail existe e é seu. Se o e-mail já tiver conta, você recebe um aviso no lugar do código.",
+      "label": "Código",
+      "create": "Confirmar e criar conta",
+      "resendHint": "Não chegou? Confira o spam. Para receber outro código, marque \"Não sou um robô\" abaixo.",
+      "wait": "Aguarde {{seconds}} s para pedir outro código.",
+      "resent": "Enviamos um código novo para {{email}}.",
+      "back": "Corrigir os dados",
+      "needSix": "Digite os 6 números do código."
     }
   },
   "accountSecurity": {

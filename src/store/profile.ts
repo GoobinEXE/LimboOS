@@ -39,7 +39,7 @@ function masterIdToEmail(masterId: string): string {
 
 export type LoginResult =
   | { ok: true;  account: MasterAccount }
-  | { ok: false; error: 'wrong_password' | 'email_in_use' | 'invalid_email' | 'weak_password' | 'network' | 'rate_limited' | 'unknown'; message: string };
+  | { ok: false; error: 'wrong_password' | 'email_in_use' | 'code_wrong' | 'code_expired' | 'invalid_email' | 'weak_password' | 'network' | 'rate_limited' | 'unknown'; message: string };
 
 const PROFILE_NOT_FOUND_CODE = 'PROFILE_NOT_FOUND';
 const PROFILE_TIMEOUT_CODE = 'PROFILE_TIMEOUT';
@@ -288,9 +288,48 @@ export async function signInWithEmail(identifier: string, password: string): Pro
   return failureFor(lastErr, 'auth.error.unexpected');
 }
 
+export type SignupCodeResult =
+  | { ok: true; cooldownSeconds: number }
+  | { ok: false; error: 'captcha' | 'cooldown' | 'too_many' | 'invalid_email' | 'not_configured' | 'network' | 'unknown'; message: string; retryAfterSeconds?: number };
+
+/**
+ * Primeiro passo do cadastro: confere o reCAPTCHA no servidor e manda o código de 6
+ * dígitos ao e-mail. Se o e-mail já tem conta, chega um aviso no lugar do código; a
+ * resposta é a mesma, para a tela não revelar quem é cadastrado.
+ */
+export async function requestSignupCode(email: string, captchaToken: string): Promise<SignupCodeResult> {
+  const t = (key: string, opts: Record<string, unknown> = {}) => i18n.t(key, { ns: 'common', ...opts });
+  try {
+    const { callFunction } = await import('../lib/functions');
+    const res = await callFunction<{ email: string; captchaToken: string }, { cooldownSeconds: number }>('requestSignupCode', {
+      email: email.trim().toLowerCase(),
+      captchaToken,
+    });
+    return { ok: true, cooldownSeconds: res.cooldownSeconds };
+  } catch (err) {
+    const details = (err as { details?: { reason?: string; retryAfterSeconds?: number } }).details;
+    const reason = details?.reason;
+    if (reason === 'captcha-required' || reason === 'captcha-failed') return { ok: false, error: 'captcha', message: t('auth.signupCode.error.captcha') };
+    if (reason === 'cooldown') {
+      return { ok: false, error: 'cooldown', message: t('auth.signupCode.error.cooldown', { seconds: details?.retryAfterSeconds ?? 60 }), retryAfterSeconds: details?.retryAfterSeconds };
+    }
+    if (reason === 'too-many-codes') return { ok: false, error: 'too_many', message: t('auth.signupCode.error.tooMany') };
+    if (reason === 'invalid-email') return { ok: false, error: 'invalid_email', message: t('auth.error.invalidEmail') };
+    if (reason === 'email-not-configured' || reason === 'captcha-not-configured') {
+      return { ok: false, error: 'not_configured', message: t('auth.signupCode.error.notConfigured') };
+    }
+    if (reason === 'email-send-failed') return { ok: false, error: 'network', message: t('auth.signupCode.error.sendFailed') };
+    const mapped = mapAuthError(err);
+    if (mapped?.error === 'network') return { ok: false, error: 'network', message: mapped.message };
+    return { ok: false, error: 'unknown', message: t('auth.error.unexpected', { code: (err as { code?: string }).code ?? 'signup-code' }) };
+  }
+}
+
 export interface SignUpInput {
   name: string;
   email: string;
+  /** Código de 6 dígitos recebido no e-mail (requestSignupCode). */
+  code: string;
   password: string;
   birthDay: number;
   birthMonth: number;
@@ -317,29 +356,43 @@ export async function signUpWithEmail(input: SignUpInput): Promise<LoginResult> 
   const name = input.name.trim();
   const email = input.email.trim().toLowerCase();
   let user: User | null = null;
+  let created = false;
   beginSignupConsent();
   try {
-    ({ user } = await createUserWithEmailAndPassword(auth, email, input.password));
-    await updateProfile(user, { displayName: name });
+    // A conta nasce no servidor, já com o e-mail confirmado pelo código.
+    const { callFunction } = await import('../lib/functions');
+    ({ created } = await callFunction<Record<string, string>, { created: boolean }>('completeSignup', {
+      email,
+      code: input.code,
+      password: input.password,
+      displayName: name,
+    }));
+    ({ user } = await signInWithEmailAndPassword(auth, email, input.password));
     await recordLegalAcceptance({ birthDay: input.birthDay, birthMonth: input.birthMonth, birthYear: input.birthYear, guardianConsent: input.guardianConsent, displayName: name });
     const account = await ensureUserProfile(user);
     if (account.masterName !== name) {
       await updateDoc(doc(db, 'users', user.uid), { masterName: name, displayName: name }).catch(() => undefined);
     }
-    applyAuthLanguage();
-    void sendEmailVerification(user, actionCodeSettings()).catch((err) => {
-      console.warn('[Auth] Falha ao enviar verificação de e-mail:', err);
-    });
     firebaseAnalytics.logSignUp('password');
     return { ok: true, account: { ...account, masterName: name, displayName: name } };
   } catch (err: unknown) {
     const code = (err as { code?: string }).code ?? '';
+    const details = (err as { details?: { reason?: string; attemptsLeft?: number } }).details;
     if (user) {
+      // Só desfaz a conta criada agora; uma conta antiga reaproveitada fica.
       try {
-        await deleteUser(user);
+        if (created) await deleteUser(user);
+        else await firebaseSignOut(auth);
       } catch {
         await rollbackAuthOnProfileFailure(user);
       }
+    }
+    const t = (key: string, opts: Record<string, unknown> = {}) => i18n.t(key, { ns: 'common', ...opts });
+    if (details?.reason === 'code-wrong') {
+      return { ok: false, error: 'code_wrong', message: t('auth.signupCode.error.wrong', { count: details.attemptsLeft ?? 0 }) };
+    }
+    if (details?.reason === 'code-expired' || details?.reason === 'code-missing' || details?.reason === 'code-locked' || details?.reason === 'code-format') {
+      return { ok: false, error: 'code_expired', message: t(`auth.signupCode.error.${details.reason === 'code-format' ? 'format' : details.reason === 'code-locked' ? 'locked' : 'expired'}`) };
     }
     if (code === 'auth/email-already-in-use' || code === 'functions/already-exists') {
       return { ok: false, error: 'email_in_use', message: i18n.t('auth.error.emailAlreadyRegistered', { ns: 'common' }) };

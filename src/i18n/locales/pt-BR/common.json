@@ -249,6 +249,20 @@
       "title": "Crie uma senha",
       "body": "Você entra pelo Google ou pela Apple. Para também entrar digitando o e-mail {{email}} e uma senha, mandamos um link para esse e-mail: a senha é criada na página do link.",
       "later": "Agora não"
+    },
+    "signupCode": {
+      "error": {
+        "captcha": "Não foi possível confirmar o \"Não sou um robô\". Marque de novo.",
+        "cooldown": "Aguarde {{seconds}} s para pedir outro código.",
+        "tooMany": "Muitos pedidos de código. Tente de novo mais tarde.",
+        "notConfigured": "O cadastro está temporariamente indisponível. Tente mais tarde.",
+        "sendFailed": "Não foi possível enviar o e-mail agora. Tente de novo em instantes.",
+        "wrong_one": "Código incorreto. Resta {{count}} tentativa.",
+        "wrong_other": "Código incorreto. Restam {{count}} tentativas.",
+        "expired": "O código expirou ou já foi usado. Peça um novo abaixo.",
+        "locked": "Muitas tentativas erradas. Peça um código novo abaixo.",
+        "format": "Digite os 6 números do código."
+      }
     }
   },
   "os": {

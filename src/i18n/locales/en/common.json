@@ -249,6 +249,20 @@
       "title": "Create a password",
       "body": "You sign in with Google or Apple. To also sign in by typing {{email}} and a password, we'll email you a link: the password is created on the link's page.",
       "later": "Not now"
+    },
+    "signupCode": {
+      "error": {
+        "captcha": "Couldn't confirm \"I'm not a robot\". Tick it again.",
+        "cooldown": "Wait {{seconds}} s to request another code.",
+        "tooMany": "Too many code requests. Try again later.",
+        "notConfigured": "Sign-up is temporarily unavailable. Try again later.",
+        "sendFailed": "Couldn't send the email right now. Try again shortly.",
+        "wrong_one": "Wrong code. {{count}} attempt left.",
+        "wrong_other": "Wrong code. {{count}} attempts left.",
+        "expired": "The code expired or was already used. Request a new one below.",
+        "locked": "Too many wrong attempts. Request a new code below.",
+        "format": "Enter the 6 digits of the code."
+      }
     }
   },
   "os": {

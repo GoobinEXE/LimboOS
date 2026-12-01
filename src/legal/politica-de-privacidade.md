@@ -49,11 +49,13 @@ Não vendemos dados pessoais e não os usamos para publicidade.
 - **Google Analytics:** só se você aceitar o aviso de métricas, e nunca em contas de menores de 18 anos. Recebe o identificador da conta e o do agente, as telas abertas, eventos de reprodução e erros. Não recebe nome, codinome nem e-mail. Os Google Signals e a personalização de anúncios ficam desligados.
 - **Apple e Google, como provedores de login:** quando você escolhe entrar com eles.
 - **Have I Been Pwned (Pwned Passwords):** ao criar ou trocar a senha, o app calcula um resumo criptográfico (SHA-1) da senha no seu aparelho e envia só os 5 primeiros caracteres desse resumo, para conferir se a senha aparece em vazamentos conhecidos. A senha e o resumo completo nunca saem do aparelho, e a consulta não leva e-mail nem identificador da conta.
+- **Google reCAPTCHA:** na tela de cadastro, a caixa "Não sou um robô" envia ao Google dados técnicos do navegador e do aparelho (como endereço IP, tipo de navegador e interação com a página) para diferenciar pessoas de robôs e evitar contas falsas. O uso desses dados pelo Google segue a [Política de Privacidade](https://policies.google.com/privacy) e os [Termos](https://policies.google.com/terms) do Google.
+- **Resend:** serviço que envia o código de verificação do cadastro. Recebe só o e-mail de destino e o conteúdo da mensagem.
 - **Autoridades:** quando houver ordem judicial ou obrigação legal.
 
 ## 5. Transferência internacional
 
-Os servidores do Google Cloud usados pelo LimboOS podem ficar fora do Brasil, inclusive nos Estados Unidos. A transferência segue o art. 33 da LGPD, apoiada nas cláusulas contratuais de proteção de dados oferecidas pelo Google.
+Os servidores do Google Cloud usados pelo LimboOS, o Google reCAPTCHA e o Resend podem ficar fora do Brasil, inclusive nos Estados Unidos. A transferência segue o art. 33 da LGPD, apoiada nas cláusulas contratuais de proteção de dados oferecidas por esses serviços.
 
 ## 6. Por quanto tempo guardamos
 
@@ -93,7 +95,7 @@ O LimboOS não é destinado a menores de 13 anos, e o cadastro não segue quando
 
 ## 10. Cookies e armazenamento local
 
-O LimboOS não usa cookies de publicidade. O app guarda no seu navegador ou aparelho a sessão de login, preferências (idioma, mesa ativa, volume, resposta ao aviso de métricas) e cópias temporárias de conteúdo para funcionar com conexão ruim. Se você aceitar as métricas, o Google Analytics grava cookies próprios (`_ga`) no navegador; se recusar, eles não são criados.
+O LimboOS não usa cookies de publicidade. O app guarda no seu navegador ou aparelho a sessão de login, preferências (idioma, mesa ativa, volume, resposta ao aviso de métricas) e cópias temporárias de conteúdo para funcionar com conexão ruim. Se você aceitar as métricas, o Google Analytics grava cookies próprios (`_ga`) no navegador; se recusar, eles não são criados. Na tela de cadastro, o Google reCAPTCHA pode gravar cookies próprios para a verificação "Não sou um robô".
 
 ## 11. Alterações desta política
 

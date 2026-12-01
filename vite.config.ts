@@ -48,15 +48,16 @@ export default defineConfig(async ({mode}): Promise<UserConfig> => {
         'Content-Security-Policy': [
           "default-src 'self'",
           // apis.google.com ≠ *.googleapis.com — necessário para Google Auth (gapi).
-          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://*.googleapis.com https://*.gstatic.com https://*.firebaseio.com https://*.firebaseapp.com",
+          // www.google.com / www.recaptcha.net: reCAPTCHA do cadastro (src/components/auth/RecaptchaBox.tsx).
+          "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://*.googleapis.com https://*.gstatic.com https://*.firebaseio.com https://*.firebaseapp.com https://www.google.com https://www.recaptcha.net",
           // qr-scanner usa Web Worker via blob: — sem isso o Safari mobile não decodifica QR.
           "worker-src 'self' blob:",
           "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
           "font-src 'self' https://fonts.gstatic.com data:",
           "img-src 'self' data: blob: https:",
           "media-src 'self' blob: https:",
-          "frame-src https://open.spotify.com https://accounts.google.com https://apis.google.com https://*.firebaseapp.com" + emulatorSrc,
-          "connect-src 'self' ws: wss: https://apis.google.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.cloudfunctions.net wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://firebasestorage.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://api.pwnedpasswords.com" + emulatorSrc,
+          "frame-src https://www.google.com https://recaptcha.google.com https://www.recaptcha.net https://open.spotify.com https://accounts.google.com https://apis.google.com https://*.firebaseapp.com" + emulatorSrc,
+          "connect-src 'self' ws: wss: https://apis.google.com https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://*.cloudfunctions.net wss://*.firebaseio.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebaseinstallations.googleapis.com https://firebasestorage.googleapis.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://api.pwnedpasswords.com https://www.google.com https://www.recaptcha.net" + emulatorSrc,
           "frame-ancestors 'none'",
           "base-uri 'self'",
           "form-action 'self'",

@@ -1,7 +1,8 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AtSign, Check, KeyRound, Lock, User } from 'lucide-react';
-import { signUpWithEmail } from '../../store/profile';
+import { ArrowLeft, AtSign, Check, KeyRound, Lock, MailCheck, User } from 'lucide-react';
+import { requestSignupCode, signUpWithEmail } from '../../store/profile';
+import RecaptchaBox, { type RecaptchaHandle } from './RecaptchaBox';
 import type { MasterAccount } from '../../types/player';
 import type { LegalDocKind } from '../../legal/legal';
 import { setMinorAccount } from '../../lib/analyticsConsent';
@@ -19,7 +20,7 @@ interface SignUpViewProps {
   onGoToSignIn: (email: string) => void;
 }
 
-type FieldKey = 'name' | 'email' | 'password' | 'confirm' | 'terms' | 'age';
+type FieldKey = 'name' | 'email' | 'password' | 'confirm' | 'terms' | 'age' | 'captcha';
 
 const NAME_MAX = 40;
 
@@ -39,6 +40,12 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
   const [formError, setFormError] = useState<string | null>(null);
   const [emailTaken, setEmailTaken] = useState(false);
   const firstInvalid = useRef<HTMLInputElement>(null);
+  const captcha = useRef<RecaptchaHandle>(null);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  /** Depois do formulário, o passo do código enviado ao e-mail. */
+  const [step, setStep] = useState<'form' | 'code'>('form');
+  const [sentTo, setSentTo] = useState('');
+  const [cooldown, setCooldown] = useState(0);
 
   const evaluation = useMemo(() => evaluatePassword(password, [name, email]), [password, name, email]);
 
@@ -76,6 +83,7 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
     if (confirmError) next.confirm = confirmError;
     if (!termsAccepted) next.terms = t('auth.signup.termsRequired');
     if (ageError(age)) next.age = 'age';
+    if (!captchaToken) next.captcha = t('auth.captcha.required');
     return next;
   };
 
@@ -86,7 +94,7 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
     setErrors(next);
     setEmailTaken(false);
     if (Object.keys(next).length > 0) {
-      const order: FieldKey[] = ['name', 'email', 'password', 'confirm', 'terms', 'age'];
+      const order: FieldKey[] = ['name', 'email', 'password', 'confirm', 'terms', 'age', 'captcha'];
       const first = order.find((key) => next[key]);
       const target = first === 'age'
         ? ageError(age) === 'guardian' ? 'signup-guardian' : `signup-birth-${firstMissingBirthField(age)}`
@@ -104,33 +112,81 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
       document.getElementById('signup-password')?.focus();
       return;
     }
-    const teen = ageBracket(age) === 'teen';
-    setMinorAccount(teen);
-    const result = await signUpWithEmail({ name, email, password, birthDay: age.day!, birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent });
+    const sent = await requestSignupCode(email, captchaToken!);
+    // O token do reCAPTCHA vale uma vez: o próximo envio pede a caixa de novo.
+    captcha.current?.reset();
     setBusy(false);
-    if (!result.ok) {
-      const fail = result as Extract<typeof result, { ok: false }>;
-      if (fail.error === 'email_in_use') {
-        setEmailTaken(true);
-        setErrors({ email: fail.message });
-        document.getElementById('signup-email')?.focus();
-        return;
-      }
-      if (fail.error === 'invalid_email') {
-        setErrors({ email: fail.message });
-        return;
-      }
-      if (fail.error === 'weak_password') {
-        setErrors({ password: fail.message });
-        return;
-      }
-      setFormError(fail.message);
+    if (!sent.ok) {
+      const fail = sent as Extract<typeof sent, { ok: false }>;
+      if (fail.error === 'invalid_email') setErrors({ email: fail.message });
+      else if (fail.error === 'captcha') setErrors({ captcha: fail.message });
+      else setFormError(fail.message);
       return;
     }
-    onSuccess(result.account, email.trim().toLowerCase());
+    setSentTo(email.trim().toLowerCase());
+    setCooldown(sent.cooldownSeconds);
+    setStep('code');
+  };
+
+  /** Segundo passo: o código confirma o e-mail e só então a conta é criada. */
+  const createWithCode = async (code: string): Promise<string | null> => {
+    const teen = ageBracket(age) === 'teen';
+    setMinorAccount(teen);
+    setBusy(true);
+    const result = await signUpWithEmail({
+      name,
+      email: sentTo,
+      code,
+      password,
+      birthDay: age.day!,
+      birthMonth: age.month!,
+      birthYear: age.year!,
+      guardianConsent: teen && age.guardianConsent,
+    });
+    setBusy(false);
+    if (result.ok) {
+      onSuccess(result.account, sentTo);
+      return null;
+    }
+    const fail = result as Extract<typeof result, { ok: false }>;
+    if (fail.error === 'email_in_use') {
+      setStep('form');
+      setEmailTaken(true);
+      setErrors({ email: fail.message });
+      return null;
+    }
+    if (fail.error === 'weak_password') {
+      setStep('form');
+      setErrors({ password: fail.message });
+      return null;
+    }
+    return fail.message;
+  };
+
+  const resend = async (token: string): Promise<string | null> => {
+    setBusy(true);
+    const sent = await requestSignupCode(sentTo, token);
+    setBusy(false);
+    if (!sent.ok) return (sent as Extract<typeof sent, { ok: false }>).message;
+    setCooldown(sent.cooldownSeconds);
+    return null;
   };
 
   const clear = (key: FieldKey) => setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+
+  if (step === 'code') {
+    return (
+      <SignupCodeStep
+        email={sentTo}
+        busy={busy}
+        cooldown={cooldown}
+        setCooldown={setCooldown}
+        onSubmit={createWithCode}
+        onResend={resend}
+        onBack={() => setStep('form')}
+      />
+    );
+  }
 
   return (
     <>
@@ -248,10 +304,21 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
           showErrors={triedSubmit}
         />
 
+        <div id="signup-captcha" tabIndex={-1} className="space-y-2 outline-none">
+          <RecaptchaBox
+            ref={captcha}
+            onToken={(token) => {
+              setCaptchaToken(token);
+              if (token) clear('captcha');
+            }}
+          />
+          {errors.captcha && <p className="text-xs text-error">{errors.captcha}</p>}
+        </div>
+
         <AuthAlert message={formError} />
 
-        <SubmitButton busy={busy} busyLabel={t('auth.signup.busy')}>
-          {t('auth.signup.submit')}
+        <SubmitButton busy={busy} busyLabel={t('auth.signupCode.sending')}>
+          {t('auth.signupCode.sendCode')}
         </SubmitButton>
       </form>
 
@@ -274,5 +341,129 @@ function DocLink({ onClick, read, children }: { onClick: () => void; read: boole
       {children}
       {read && <Check size={12} className="inline ml-0.5 -mt-0.5 text-phosphor-300" aria-label={t('auth.signup.docRead')} />}
     </button>
+  );
+}
+
+/** Passo do código de 6 dígitos enviado ao e-mail, com reenvio protegido por reCAPTCHA. */
+function SignupCodeStep({
+  email,
+  busy,
+  cooldown,
+  setCooldown,
+  onSubmit,
+  onResend,
+  onBack,
+}: {
+  email: string;
+  busy: boolean;
+  cooldown: number;
+  setCooldown: React.Dispatch<React.SetStateAction<number>>;
+  onSubmit: (code: string) => Promise<string | null>;
+  onResend: (captchaToken: string) => Promise<string | null>;
+  onBack: () => void;
+}) {
+  const { t } = useTranslation('player');
+  const [code, setCode] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [resending, setResending] = useState(false);
+  const captcha = useRef<RecaptchaHandle>(null);
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    input.current?.focus();
+  }, []);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => window.clearTimeout(id);
+  }, [cooldown, setCooldown]);
+
+  const submit = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    if (code.length !== 6) {
+      setError(t('auth.signupCode.needSix'));
+      input.current?.focus();
+      return;
+    }
+    setError(null);
+    const problem = await onSubmit(code);
+    if (problem) {
+      setError(problem);
+      setCode('');
+      input.current?.focus();
+    }
+  };
+
+  return (
+    <form onSubmit={submit} noValidate className="space-y-5">
+      <div className="w-11 h-11 rounded-card bg-phosphor-500/10 flex items-center justify-center text-phosphor-300">
+        <MailCheck size={20} aria-hidden />
+      </div>
+      <div className="space-y-2">
+        <h2 className="text-display text-xl text-bone">{t('auth.signupCode.title')}</h2>
+        <p className="text-sm leading-relaxed text-ash-300 break-words">{t('auth.signupCode.body', { email })}</p>
+        <p className="text-xs leading-relaxed text-ash-500">{t('auth.signupCode.hint')}</p>
+      </div>
+
+      <div className="space-y-2">
+        <label htmlFor="signup-code" className="text-protocol text-ash-300">{t('auth.signupCode.label')}</label>
+        <input
+          ref={input}
+          id="signup-code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          pattern="[0-9]*"
+          maxLength={6}
+          value={code}
+          onChange={(e) => {
+            const next = e.target.value.replace(/\D/g, '').slice(0, 6);
+            setCode(next);
+            setError(null);
+          }}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? 'signup-code-error' : undefined}
+          className="lmb-field w-full py-4 text-center text-mono-ui text-3xl tracking-[0.5em] pl-[0.5em] text-bone placeholder:text-ash-600"
+          placeholder="······"
+        />
+      </div>
+
+      <AuthAlert id="signup-code-error" message={error} />
+      <AuthAlert tone="success" message={notice} />
+
+      <SubmitButton busy={busy && !resending} busyLabel={t('auth.signup.busy')} disabled={code.length !== 6}>
+        {t('auth.signupCode.create')}
+      </SubmitButton>
+
+      <div className="rounded-card bg-surface-sunken/60 shadow-hairline px-4 py-3.5 space-y-3">
+        <p className="text-xs leading-relaxed text-ash-400">{t('auth.signupCode.resendHint')}</p>
+        <RecaptchaBox
+          ref={captcha}
+          onToken={async (token) => {
+            if (!token) return;
+            if (cooldown > 0) {
+              setError(t('auth.signupCode.wait', { seconds: cooldown }));
+              captcha.current?.reset();
+              return;
+            }
+            setResending(true);
+            setError(null);
+            setNotice(null);
+            const problem = await onResend(token);
+            setResending(false);
+            captcha.current?.reset();
+            if (problem) setError(problem);
+            else setNotice(t('auth.signupCode.resent', { email }));
+          }}
+        />
+        {cooldown > 0 && <p className="text-xs text-ash-500">{t('auth.signupCode.wait', { seconds: cooldown })}</p>}
+      </div>
+
+      <button type="button" onClick={onBack} disabled={busy} className="inline-flex items-center gap-2 text-sm text-ash-400 hover:text-bone disabled:opacity-50">
+        <ArrowLeft size={14} aria-hidden />
+        {t('auth.signupCode.back')}
+      </button>
+    </form>
   );
 }

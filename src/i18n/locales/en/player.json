@@ -666,6 +666,26 @@
     "provider": {
       "signupVia": "Or sign up with",
       "legalNotice": "By continuing with Google or Apple, you confirm the"
+    },
+    "captcha": {
+      "label": "\"I'm not a robot\" check",
+      "required": "Tick \"I'm not a robot\" to continue.",
+      "notConfigured": "Sign-up is temporarily unavailable. Try again later.",
+      "loadFailed": "Couldn't load the \"I'm not a robot\" check. Check your connection and reload the page."
+    },
+    "signupCode": {
+      "sendCode": "Send code",
+      "sending": "Sending code...",
+      "title": "Enter the code",
+      "body": "We sent a 6-digit code to {{email}}. It's valid for 10 minutes.",
+      "hint": "The account is only created after the code: that's how we confirm the email exists and is yours. If the email already has an account, you get a notice instead of a code.",
+      "label": "Code",
+      "create": "Confirm and create account",
+      "resendHint": "Didn't get it? Check spam. To get another code, tick \"I'm not a robot\" below.",
+      "wait": "Wait {{seconds}} s to request another code.",
+      "resent": "We sent a new code to {{email}}.",
+      "back": "Fix my details",
+      "needSix": "Enter the 6 digits of the code."
     }
   },
   "accountSecurity": {

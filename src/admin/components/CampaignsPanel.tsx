@@ -61,6 +61,13 @@ function createNewCampaignDraft(): Partial<Campaign> {
   };
 }
 
+/** O status gravado é em português; só o rótulo acompanha o idioma. */
+const MISSION_STATUS_KEYS: Record<Campaign['status'], string> = {
+  Ativa: 'missions.status.active',
+  Bloqueada: 'missions.status.blocked',
+  Arquivada: 'missions.status.archived',
+};
+
 export default function CampaignsPanel({
   route,
   accounts,
@@ -206,7 +213,7 @@ export default function CampaignsPanel({
       await campaignAdminService.deleteCampaign(id, links);
     } catch (error) {
       console.error('Erro ao deletar campanha:', error);
-      showAlert('Erro', t('missions.deleteFail'));
+      showAlert(t('common.error'), t('missions.deleteFail'));
     }
   };
 
@@ -303,7 +310,7 @@ export default function CampaignsPanel({
           </div>
         </div>
         {canManage && (
-        <div className="flex gap-4">
+        <div className="flex flex-wrap gap-3 sm:gap-4">
           <button
             onClick={() => setShowItemsModal(true)}
             className="flex items-center gap-3 bg-surface-container-high text-ash-400 px-6 py-3 rounded-sm font-display font-bold text-[11px] tracking-wider hover:bg-white/5 transition active:translate-y-px uppercase"
@@ -412,7 +419,7 @@ export default function CampaignsPanel({
                           : 'text-ash-500'
                     }`}
                   >
-                    {campaign.status.toUpperCase()}
+                    {t(MISSION_STATUS_KEYS[campaign.status]).toUpperCase()}
                   </span>
                 </div>
 
@@ -515,7 +522,7 @@ export default function CampaignsPanel({
                 <div className="p-8 border-b-4 border-seam flex justify-between items-center bg-black/40 relative z-10">
                   <div className="mt-2">
                     <h3 className="font-black text-xl text-bone uppercase tracking-wider">
-                      Retenção de <span className="text-primary">Recursos</span>
+                      {t('missions.grant.titleLead')} <span className="text-primary">{t('missions.grant.titleAccent')}</span>
                     </h3>
                   </div>
                   <button
@@ -580,7 +587,7 @@ export default function CampaignsPanel({
                                     : 'text-ash-500'
                                 }`}
                               >
-                                {item.metadata?.chapter || 'REGISTRO GERAL'}
+                                {item.metadata?.chapter || t('missions.grant.generalRecord')}
                               </p>
                             </div>
                           </div>
@@ -597,7 +604,7 @@ export default function CampaignsPanel({
                     onClick={() => setShowItemsModal(false)}
                     className="bg-[#333] hover:bg-[#444] text-bone px-12 py-4 text-[10px] font-black tracking-wider transition rounded-sm uppercase active:translate-y-px"
                   >
-                    Concluir Operação
+                    {t('missions.grant.done')}
                   </button>
                 </div>
               </motion.div>

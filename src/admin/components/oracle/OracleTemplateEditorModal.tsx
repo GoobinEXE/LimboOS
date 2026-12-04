@@ -166,7 +166,7 @@ export default function OracleTemplateEditorModal({
     const id = `ficha_${Date.now().toString(36).slice(-4)}_${n}`;
     const nextSheet: OracleSheet = {
       id,
-      name: `Ficha ${n}`,
+      name: t('oracle.editor.newSheetName', { n }),
       origin: '',
       subtitle: '',
       summary: '',
@@ -391,7 +391,7 @@ export default function OracleTemplateEditorModal({
     const wantsNewMission = !isCoGm && createNewMission && newMissionName.trim().length > 0;
     if (existingIds.length === 0 && !wantsNewMission) {
       toast.error(
-        'Todo Oráculo deve estar vinculado a pelo menos uma missão. Selecione uma missão existente ou crie uma nova missão.',
+        t('oracle.editor.missionRequired'),
       );
       setTab('general');
       return;
@@ -786,10 +786,10 @@ export default function OracleTemplateEditorModal({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <div>
                             <span className="lmb-eyebrow block">
-                              Missão vinculada ao Oráculo (obrigatório) *
+                              {t('oracle.editor.missionLabel')}
                             </span>
                             <p className="text-[11px] text-ash-400">
-                              Todo Oráculo deve pertencer a pelo menos uma missão. Os personagens criados ao responder o Oráculo já nascem com acesso à missão vinculada.
+                              {t('oracle.editor.missionHint')}
                             </p>
                           </div>
                           {!isCoGm && (
@@ -802,7 +802,7 @@ export default function OracleTemplateEditorModal({
                               className={`lmb-btn h-8 px-3 text-xs ${createNewMission ? 'lmb-btn-primary' : ''}`}
                             >
                               <MIcon name="add" className="text-sm" />
-                              <span>{createNewMission ? 'Criar nova missão: ativo' : 'Criar nova missão'}</span>
+                              <span>{createNewMission ? t('oracle.editor.createMissionOn') : t('oracle.editor.createMission')}</span>
                             </button>
                           )}
                         </div>
@@ -839,13 +839,13 @@ export default function OracleTemplateEditorModal({
                         {createNewMission && !isCoGm && (
                           <label className="block space-y-1 pt-2 border-t border-border-subtle">
                             <span className="lmb-eyebrow block text-accent">
-                              Nome da nova missão a criar *
+                              {t('oracle.editor.createMissionName')}
                             </span>
                             <input
                               type="text"
                               value={newMissionName}
                               onChange={(e) => setNewMissionName(e.target.value)}
-                              placeholder="Ex.: Convergência Macabra"
+                              placeholder={t('oracle.newMission.namePlaceholder')}
                               maxLength={120}
                               className={FIELD}
                             />
@@ -1108,7 +1108,7 @@ export default function OracleTemplateEditorModal({
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-border-subtle">
                         <label className="block space-y-1">
                           <span className="lmb-eyebrow block">
-                            Pesos posicionais de palavras (1ª, 2ª, 3ª... — opcional)
+                            {t('oracle.editor.positionalWeights')}
                           </span>
                           <input
                             type="text"
@@ -1136,13 +1136,13 @@ export default function OracleTemplateEditorModal({
                                 },
                               });
                             }}
-                            placeholder="Ex.: 1.1600, 1.0800, 1.0400, 1.0200, 1.0100"
+                            placeholder={t('oracle.editor.positionalWeightsPlaceholder')}
                             className={`${FIELD} font-mono text-xs`}
                           />
                         </label>
                         <label className="block space-y-1">
                           <span className="lmb-eyebrow block">
-                            Bônus cumulativo por acertos (opcional, ex.: 2:0.25, 3:0.75)
+                            {t('oracle.editor.matchBonus')}
                           </span>
                           <input
                             type="text"
@@ -1175,7 +1175,7 @@ export default function OracleTemplateEditorModal({
                                 },
                               });
                             }}
-                            placeholder="Ex.: 2:0.2500, 3:0.7500"
+                            placeholder={t('oracle.editor.matchBonusPlaceholder')}
                             className={`${FIELD} font-mono text-xs`}
                           />
                         </label>
@@ -1228,7 +1228,7 @@ export default function OracleTemplateEditorModal({
                         onClick={() => {
                           const next: OracleIntakeField = {
                             id: `campo_${draft.intakeFields.length + 1}`,
-                            label: `Campo ${draft.intakeFields.length + 1}`,
+                            label: t('oracle.editor.newFieldLabel', { n: draft.intakeFields.length + 1 }),
                             type: 'text',
                             required: false,
                             placeholder: '',
@@ -1299,9 +1299,9 @@ export default function OracleTemplateEditorModal({
                                 }}
                                 className={FIELD}
                               >
-                                <option value="text">Texto</option>
-                                <option value="textarea">Parágrafo</option>
-                                <option value="number">Número</option>
+                                <option value="text">{t('oracle.editor.fieldText')}</option>
+                                <option value="textarea">{t('oracle.editor.fieldParagraph')}</option>
+                                <option value="number">{t('oracle.editor.fieldNumber')}</option>
                               </select>
                             </label>
                             <label className="sm:col-span-2 space-y-1">
@@ -1786,7 +1786,7 @@ export default function OracleTemplateEditorModal({
                                       next[aIdx] = { ...attr, value: e.target.value };
                                       updateSheet(safeSheetIdx, { attributes: next });
                                     }}
-                                    placeholder="Valor"
+                                    placeholder={t('oracle.editor.value')}
                                     className={`${FIELD} col-span-3 font-mono`}
                                   />
                                   <input
@@ -1797,7 +1797,7 @@ export default function OracleTemplateEditorModal({
                                       next[aIdx] = { ...attr, note: e.target.value };
                                       updateSheet(safeSheetIdx, { attributes: next });
                                     }}
-                                    placeholder="Obs."
+                                    placeholder={t('oracle.editor.note')}
                                     className={`${FIELD} col-span-4`}
                                   />
                                   <button
@@ -1855,7 +1855,7 @@ export default function OracleTemplateEditorModal({
                                       next[sIdx] = { ...st, value: e.target.value };
                                       updateSheet(safeSheetIdx, { derivedStats: next });
                                     }}
-                                    placeholder="Valor"
+                                    placeholder={t('oracle.editor.value')}
                                     className={`${FIELD} col-span-5 font-mono`}
                                   />
                                   <button
@@ -1898,7 +1898,7 @@ export default function OracleTemplateEditorModal({
                                       next[tIdx] = { ...tr, name: e.target.value };
                                       updateSheet(safeSheetIdx, { traits: next });
                                     }}
-                                    placeholder="Nome"
+                                    placeholder={t('oracle.editor.itemName')}
                                     className={`${FIELD} col-span-4`}
                                   />
                                   <input
@@ -1909,7 +1909,7 @@ export default function OracleTemplateEditorModal({
                                       next[tIdx] = { ...tr, description: e.target.value };
                                       updateSheet(safeSheetIdx, { traits: next });
                                     }}
-                                    placeholder="Descrição"
+                                    placeholder={t('oracle.editor.description')}
                                     className={`${FIELD} col-span-7`}
                                   />
                                   <button
@@ -1961,7 +1961,7 @@ export default function OracleTemplateEditorModal({
                                         next[abIdx] = { ...ab, name: e.target.value };
                                         updateSheet(safeSheetIdx, { abilities: next });
                                       }}
-                                      placeholder="Nome"
+                                      placeholder={t('oracle.editor.itemName')}
                                       className={`${FIELD} col-span-5`}
                                     />
                                     <input
@@ -1972,7 +1972,7 @@ export default function OracleTemplateEditorModal({
                                         next[abIdx] = { ...ab, category: e.target.value };
                                         updateSheet(safeSheetIdx, { abilities: next });
                                       }}
-                                      placeholder="Categoria"
+                                      placeholder={t('oracle.editor.category')}
                                       className={`${FIELD} col-span-3`}
                                     />
                                     <input
@@ -1983,7 +1983,7 @@ export default function OracleTemplateEditorModal({
                                         next[abIdx] = { ...ab, cost: e.target.value };
                                         updateSheet(safeSheetIdx, { abilities: next });
                                       }}
-                                      placeholder="Custo"
+                                      placeholder={t('oracle.editor.cost')}
                                       className={`${FIELD} col-span-3`}
                                     />
                                     <button
@@ -2006,7 +2006,7 @@ export default function OracleTemplateEditorModal({
                                       next[abIdx] = { ...ab, description: e.target.value };
                                       updateSheet(safeSheetIdx, { abilities: next });
                                     }}
-                                    placeholder="Descrição"
+                                    placeholder={t('oracle.editor.description')}
                                     className={FIELD}
                                   />
                                 </div>

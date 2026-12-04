@@ -404,10 +404,10 @@ export default function UserRegistry({
       )}
 
       <div className="flex flex-col border-b border-primary/10 bg-black/20">
-        <div className="flex flex-col md:flex-row md:items-center justify-between px-6 py-6 gap-6">
+        <div className="flex flex-col md:flex-row md:items-center justify-between p-4 lg:p-6 gap-4 lg:gap-6">
           <div className="flex items-center gap-4">
             <span className="text-[10px] font-display font-bold text-ash-500 tracking-wider uppercase">
-              {accounts.length} Contas • {allCharacters.filter(c => !c.char.archived).length} Personagens Ativos
+              {t('accounts.summary', { accounts: accounts.length, characters: allCharacters.filter((c) => !c.char.archived).length })}
             </span>
             <label className="flex items-center gap-2 cursor-pointer group">
               <input 
@@ -422,7 +422,7 @@ export default function UserRegistry({
               <span className="text-[10px] font-display font-bold text-ash-500 group-hover:text-primary transition-colors uppercase tracking-wider">{t('accounts.includeArchived')}</span>
             </label>
           </div>
-          <div className="flex flex-1 max-w-2xl gap-3">
+          <div className="flex flex-col sm:flex-row flex-1 max-w-2xl gap-3">
             <div className="relative flex-1 group">
               <MIcon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-ash-500 text-base group-focus-within:text-primary transition-colors" />
               <input 
@@ -434,13 +434,13 @@ export default function UserRegistry({
               />
             </div>
             {isAdmin && (
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <div className="relative">
                   <button onClick={() => setShowExportMenu(prev => !prev)} className="flex items-center gap-2 bg-surface-container-lowest text-ash-500 hover:text-primary px-4 py-3 rounded-sm font-display font-bold text-[10px] tracking-wider transition active:translate-y-px hover:bg-accent-10">
                     <MIcon name="download" className="text-base" /> {t('accounts.export')}
                   </button>
                   {showExportMenu && (
-                    <div className="absolute top-full right-0 mt-1 bg-surface-container-low shadow-panel z-50 min-w-35">
+                    <div className="absolute top-full left-0 sm:left-auto sm:right-0 mt-1 bg-surface-container-low shadow-panel z-50 min-w-35">
                       <button onClick={() => handleExport('csv')} className="w-full flex items-center gap-3 px-4 py-3 text-[10px] font-display font-bold text-ash-400 hover:text-primary hover:bg-primary/5 transition uppercase tracking-wider">
                         <MIcon name="table_chart" className="text-sm" /> CSV
                       </button>
@@ -466,19 +466,19 @@ export default function UserRegistry({
       </div>
 
       {/* Accordion Table */}
-      <div className="p-6 min-h-150 bg-black/10">
+      <div className="p-3 lg:p-6 lg:min-h-150 bg-black/10">
         <div className="overflow-x-auto bg-surface-container-lowest shadow-inner">
-          <table className="w-full text-left border-collapse">
+          <table className="w-full text-left border-collapse max-sm:[&_td]:px-2 max-sm:[&_th]:px-2">
             <thead>
               <tr className="bg-black/40 border-b border-border-subtle text-[10px] font-display font-bold uppercase tracking-wider text-ash-500 whitespace-nowrap">
                 <SortHeader label={t('accounts.edit.masterName')} field="masterName" current={sortField} dir={sortDir} onSort={toggleSort} />
-                <th className="px-4 py-3">{t('accounts.col.networkId')}</th>
-                <SortHeader label={t('accounts.col.authority')} field="role" current={sortField} dir={sortDir} onSort={toggleSort} />
+                <th className="hidden lg:table-cell px-4 py-3">{t('accounts.col.networkId')}</th>
+                <SortHeader label={t('accounts.col.authority')} field="role" current={sortField} dir={sortDir} onSort={toggleSort} className="hidden lg:table-cell" />
                 <th className="px-4 py-3">{t('accounts.col.status')}</th>
-                <th className="px-4 py-3">{t('reports.group.agents')}</th>
-                <SortHeader label={t('accounts.col.created')} field="createdAt" current={sortField} dir={sortDir} onSort={toggleSort} />
-                <SortHeader label={t('accounts.col.lastAccess')} field="lastLogin" current={sortField} dir={sortDir} onSort={toggleSort} />
-                <th className="px-4 py-3 text-right">{t('accounts.col.actions')}</th>
+                <th className="hidden lg:table-cell px-4 py-3">{t('reports.group.agents')}</th>
+                <SortHeader label={t('accounts.col.created')} field="createdAt" current={sortField} dir={sortDir} onSort={toggleSort} className="hidden lg:table-cell" />
+                <SortHeader label={t('accounts.col.lastAccess')} field="lastLogin" current={sortField} dir={sortDir} onSort={toggleSort} className="hidden md:table-cell" />
+                <th className="px-4 py-3 text-right"><span className="sr-only sm:not-sr-only">{t('accounts.col.actions')}</span></th>
               </tr>
             </thead>
               {loading ? (
@@ -487,7 +487,7 @@ export default function UserRegistry({
                   <td colSpan={8} className="p-16 text-center">
                     <RetroSpinner />
                     <p className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500 mt-4">
-                      Carregando Contas...
+                      {t('accounts.loading')}
                     </p>
                   </td>
                 </tr>
@@ -544,23 +544,23 @@ export default function UserRegistry({
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="hidden lg:table-cell px-4 py-3.5">
                         <p className="font-mono text-[11px] text-ash-400 group-hover:text-primary transition-colors">{acc.email || t('accounts.noEmail')}</p>
                         <p className="font-mono text-[10px] text-ash-500 mt-1 uppercase tracking-tighter">UID: {(acc.uid || "").slice(0, 16)}...</p>
                       </td>
-                      <td className="px-4 py-3.5">
+                      <td className="hidden lg:table-cell px-4 py-3.5">
                         <span className={`text-[10px] font-display font-bold px-3 py-1 rounded-sm uppercase tracking-wider ${acc.role === 'admin' ? 'text-primary bg-primary/5' : 'text-ash-500'}`}>
                           {acc.role}
                         </span>
                       </td>
                       <td className="px-4 py-3.5">{statusBadge(status, t(STATUS_KEYS[status]))}</td>
-                      <td className="px-4 py-3.5">
+                      <td className="hidden lg:table-cell px-4 py-3.5">
                         <span className="text-[10px] font-display font-bold text-ash-500 bg-black/30 px-2 py-0.5 rounded-sm">
                           {agentCountMap.get(acc.uid) ?? 0}
                         </span>
                       </td>
-                      <td className="px-4 py-3.5 font-display font-bold text-[10px] text-ash-500">{acc.createdAt ? format(acc.createdAt.toDate(), "yyyy.MM.dd") : "---"}</td>
-                      <td className="px-4 py-3.5 font-display font-bold text-[10px] text-ash-500">
+                      <td className="hidden lg:table-cell px-4 py-3.5 font-display font-bold text-[10px] text-ash-500">{acc.createdAt ? format(acc.createdAt.toDate(), "yyyy.MM.dd") : "---"}</td>
+                      <td className="hidden md:table-cell px-4 py-3.5 font-display font-bold text-[10px] text-ash-500">
                         {acc.lastLogin ? formatDistanceToNow(acc.lastLogin.toDate(), { addSuffix: true, locale: dateLocale }) : "---"}
                       </td>
                       <td className="px-4 py-3.5 text-right">
@@ -572,8 +572,9 @@ export default function UserRegistry({
                     {isExpanded && (
                       <tr>
                         <td colSpan={8} className="p-0 bg-black/20">
-                          <div className="p-6 pl-18 border-primary/30 shadow-inner">
-                            <div className="flex justify-between items-center mb-6">
+                          <div className="p-4 lg:p-6 lg:pl-18 border-primary/30 shadow-inner">
+                            <p className="lg:hidden mb-4 font-mono text-[11px] text-ash-400 break-all">{acc.email || t('accounts.noEmail')}</p>
+                            <div className="flex flex-wrap gap-3 justify-between items-center mb-4 lg:mb-6">
                               <h4 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500 flex items-center gap-2">
                                 <MIcon name="group" className="text-sm" /> {t('accounts.linkedChars')}
                               </h4>
@@ -660,11 +661,11 @@ export default function UserRegistry({
             className="bg-surface-container-low p-10 w-full max-w-sm rounded-sm shadow-panel relative"
           >
             <div className="absolute -top-3 left-6 bg-primary px-2 py-0.5 text-[10px] font-display font-bold text-black tracking-wider uppercase">
-              INSERÇÃO RÁPIDA
+              {t('accounts.quickInsert')}
             </div>
             
             <h3 className="font-display font-bold text-xl text-bone uppercase tracking-tighter mb-8 border-b border-border-subtle pb-6 mt-2">
-              Novo <span className="text-primary">Personagem</span>
+              {t('accounts.newCharacterLead')} <span className="text-primary">{t('accounts.newCharacterAccent')}</span>
             </h3>
             
             <form onSubmit={handleCreateCharacter} className="space-y-8">
@@ -685,7 +686,7 @@ export default function UserRegistry({
               <div className="flex justify-end gap-4">
                 <button type="button" onClick={() => setShowCreateCharacter(null)} className="px-6 py-3 text-[10px] font-display font-bold text-ash-500 hover:text-bone uppercase tracking-wider transition-colors">{t('accounts.cancel')}</button>
                 <button type="submit" disabled={createCharLoading} className="bg-primary text-black px-8 py-3 rounded-sm font-display font-bold text-[10px] tracking-wider uppercase hover:bg-primary-container transition active:translate-y-px shadow-lg flex items-center gap-2">
-                  {createCharLoading ? <RetroSpinner /> : 'CRIAR'}
+                  {createCharLoading ? <RetroSpinner /> : t('accounts.createCharacter')}
                 </button>
               </div>
             </form>
@@ -717,7 +718,7 @@ export default function UserRegistry({
             <div className="p-8 border-b-4 border-seam flex justify-between items-start bg-black/40 relative z-20 shrink-0">
                <div>
                  <div className="bg-primary px-2 py-0.5 text-[10px] font-black text-black tracking-wider uppercase inline-block mb-2">{t('accounts.edit.protocol')}</div>
-                 <h3 className="font-black text-3xl text-bone uppercase tracking-tighter">Diretrizes da <span className="text-primary">Conta</span></h3>
+                 <h3 className="font-black text-3xl text-bone uppercase tracking-tighter">{t('accounts.guidelinesLead')} <span className="text-primary">{t('accounts.guidelinesAccent')}</span></h3>
                </div>
                <button onClick={closeOverlay} aria-label={t('close', { ns: 'common' })} className="text-ash-500 hover:text-bone transition -mt-2"><MIcon name="close" /></button>
             </div>
@@ -742,7 +743,7 @@ export default function UserRegistry({
                 </div>
                 <div>
                   <label className="block text-[10px] font-black text-ash-500 uppercase tracking-[0.12em] mb-2">{t('accounts.edit.notes')}</label>
-                  <textarea value={editNotes} onChange={(e) => setEditNotes(e.target.value)} placeholder="Notas sobre este jogador..." rows={3}
+                  <textarea value={editNotes} onChange={(e) => setEditNotes(e.target.value)} placeholder={t('accounts.notesPlaceholder')} rows={3}
                     className="w-full bg-black/60 text-bone px-4 py-3 text-[11px] font-sans outline-none rounded-sm transition placeholder:text-ash-500 resize-none custom-scrollbar focus:bg-accent-10" />
                 </div>
               </div>
@@ -772,7 +773,7 @@ export default function UserRegistry({
                 <label className="block text-[10px] font-black text-ash-500 uppercase tracking-[0.12em] mb-4">{t('accounts.edit.accessControl')}</label>
                 <button onClick={() => handleToggleSuspend(editingAccount.uid, !!editingAccount.suspended)}
                   className={`w-full flex items-center justify-between px-6 py-5 transition rounded-sm shadow-inner ${editingAccount.suspended ? 'bg-red-500/10 text-red-400 hover:bg-red-500/20' : 'bg-seam text-ash-400 hover:text-bone'}`}>
-                  <span className="text-[10px] font-black uppercase tracking-wider">{editingAccount.suspended ? '⛔ CONTA SUSPENSA — CLIQUE PARA REATIVAR' : 'SUSPENDER CONTA'}</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider">{editingAccount.suspended ? t('accounts.suspendedReactivate') : t('accounts.suspend')}</span>
                   <MIcon name={editingAccount.suspended ? 'lock' : 'lock_open'} className={`text-2xl ${editingAccount.suspended ? 'text-red-400' : 'text-ash-500'}`} />
                 </button>
               </div>
@@ -780,7 +781,7 @@ export default function UserRegistry({
               <div className="pt-8 border-t border-border-subtle pb-8">
                 <label className="block text-[10px] font-black text-ash-500 uppercase tracking-[0.12em] mb-4">{t('accounts.edit.resetCreds')}</label>
                 <div className="flex gap-4">
-                  <input type="password" value={resetPasswordValue} onChange={(e) => setResetPasswordValue(e.target.value)} placeholder="NOVA SENHA SIGILOSA..."
+                  <input type="password" value={resetPasswordValue} onChange={(e) => setResetPasswordValue(e.target.value)} placeholder={t('accounts.newPasswordPlaceholder')}
                     className="flex-1 bg-black/60 text-bone px-4 py-4 text-[11px] font-mono outline-none uppercase rounded-sm transition placeholder:text-ash-500 focus:bg-accent-10" />
                   <button onClick={() => handleResetPassword(editingAccount.uid)} disabled={resetPasswordLoading || !resetPasswordValue}
                     className="bg-seam text-primary hover:bg-primary hover:text-black disabled:opacity-20 disabled:hover:bg-seam disabled:hover:text-primary px-8 py-4 text-[11px] font-black uppercase tracking-wider transition rounded-sm active:translate-y-px shadow-lg">{t('accounts.edit.reset')}</button>
@@ -814,14 +815,14 @@ export default function UserRegistry({
             className="bg-surface-container-low p-10 w-full max-w-md rounded-sm shadow-panel relative overflow-hidden"
           >
             <div className="absolute -top-3 left-6 bg-phosphor-500 px-2 py-0.5 text-[10px] font-display font-bold text-black tracking-wider uppercase">
-              RECRUTAMENTO-SINTÉTICO
+              {t('accounts.recruitTag')}
             </div>
             
-            <h3 className="font-display font-bold text-2xl text-bone uppercase tracking-tighter mb-10 border-b border-border-subtle pb-8 mt-2">Nova <span className="text-phosphor-500">Conexão Mestra</span></h3>
+            <h3 className="font-display font-bold text-2xl text-bone uppercase tracking-tighter mb-10 border-b border-border-subtle pb-8 mt-2">{t('accounts.newAccountLead')} <span className="text-phosphor-500">{t('accounts.newAccountAccent')}</span></h3>
             <form onSubmit={handleCreateUser} className="space-y-8">
               <div className="group">
-                <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider mb-2 group-focus-within:text-phosphor-500 transition-colors">Identificador Único (ID)</label>
-                <input type="text" value={newUserCodinome} onChange={(e) => setNewUserCodinome(e.target.value)} placeholder="ex: agt_silva" className="w-full bg-surface-container-lowest border-none text-bone px-5 py-4 text-[11px] font-mono outline-none uppercase rounded-sm shadow-inner transition-[width,color,background-color,border-color,opacity,transform,box-shadow]" required />
+                <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider mb-2 group-focus-within:text-phosphor-500 transition-colors">{t('accounts.uniqueId')}</label>
+                <input type="text" value={newUserCodinome} onChange={(e) => setNewUserCodinome(e.target.value)} placeholder={t('accounts.uniqueIdPlaceholder')} className="w-full bg-surface-container-lowest border-none text-bone px-5 py-4 text-[11px] font-mono outline-none uppercase rounded-sm shadow-inner transition-[width,color,background-color,border-color,opacity,transform,box-shadow]" required />
                 <div className="h-0.5 w-full bg-phosphor-500 scale-x-0 origin-left transition-transform duration-(--duration-base) ease-limbo group-focus-within:scale-x-100" />
               </div>
               <div className="group">
@@ -833,7 +834,7 @@ export default function UserRegistry({
               <div className="pt-10 flex justify-end gap-6 items-center">
                 <button type="button" onClick={() => setShowCreateUser(false)} className="text-[10px] font-display font-bold text-ash-500 hover:text-bone uppercase tracking-wider transition-colors">{t('accounts.abort')}</button>
                 <button type="submit" disabled={createUserLoading} className="bg-phosphor-600 text-black px-12 py-4 rounded-sm font-display font-bold text-[11px] tracking-wider uppercase hover:bg-phosphor-500 transition active:translate-y-px shadow-lg flex items-center gap-3">
-                  {createUserLoading ? <RetroSpinner /> : 'REGISTRAR'}
+                  {createUserLoading ? <RetroSpinner /> : t('accounts.register')}
                 </button>
               </div>
             </form>
@@ -860,11 +861,11 @@ function ToggleButton({ label, active, onClick }: { label: string; active: boole
   );
 }
 
-function SortHeader({ label, field, current, dir, onSort }: { label: string; field: SortField; current: SortField; dir: SortDir; onSort: (f: SortField) => void }) {
+function SortHeader({ label, field, current, dir, onSort, className = '' }: { label: string; field: SortField; current: SortField; dir: SortDir; onSort: (f: SortField) => void; className?: string }) {
   const isActive = current === field;
   return (
     <th
-      className="px-4 py-3 select-none"
+      className={`px-4 py-3 select-none ${className}`}
       aria-sort={isActive ? (dir === 'desc' ? 'descending' : 'ascending') : 'none'}
     >
       <button

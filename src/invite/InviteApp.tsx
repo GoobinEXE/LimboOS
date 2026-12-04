@@ -57,7 +57,7 @@ export default function InviteApp() {
 
   if (previewError && !preview) {
     return (
-      <div className="w-full min-h-screen flex items-center justify-center bg-surface relative overflow-hidden">
+      <div className="w-full min-h-dvh flex items-center justify-center bg-surface relative overflow-hidden">
         <div className="noise-overlay" />
         <div className="scanlines" />
         <div className="vignette" />
@@ -81,8 +81,8 @@ export default function InviteApp() {
 
   if (preview.valid && !user) {
     return (
-      <div className="min-h-screen bg-surface">
-        <p className="text-center text-protocol text-accent pt-6 px-4">
+      <div className="min-h-dvh bg-surface">
+        <p className="text-center text-protocol text-accent pt-[max(1.5rem,env(safe-area-inset-top))] px-4">
           {t('invite.loginFirst', { campaign: preview.campaignName, workspace: preview.workspaceName })}
         </p>
         <LoginScreen initialView="signup" onLogin={() => { /* onAuthStateChanged atualiza a tela */ }} />
@@ -115,7 +115,7 @@ export default function InviteApp() {
   };
 
   return (
-    <div className="w-full min-h-screen flex items-center justify-center bg-surface relative overflow-hidden">
+    <div className="w-full min-h-dvh flex items-center justify-center bg-surface relative overflow-hidden">
       <div className="noise-overlay" />
       <div className="scanlines" />
       <div className="vignette" />

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
 import { KeyRound } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { EASE_OUT } from '../../lib/motion';
@@ -35,6 +36,7 @@ export default function PasswordSetupPrompt({ user, onClose }: { user: User; onC
     }
     onClose();
   };
+  useOverlay(true, () => !busy && later(), { id: 'password-prompt' });
 
   return (
     <motion.div

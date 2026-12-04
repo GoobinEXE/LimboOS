@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
 import { Radio } from 'lucide-react';
 import { pushService, PUSH_MOMENT_EVENT } from '../../services/PushService';
 
@@ -26,16 +27,17 @@ export default function PushPermissionPrompt() {
     };
   }, []);
 
+  const later = () => {
+    pushService.askLater();
+    setVisible(false);
+  };
+  useOverlay(visible, () => !busy && later(), { id: 'push-prompt' });
+
   if (!visible) return null;
 
   const accept = async () => {
     setBusy(true);
     await pushService.requestPermission().catch((err) => console.warn('[Push] permissão:', err));
-    setVisible(false);
-  };
-
-  const later = () => {
-    pushService.askLater();
     setVisible(false);
   };
 

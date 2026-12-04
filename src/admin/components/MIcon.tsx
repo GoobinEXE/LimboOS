@@ -39,7 +39,7 @@ const ICONS: Record<string, LucideIcon> = {
   qr_code_2: QrCode, queue_music: ListMusic, radar: Radar, radio_button_unchecked: Circle, receipt_long: ReceiptText,
   remove: Minus, repeat_one: Repeat1, report: MessageSquareWarning, rocket_launch: Rocket, save: Save, schedule: Clock,
   search: Search, search_off: SearchX, security: ShieldCheck, sensors: Radio, settings: Settings, shield: Shield,
-  skull: Skull, smartphone: Smartphone, sms: MessageSquare, sports_esports: Gamepad2, stars: Sparkles, stop: Square,
+  skull: Skull, smartphone: Smartphone, sms: MessageSquare, sports_esports: Gamepad2, stars: Sparkles, auto_awesome: Sparkles, stop: Square,
   swap_horiz: ArrowLeftRight, sync: RefreshCw, table_chart: Table, terminal: Terminal, timeline: Activity,
   toggle_off: ToggleLeft, toggle_on: ToggleRight, touch_app: Pointer, trending_up: TrendingUp, tune: SlidersHorizontal,
   upload_file: FileUp, videocam: Video, warning: TriangleAlert, wifi_tethering: Wifi, workspace_premium: Award,

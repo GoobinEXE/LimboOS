@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Campaign } from '../../../data/campaigns';
-import { ACHIEVEMENT_TIER_LABELS } from '../../../services/AchievementManager';
+import { ACHIEVEMENT_TIER_LABELS } from '../../lib/achievementLabels';
 import type { CampaignScopedArea, MissionSectionId } from '../../lib/adminNavigation';
 import {
   campaignReadiness,

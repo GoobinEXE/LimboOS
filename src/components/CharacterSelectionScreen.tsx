@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE_OUT, dialogPop, overlayFade, staggerDelay } from '../lib/motion';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../lib/overlayStack';
 import { UserPlus, Shield, User, ChevronRight, AlertCircle, Skull, Search, LogOut, MonitorCog, Sparkles } from 'lucide-react';
 import { fetchCharacters, createCharacter, fetchPlayerMemberships, updateOwnDisplayName } from '../store/firestore';
 import { parseInviteToken } from '../invite/inviteToken';
@@ -26,6 +27,7 @@ export default function CharacterSelectionScreen({ account, onSelect, onLogout, 
   const [isCreating, setIsCreating] = useState(false);
   const [newCodinome, setNewCodinome] = useState('');
   const [creating, setCreating] = useState(false);
+  useOverlay(isCreating, () => !creating && setIsCreating(false), { id: 'create-agent' });
   const [selectedCharId, setSelectedCharId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   // Mesas onde a conta joga: cada agente pertence a uma (workspaceId)
@@ -133,7 +135,7 @@ export default function CharacterSelectionScreen({ account, onSelect, onLogout, 
             <button onClick={onLogout} className="bg-error/10 hover:bg-error/20 text-error w-10 h-10 rounded-control flex items-center justify-center transition-colors duration-(--duration-fast) active:translate-y-px" title={t('character.logoutTitle')} aria-label={t('character.logoutTitle')}>
               <LogOut size={16} />
             </button>
-            <button onClick={() => setIsCreating(true)} className="bg-accent/10 hover:bg-accent/20 text-accent px-4 py-2 rounded-control text-protocol transition-colors duration-(--duration-fast) flex items-center gap-2 group active:translate-y-px">
+            <button onClick={() => setIsCreating(true)} className="bg-accent/10 hover:bg-accent/20 text-accent px-4 py-2 min-h-11 rounded-control text-protocol transition-colors duration-(--duration-fast) flex items-center gap-2 group active:translate-y-px">
               <UserPlus size={14} /> {t('character.recruit')}
             </button>
           </div>
@@ -222,12 +224,12 @@ export default function CharacterSelectionScreen({ account, onSelect, onLogout, 
             spellCheck={false}
             className="focus-bare flex-1 bg-surface-raised shadow-pressed rounded-control py-3 px-4 text-bone font-mono text-sm outline-none placeholder:text-ash-500"
           />
-          <button type="submit" disabled={!parseInviteToken(inviteInput)} className="bg-accent/10 hover:bg-accent/20 text-accent px-4 py-3 rounded-control text-protocol transition-colors duration-(--duration-fast) disabled:opacity-40">
+          <button type="submit" disabled={!parseInviteToken(inviteInput)} className="bg-accent/10 hover:bg-accent/20 text-accent px-4 py-3 min-h-11 rounded-control text-protocol transition-colors duration-(--duration-fast) disabled:opacity-40">
             {t('character.invite.submit')}
           </button>
           <Link
             to="/oraculo"
-            className="bg-surface-raised hover:bg-surface-panel text-ash-300 hover:text-accent px-4 py-3 rounded-control text-protocol transition-colors duration-(--duration-fast) inline-flex items-center justify-center gap-2 shrink-0"
+            className="bg-surface-raised hover:bg-surface-panel text-ash-300 hover:text-accent px-4 py-3 min-h-11 rounded-control text-protocol transition-colors duration-(--duration-fast) inline-flex items-center justify-center gap-2 shrink-0"
           >
             <Sparkles size={14} />
             <span>{tCommon('oracle.entryLink')}</span>

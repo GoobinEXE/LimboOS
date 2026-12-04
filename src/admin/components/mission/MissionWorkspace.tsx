@@ -146,11 +146,11 @@ export default function MissionWorkspace({
     if (!editing.name || !editing.id) return;
     if (isNew) {
       if (!isValidMissionSlug(editing.id)) {
-        showAlert('Erro', t('missions.toast.invalidSlug'));
+        showAlert(t('common.error'), t('missions.toast.invalidSlug'));
         return;
       }
       if (campaignOptions.some((c) => c.id === editing.id)) {
-        showAlert('Erro', t('missions.toast.slugTaken'));
+        showAlert(t('common.error'), t('missions.toast.slugTaken'));
         return;
       }
     }

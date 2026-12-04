@@ -6,6 +6,8 @@ export const COPYRIGHT_HOLDER = 'Marcelo Pessoa / LimboOS';
 export const STUDIO_NAME = 'Dark Room';
 export const APP_NAME = 'LimboOS';
 export const WEBSITE_URL = 'https://limboos.web.app';
+/** Página da Dark Room no portfólio (repositório GoobinEXE/prism-site, GitHub Pages). */
+export const STUDIO_URL = 'https://goobinexe.github.io/prism-site/dark-room';
 export const SOURCE_URL = 'https://github.com/xXinous/LimboOS';
 
 export interface AppInfo {

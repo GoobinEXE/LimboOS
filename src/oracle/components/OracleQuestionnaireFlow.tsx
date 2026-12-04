@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
 import { AnimatePresence, motion } from 'motion/react';
 import { ArrowLeft, ArrowRight, Check, Lock, ShieldAlert, User, X } from 'lucide-react';
 import { dialogPop, overlayFade, panelEnter } from '../../lib/motion';
@@ -53,6 +54,7 @@ export default function OracleQuestionnaireFlow({
 
   const [phase, setPhase] = useState<FlowPhase>(() => steps[0] || 'quiz');
   const [confirmOpen, setConfirmOpen] = useState(false);
+  useOverlay(confirmOpen, () => !submitting && setConfirmOpen(false), { id: 'oracle-confirm' });
 
   useEffect(() => {
     if (!confirmOpen) return;

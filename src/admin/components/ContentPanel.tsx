@@ -63,7 +63,7 @@ export default function ContentPanel({ route, scopeRequest, onScopeConsumed }: C
 
   return (
     <div className="space-y-6">
-      <header className="flex items-end justify-between gap-4">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="flex items-center gap-4 min-w-0">
           <span className="w-1 h-9 bg-accent shrink-0" aria-hidden />
           <div className="min-w-0">
@@ -76,7 +76,7 @@ export default function ContentPanel({ route, scopeRequest, onScopeConsumed }: C
           value={scope}
           onChange={changeScope}
           campaigns={campaigns}
-          className="w-full max-w-60 shrink-0"
+          className="w-full sm:max-w-60 shrink-0"
         />
       </header>
 

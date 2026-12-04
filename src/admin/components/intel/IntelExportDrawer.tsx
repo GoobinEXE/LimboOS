@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import Screw from '../../../components/player/Screw';
 import OverlayPortal from '../OverlayPortal';
@@ -21,6 +22,7 @@ export default function IntelExportDrawer({
   onClose,
   onCopied,
 }: IntelExportDrawerProps) {
+  const { t } = useTranslation('admin');
   return (
     <OverlayPortal open={open} onClose={onClose} withExitAnimation>
       <AnimatePresence>
@@ -45,10 +47,10 @@ export default function IntelExportDrawer({
               <div className="p-8 border-b border-primary/10 flex justify-between items-center bg-black/40 relative z-10">
                 <div className="mt-2">
                   <h3 className="font-display font-bold text-2xl text-bone uppercase tracking-tighter">
-                    Exportar <span className="text-primary">Registro Mestre</span>
+                    {t('intel.export.titleLead')} <span className="text-primary">{t('intel.export.titleAccent')}</span>
                   </h3>
                   <p className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider mt-1">
-                    Cópia do IntelRegistry ({itemCount} entradas)
+                    {t('intel.export.subtitle', { n: itemCount })}
                   </p>
                 </div>
                 <button
@@ -74,7 +76,7 @@ export default function IntelExportDrawer({
                   className="w-full sm:w-auto bg-primary text-black px-12 py-4 text-[11px] font-display font-bold uppercase tracking-wider hover:bg-primary-container transition rounded-sm active:translate-y-px glow-orange shadow-lg flex items-center justify-center gap-3"
                 >
                   <MIcon name="content_copy" className="text-base" />
-                  COPIAR PARA ÁREA DE TRANSFERÊNCIA
+                  {t('intel.export.copy')}
                 </button>
               </div>
             </motion.div>

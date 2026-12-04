@@ -127,11 +127,11 @@ export default function OracleSessionCreatorModal({
     const isCreatingNewMission = campaignId === '__new__';
     if (isCreatingNewMission) {
       if (!newCampaignName.trim()) {
-        toast.error('Informe o nome da nova missão para vincular o Oráculo.');
+        toast.error(t('oracle.newMission.nameRequired'));
         return;
       }
     } else if (!campaignId) {
-      toast.error('Todo Oráculo deve estar vinculado a uma missão.');
+      toast.error(t('oracle.newMission.linkRequired'));
       return;
     }
     setCreating(true);
@@ -233,7 +233,7 @@ export default function OracleSessionCreatorModal({
                   </label>
 
                   <label className="block space-y-1.5">
-                    <span className="lmb-eyebrow block">Missão vinculada *</span>
+                    <span className="lmb-eyebrow block">{t('oracle.newMission.linkedLabel')}</span>
                     <select
                       value={campaignId}
                       onChange={(e) => setCampaignId(e.target.value)}
@@ -246,7 +246,7 @@ export default function OracleSessionCreatorModal({
                         </option>
                       ))}
                       {!isCoGm && (
-                        <option value="__new__">+ Criar nova missão agora...</option>
+                        <option value="__new__">{t('oracle.newMission.createOption')}</option>
                       )}
                     </select>
                   </label>
@@ -255,19 +255,19 @@ export default function OracleSessionCreatorModal({
                 {campaignId === '__new__' && !isCoGm && (
                   <label className="block space-y-1.5 bg-surface-sunken rounded-card p-3.5 shadow-pressed">
                     <span className="lmb-eyebrow block text-accent">
-                      Nome da nova missão *
+                      {t('oracle.newMission.name')}
                     </span>
                     <input
                       type="text"
                       value={newCampaignName}
                       onChange={(e) => setNewCampaignName(e.target.value)}
-                      placeholder="Ex.: Convergência Macabra"
+                      placeholder={t('oracle.newMission.namePlaceholder')}
                       maxLength={120}
                       className={FIELD}
                       required
                     />
                     <span className="block text-[11px] text-ash-400">
-                      A missão será criada automaticamente na sua pasta e todo jogador que responder este Oráculo terá o personagem criado já com acesso liberado a ela.
+                      {t('oracle.newMission.createHint')}
                     </span>
                   </label>
                 )}

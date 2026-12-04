@@ -214,7 +214,7 @@ export const AgentDossierOverlay = ({ onClose, playerData, intelManager, onUpdat
             ) : <span>{stats.initials || '?'}</span>}
             <div aria-hidden className="absolute inset-0 pointer-events-none opacity-25 bg-[repeating-linear-gradient(0deg,transparent,transparent_2px,#00000066_2px,#00000066_3px)]" />
             <CornerMarks />
-            <div className="absolute inset-0 bg-accent/70 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-black"><Camera size={18} /></div>
+            <div className="absolute inset-0 bg-accent/70 opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 pointer-coarse:top-auto pointer-coarse:left-auto pointer-coarse:p-1 flex items-center justify-center transition-opacity text-black"><Camera size={18} /></div>
             {uploading && <div className="absolute inset-0 bg-black/70 flex items-center justify-center"><RetroSpinner size="sm" /></div>}
           </button>
           <div className="flex-1 min-w-0">

@@ -255,6 +255,8 @@
 @layer base {
   html {
     -webkit-text-size-adjust: 100%;
+    /* App, não documento: sem puxar para recarregar nem elástico na página inteira */
+    overscroll-behavior: none;
     text-rendering: optimizeLegibility;
   }
 
@@ -302,6 +304,45 @@
   [role="button"]:not([aria-disabled="true"]),
   summary {
     cursor: pointer;
+  }
+
+  /* Controle responde no toque, sem espera de duplo toque, e não vira texto selecionado */
+  button,
+  summary,
+  a[href],
+  label,
+  select,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+  button,
+  summary,
+  [role="button"],
+  [role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* Console do mestre no toque: botões densos ganham área de toque invisível.
+     :where() mantém especificidade zero, então `absolute` e afins continuam valendo. */
+  @media (pointer: coarse) {
+    :where(body:has([data-admin-shell]) :is(button, [role="button"], a.lmb-hit):not([role="tab"])) {
+      position: relative;
+    }
+    :where(body:has([data-admin-shell]) :is(button, [role="button"], a.lmb-hit):not([role="tab"]))::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.25rem);
+      height: max(100%, 2.75rem);
+      transform: translate(-50%, -50%);
+    }
+    :where(body:has([data-admin-shell]) :is(select, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"], [type="file"]))) {
+      min-height: 2.75rem;
+    }
   }
 
   /* Prevent iOS Safari auto-zoom on input focus */
@@ -435,6 +476,21 @@
     background: var(--color-surface-container-lowest);
   }
 
+  /* Dedo em vez de mouse: alvos de 44 px */
+  @media (pointer: coarse) {
+    .lmb-btn {
+      min-height: 2.75rem;
+      font-size: 0.6875rem;
+      letter-spacing: 0.14em;
+    }
+    .lmb-btn-icon {
+      width: 2.75rem;
+    }
+    .lmb-field {
+      min-height: 2.75rem;
+    }
+  }
+
   /* Tecla física (atalhos) */
   .lmb-kbd {
     display: inline-flex;
@@ -515,6 +571,16 @@
     line-height: 1.4;
     font-variant-numeric: tabular-nums;
     font-feature-settings: "zero" 1;
+  }
+
+  /* Link de texto com área de toque de ~44 px, sem mudar o layout */
+  .tap-target {
+    position: relative;
+  }
+  .tap-target::after {
+    content: "";
+    position: absolute;
+    inset: -0.75rem -0.5rem;
   }
 
   /* Resposta tátil para qualquer elemento clicável */
@@ -906,6 +972,39 @@ body.nokia-active {
   overscroll-behavior-y: none;
 }
 
+/* Teclado do sistema aberto no app nativo: a barra de abas sai do caminho */
+html.keyboard-open .hide-on-keyboard {
+  display: none;
+}
+
+/* Seta que acompanha o gesto de voltar do iOS (src/lib/native/edgeSwipeBack.ts) */
+.edge-swipe-indicator {
+  position: fixed;
+  top: -1.5rem;
+  left: 0;
+  z-index: 10100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 3rem;
+  border-radius: 0 var(--radius-panel) var(--radius-panel) 0;
+  background: var(--color-surface-container-high);
+  box-shadow: var(--shadow-hairline);
+  color: var(--color-ash-400);
+  opacity: 0;
+  transform: translate3d(-40px, 0, 0);
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--easing-standard);
+}
+.edge-swipe-indicator[data-dragging] {
+  transition: none;
+}
+.edge-swipe-indicator[data-armed] {
+  background: var(--color-accent);
+  color: #1a0d00;
+}
+
 /* Landscape / viewport helpers */
 .player-viewport {
   height: 100svh;
@@ -919,6 +1018,20 @@ body.nokia-active {
   padding-right: max(var(--safe-pad, 0px), env(safe-area-inset-right));
   padding-bottom: max(var(--safe-pad, 0px), env(safe-area-inset-bottom));
   padding-left: max(var(--safe-pad, 0px), env(safe-area-inset-left));
+}
+
+/* Modais do console ficam entre o notch e a barra de início; gavetas pintam até a
+   borda e recuam só o conteúdo. */
+[data-admin-overlay] .fixed.inset-0.items-center {
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+[data-admin-overlay] .fixed.inset-0.items-center > * {
+  max-height: 100%;
+}
+[data-admin-overlay] .fixed.inset-0.justify-end > * {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .landscape-split {

@@ -180,7 +180,7 @@ export default function ProfileScreen({
       <div className="w-full h-full bg-lcd-paper text-lcd-ink flex flex-col p-1 font-mono uppercase text-[10px] select-none tracking-widest relative">
         {/* Header */}
         <div className="flex justify-between items-center border-b-2 border-lcd-ink pb-1 shrink-0 font-bold mb-2">
-          <button onClick={onBack} className="hover:bg-lcd-ink hover:text-lcd-paper px-1 active:translate-y-px transition">
+          <button onClick={onBack} className="hover:bg-lcd-ink hover:text-lcd-paper px-1 pointer-coarse:min-h-9 active:translate-y-px transition">
             {tCommon('actions.backBracket')}
           </button>
           <span className="text-[10px] flex items-center gap-1">
@@ -476,7 +476,7 @@ export default function ProfileScreen({
                   <button
                     type="button"
                     onClick={startEditingSpotify}
-                    className="flex items-center gap-1 text-protocol text-[10px] text-ash-500 hover:text-[#1DB954] transition-colors"
+                    className="tap-target flex items-center gap-1 text-protocol text-[10px] text-ash-500 hover:text-[#1DB954] transition-colors"
                   >
                     <Pencil size={9} />
                     {embedUrl ? t('profile.deck.edit') : t('profile.deck.connect')}
@@ -563,7 +563,7 @@ export default function ProfileScreen({
                     <button
                       type="button"
                       onClick={() => setIsEditingSpotify(true)}
-                      className="mt-4 inline-flex items-center gap-1.5 px-4 py-2 rounded-control bg-[#1DB954]/15 text-[#1DB954] text-protocol text-[10px] hover:bg-[#1DB954]/25 transition-colors"
+                      className="mt-4 inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-control bg-[#1DB954]/15 text-[#1DB954] text-protocol text-[10px] hover:bg-[#1DB954]/25 transition-colors"
                     >
                       <ExternalLink size={10} />
                       {t('profile.deck.connectCta')}

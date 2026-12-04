@@ -293,7 +293,7 @@ export default function BiosTerminal({
         <button
           type="button"
           onClick={() => setKeyboardVisible((v) => !v)}
-          className="pointer-events-auto touch-manipulation text-crt/70 font-bold text-sm hover:text-crt transition-colors px-2 py-1 min-h-11 border border-crt/20 hover:border-crt/50"
+          className="pointer-events-auto touch-manipulation text-crt/70 font-bold text-sm bg-[#050505] hover:text-crt transition-colors px-2 py-1 min-h-11 border border-crt/20 hover:border-crt/50"
           style={{ textShadow: `0 0 4px ${PHOSPHOR}40` }}
           title={keyboardVisible ? t('bios.hideKeyboard') : t('bios.showKeyboard')}
           aria-label={keyboardVisible ? t('bios.hideKeyboard') : t('bios.showKeyboard')}
@@ -304,7 +304,7 @@ export default function BiosTerminal({
         <button
           type="button"
           onClick={handleClose}
-          className="pointer-events-auto touch-manipulation text-crt/70 font-bold text-lg hover:text-crt transition-colors px-2 py-1 min-h-11 border border-crt/20 hover:border-crt/50"
+          className="pointer-events-auto touch-manipulation text-crt/70 font-bold text-lg bg-[#050505] hover:text-crt transition-colors px-2 py-1 min-h-11 border border-crt/20 hover:border-crt/50"
           style={{ textShadow: `0 0 4px ${PHOSPHOR}40` }}
           aria-label={t('bios.closeAria')}
         >
@@ -341,9 +341,10 @@ export default function BiosTerminal({
         {/* Terminal output */}
         <div
           ref={terminalRef}
-          className={`flex-1 min-h-0 min-w-0 overflow-y-auto no-scrollbar w-full ${
-            compactUi ? 'px-3 py-3 max-w-none' : 'px-4 py-5 sm:px-8 sm:py-6 max-w-3xl mx-auto'
+          className={`flex-1 min-h-0 min-w-0 overflow-y-auto overscroll-contain no-scrollbar w-full ${
+            compactUi ? 'px-3 py-3 max-w-none' : 'px-4 pb-5 sm:px-8 sm:pb-6 max-w-3xl mx-auto'
           }`}
+          style={{ paddingTop: compactUi ? undefined : 'calc(3.75rem + env(safe-area-inset-top, 0px))' }}
         >
           <div className={`${compactUi ? 'mb-3 pb-2' : 'mb-5 pb-4'} border-b border-crt/15`}>
             <TerminalBlock className={`text-crt ${compactUi ? 'text-[12px]' : ''}`}>

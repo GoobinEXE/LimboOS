@@ -218,7 +218,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
       setTitleInput('');
     } catch (err) {
       console.error(err);
-      await showAlert('Erro', t('jukebox.addFail'));
+      await showAlert(t('common.error'), t('jukebox.addFail'));
     }
   };
 
@@ -279,7 +279,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
     setIsPlaying(!isPlaying);
   };
 
-  const statusLabel = !currentTrack ? 'PARADO' : isLooping ? 'LOOP ATIVO' : isPlaying ? 'TOCANDO' : 'PAUSADO';
+  const statusLabel = !currentTrack ? t('jukebox.stopped') : isLooping ? t('jukebox.looping') : isPlaying ? t('jukebox.playing') : t('jukebox.paused');
 
   /* ── Render ──────────────────────────────────────────── */
   return (
@@ -301,7 +301,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
         <div className="flex items-center gap-4">
           <div className="w-1.5 h-7 rounded-inset bg-primary animate-led" />
           <h2 className="font-black uppercase tracking-wider text-lg text-bone">{t('jukebox.title')}</h2>
-          <span className="text-[10px] font-bold text-ash-500 tracking-wider uppercase">{tracks.length} FAIXAS NO BUFFER</span>
+          <span className="text-[10px] font-bold text-ash-500 tracking-wider uppercase">{t('jukebox.trackCount', { n: tracks.length })}</span>
         </div>
         <div className={`flex items-center gap-3 px-4 py-1.5 text-[10px] font-black uppercase tracking-wider rounded-sm ${
           isPlaying ? 'text-primary bg-primary/5' :
@@ -314,7 +314,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
       </div>
       ) : (
       <div className="flex items-center justify-between">
-        <span className="text-[10px] font-display font-bold text-ash-500 tracking-wider uppercase">{tracks.length} FAIXAS NO BUFFER</span>
+        <span className="text-[10px] font-display font-bold text-ash-500 tracking-wider uppercase">{t('jukebox.trackCount', { n: tracks.length })}</span>
         <div className={`flex items-center gap-3 px-4 py-1.5 text-[10px] font-display font-bold uppercase tracking-wider rounded-sm ${
           isPlaying ? 'text-primary bg-primary/5' :
           isLooping ? 'text-amber-400 bg-amber-500/5' :
@@ -328,22 +328,22 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
 
       {/* Player Area */}
       <div className="bg-seam rounded-card overflow-hidden machined-edge relative">
-        <div className="p-6 border-b-4 border-seam bg-black/40 flex items-center justify-between">
-          <div className="flex items-center gap-4">
+        <div className="p-4 sm:p-6 border-b-4 border-seam bg-black/40 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-4 min-w-0">
             <div className="p-2 bg-primary/10 rounded-sm">
                <MIcon name="music_note" className="text-primary text-xl" />
             </div>
-            <div>
-              <p className="font-black text-sm tracking-tight text-bone uppercase group-hover:text-primary transition-colors">
+            <div className="min-w-0">
+              <p className="break-words font-black text-sm tracking-tight text-bone uppercase group-hover:text-primary transition-colors">
                 {currentTrack ? currentTrack.title : t('jukebox.waiting')}
               </p>
               <p className="text-[10px] font-black uppercase text-ash-500 tracking-wider mt-1">
-                {currentTrack ? (currentTrack.type === 'youtube' ? 'TRANSMISSÃO YOUTUBE' : 'STREAM ÁUDIO LOCAL') : '---'}
+                {currentTrack ? (currentTrack.type === 'youtube' ? t('jukebox.youtubeStream') : t('jukebox.localStream')) : '---'}
               </p>
             </div>
           </div>
           {/* Transport Controls */}
-          <div className="flex items-center gap-4">
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:gap-4 [&>button]:w-full sm:[&>button]:w-12">
             <button onClick={togglePause} disabled={!currentTrack}
               className="w-12 h-12 rounded-sm flex items-center justify-center text-primary hover:bg-primary hover:text-black transition disabled:opacity-10 active:translate-y-px shadow-lg bg-accent-10">
               <MIcon name={isPlaying ? 'pause' : 'play_arrow'} className="text-2xl" fill />
@@ -375,7 +375,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
             </div>
           ) : (
             <div className="flex items-center justify-center h-32 text-ash-800 text-[11px] font-black uppercase tracking-[0.12em] relative z-10">
-              SELECIONE FAIXA PARA INICIAR TRANSMISSÃO
+              {t('jukebox.selectTrack')}
             </div>
           )}
         </div>
@@ -396,9 +396,9 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
              <input type="text" placeholder={t('jukebox.urlPlaceholder')} value={linkInput}
                onChange={(e) => setLinkInput(e.target.value)}
                onKeyDown={(e) => e.key === 'Enter' && handleAddLink()}
-               className="flex-1 bg-black/60 text-[10px] font-black uppercase tracking-wider text-bone px-4 py-3 outline-none rounded-sm placeholder:text-ash-800 transition focus:bg-red-500/10" />
+               className="min-w-0 flex-1 bg-black/60 text-[10px] font-black uppercase tracking-wider text-bone px-4 py-3 outline-none rounded-sm placeholder:text-ash-800 transition focus:bg-red-500/10" />
              <button onClick={handleAddLink}
-               className="px-6 py-3 bg-red-950/20 text-red-500 text-[10px] font-black tracking-wider hover:bg-red-500 hover:text-bone transition rounded-sm active:translate-y-px">
+               className="shrink-0 px-4 sm:px-6 py-3 bg-red-950/20 text-red-500 text-[10px] font-black tracking-wider hover:bg-red-500 hover:text-bone transition rounded-sm active:translate-y-px">
                YOUTUBE
              </button>
            </div>
@@ -406,7 +406,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
 
         <div className="flex items-center gap-4 pt-2">
           <div className="h-px flex-1 bg-white/5" />
-          <span className="text-[10px] font-black text-ash-700 uppercase tracking-wider">OU</span>
+          <span className="text-[10px] font-black text-ash-700 uppercase tracking-wider">{t('jukebox.or')}</span>
           <div className="h-px flex-1 bg-white/5" />
         </div>
 
@@ -414,7 +414,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
           <button onClick={() => setIsMediaSelectorOpen(true)}
             className="flex items-center gap-3 px-10 py-3.5 bg-primary/10 text-primary text-[10px] font-black tracking-wider hover:bg-primary/20 transition rounded-sm active:translate-y-px glow-orange">
             <MIcon name="perm_media" className="text-sm" />
-            ADICIONAR DA BIBLIOTECA DE MÍDIA
+            {t('jukebox.addFromLibrary')}
           </button>
         </div>
       </div>
@@ -456,7 +456,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
                          <span className={`text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded-sm ${
                            track.type === 'youtube' ? 'text-red-500/60 bg-red-500/10' : 'text-phosphor-500/60'
                          }`}>
-                           {track.type === 'youtube' ? 'YOUTUBE' : 'ÁUDIO LOCAL'}
+                           {track.type === 'youtube' ? 'YOUTUBE' : t('jukebox.localAudio')}
                          </span>
                          {isActive && isPlaying && (
                            <div className="flex gap-0.5">
@@ -487,11 +487,11 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
       </div>
 
       {/* Footer / Status Bar */}
-      <div className="flex items-center justify-between bg-black/40 rounded-card px-8 py-4 shadow-inner">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 bg-black/40 rounded-card px-4 sm:px-8 py-4 shadow-inner">
         <div className="flex items-center gap-4">
            <div className="w-1.5 h-1.5 rounded-full bg-ash-800" />
            <span className="text-[10px] font-black uppercase tracking-[0.1em] text-ash-700">
-             FAIXA ATUAL: {currentIndex >= 0 ? `${currentIndex + 1} / ${tracks.length}` : 'TRANSMISSÃO INATIVA'}
+             {t('jukebox.currentTrack')} {currentIndex >= 0 ? `${currentIndex + 1} / ${tracks.length}` : t('jukebox.inactive')}
            </span>
         </div>
         <div className="flex items-center gap-6">
@@ -502,7 +502,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
             </div>
           )}
           <span className={`text-[10px] font-black uppercase tracking-[0.1em] ${isPlaying ? 'text-primary' : 'text-ash-800'}`}>
-            ESTADO: {statusLabel}
+            {t('jukebox.state')} {statusLabel}
           </span>
         </div>
       </div>

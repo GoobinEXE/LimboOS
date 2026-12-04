@@ -76,24 +76,24 @@ export default function IntelEditorModal({
     <OverlayPortal open={open} onClose={onClose}>
       {open && (
         <div className="fixed inset-0 z-100 flex items-center justify-center bg-surface-scrim p-4 animate-fade-in" role="dialog" aria-modal="true">
-          <div className="bg-surface-container-low w-full max-w-2xl rounded-sm shadow-panel flex flex-col max-h-[90vh] relative">
+          <div className="bg-surface-container-low w-full max-w-2xl rounded-sm shadow-panel flex flex-col max-h-[90dvh] relative">
             {previewOpen && (
               <IntelPlayerPreview draft={formData} onClose={() => setPreviewOpen(false)} />
             )}
             <div className="absolute -top-3 left-6 bg-primary px-2 py-0.5 text-[10px] font-display font-bold text-black tracking-wider uppercase">
-              {editingItem ? 'ATUALIZAÇÃO-DE-REGISTRO' : 'NOVA-ENTRADA-DE-INTEL'}
+              {editingItem ? t('intel.editor.tagEdit') : t('intel.editor.tagNew')}
             </div>
 
-            <div className="p-8 border-b border-border-subtle flex justify-between items-center bg-black/40">
+            <div className="p-4 sm:p-8 border-b border-border-subtle flex justify-between items-center bg-black/40">
               <div className="mt-2">
-                <h3 className="font-display font-bold text-2xl text-bone uppercase tracking-tighter">
-                  {editingItem ? 'Ajustar' : 'Injetar'}{' '}
+                <h3 className="font-display font-bold text-lg sm:text-2xl text-bone uppercase tracking-tighter">
+                  {editingItem ? t('intel.editor.leadEdit') : t('intel.editor.leadNew')}{' '}
                   <span className="text-primary">{t('intel.editor.properties')}</span>
                 </h3>
                 <p className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider mt-1">
                   {editingItem
-                    ? `Ponto de Acesso: ${editingItem.id}`
-                    : 'Upload e metadados no mesmo fluxo'}
+                    ? t('intel.editor.accessPoint', { id: editingItem.id })
+                    : t('intel.editor.newHint')}
                 </p>
               </div>
               <button
@@ -103,14 +103,14 @@ export default function IntelEditorModal({
               ><MIcon name="close" /></button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-8 space-y-8 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-6 sm:p-8 sm:space-y-8 custom-scrollbar">
               {/* 1. Essenciais */}
               <Field label={t('intel.editor.title')}>
                 <input
                   value={formData.title}
                   onChange={(e) => onUpdateField('title', e.target.value)}
                   className={`${INPUT_CLASS} font-display font-bold text-sm tracking-wider uppercase`}
-                  placeholder="NOME DA ENTRADA"
+                  placeholder={t('intel.editor.titlePlaceholder')}
                   autoFocus={isNew && !formData.mediaUrl}
                 />
               </Field>
@@ -125,11 +125,11 @@ export default function IntelEditorModal({
                       }
                       className={SELECT_CLASS}
                     >
-                      <option value="">— Sem vínculo —</option>
+                      <option value="">{t('intel.editor.noCampaign')}</option>
                       {activeCampaigns.map((c) => (
                         <option key={c.id} value={c.id}>
                           {c.name}
-                          {c.status === 'Bloqueada' ? ' (bloqueada)' : ''}
+                          {c.status === 'Bloqueada' ? ' ' + t('intel.editor.blockedSuffix') : ''}
                         </option>
                       ))}
                     </select>
@@ -142,7 +142,7 @@ export default function IntelEditorModal({
                   )}
                 </Field>
 
-                <Field label="Identificador ID (Permanente)">
+                <Field label={t('intel.editor.idLabel')}>
                   <div className="flex gap-2">
                     <input
                       value={formData.id}
@@ -169,7 +169,7 @@ export default function IntelEditorModal({
               {/* 2. Tipo e nível */}
               <div className="space-y-3">
                 <label className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] block">
-                  Classificação de Tipo
+                  {t('intel.editor.typeLabel')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {TYPE_OPTIONS.map((t) => (
@@ -192,7 +192,7 @@ export default function IntelEditorModal({
 
               <div className="space-y-3">
                 <label className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] block">
-                  Nível de Autorização
+                  {t('intel.editor.levelLabel')}
                 </label>
                 <div className="flex flex-wrap gap-2">
                   {LEVEL_OPTIONS.map((l) => (
@@ -224,7 +224,7 @@ export default function IntelEditorModal({
               </Field>
 
               {formData.type === 'TEXT' && (
-                <Field label="Corpo do Documento Digital">
+                <Field label={t('intel.editor.bodyLabel')}>
                   <textarea
                     value={formData.textContent || ''}
                     onChange={(e) => onUpdateField('textContent', e.target.value)}
@@ -240,16 +240,16 @@ export default function IntelEditorModal({
                 <div className="space-y-4 bg-primary/5 p-5 rounded-sm">
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-[10px] font-display font-bold text-primary/80 uppercase tracking-[0.1em]">
-                      Mídia —{' '}
+                      {t('intel.editor.media')}{' '}
                       {formData.type === 'AUDIO'
                         ? t('intel.type.audio')
                         : formData.type === 'VIDEO'
                           ? t('intel.type.video')
-                          : 'Imagem'}
+                          : t('intel.editor.image')}
                     </p>
                     {formData.mediaUrl && (
                       <span className="text-[10px] font-mono text-phosphor-400/80 uppercase tracking-wider">
-                        Arquivo vinculado
+                        {t('intel.editor.fileLinked')}
                       </span>
                     )}
                   </div>
@@ -283,10 +283,10 @@ export default function IntelEditorModal({
                     >
                       <MIcon name="upload_file" className="text-base" />
                       {mediaUploading
-                        ? 'Enviando...'
+                        ? t('intel.editor.uploading')
                         : formData.mediaUrl
-                          ? 'Trocar Arquivo'
-                          : 'Upload de Arquivo'}
+                          ? t('intel.editor.replaceFile')
+                          : t('intel.editor.uploadFile')}
                     </button>
                     <button
                       type="button"
@@ -320,7 +320,7 @@ export default function IntelEditorModal({
                     value={formData.mediaUrl || ''}
                     onChange={(e) => onUpdateField('mediaUrl', e.target.value)}
                     className={`${INPUT_CLASS} font-mono text-sm`}
-                    placeholder="Ou cole a URL do arquivo..."
+                    placeholder={t('intel.editor.urlPlaceholder')}
                   />
 
                   {formData.mediaUrl && formData.type === 'VIDEO' && (
@@ -347,7 +347,7 @@ export default function IntelEditorModal({
                         <div className="aspect-video bg-black overflow-hidden max-h-48">
                           <iframe
                             src={`https://www.youtube.com/embed/${formData.metadata.youtubeId}`}
-                            title="Preview YouTube"
+                            title={t('intel.editor.youtubePreview')}
                             className="w-full h-full"
                             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                             allowFullScreen
@@ -362,7 +362,7 @@ export default function IntelEditorModal({
               {/* 4. Metadados */}
               <div className="border-t border-border-subtle pt-8">
                 <p className="text-[10px] font-display font-bold text-ash-400 uppercase tracking-[0.12em] mb-6">
-                  Metadados Sistêmicos
+                  {t('intel.editor.systemMetadata')}
                 </p>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   <MetaField label={t('intel.editor.npc')}>
@@ -370,15 +370,15 @@ export default function IntelEditorModal({
                       value={formData.metadata?.npc || ''}
                       onChange={(e) => onUpdateMeta('npc', e.target.value)}
                       className={`${INPUT_CLASS} font-display font-bold text-[10px] py-3 px-3`}
-                      placeholder="Ex: Nil, LR..."
+                      placeholder={t('intel.editor.npcPlaceholder')}
                     />
                   </MetaField>
-                  <MetaField label="AUTOR / ORIGEM">
+                  <MetaField label={t('intel.editor.author')}>
                     <input
                       value={formData.metadata?.artist || ''}
                       onChange={(e) => onUpdateMeta('artist', e.target.value)}
                       className={`${INPUT_CLASS} font-display font-bold text-[10px] py-3 px-3`}
-                      placeholder="Fonte ou artista"
+                      placeholder={t('intel.editor.authorPlaceholder')}
                     />
                   </MetaField>
                   <MetaField label={t('intel.editor.chapter')}>
@@ -386,7 +386,7 @@ export default function IntelEditorModal({
                       value={formData.metadata?.chapter || ''}
                       onChange={(e) => onUpdateMeta('chapter', e.target.value)}
                       className={`${INPUT_CLASS} font-display font-bold text-[10px] py-3 px-3`}
-                      placeholder="Ex: Cap. 03"
+                      placeholder={t('intel.editor.chapterPlaceholder')}
                     />
                   </MetaField>
                 </div>
@@ -412,8 +412,8 @@ export default function IntelEditorModal({
                           }
                           className={`${SELECT_CLASS} text-primary text-[10px] py-3 px-3`}
                         >
-                          <option value="VHS">VHS (Fita)</option>
-                          <option value="DVD">DVD (Disco)</option>
+                          <option value="VHS">{t('intel.editor.vhs')}</option>
+                          <option value="DVD">{t('intel.editor.dvd')}</option>
                         </select>
                       </MetaField>
                       <MetaField label={t('intel.editor.duration')}>
@@ -430,7 +430,7 @@ export default function IntelEditorModal({
                     </>
                   )}
                   {formData.type === 'VISUAL' && (
-                    <MetaField label="CATEGORIA VISUAL">
+                    <MetaField label={t('intel.editor.visualCategory')}>
                       <select
                         value={formData.metadata?.visualCategory || ''}
                         onChange={(e) =>
@@ -438,10 +438,10 @@ export default function IntelEditorModal({
                         }
                         className={`${SELECT_CLASS} text-primary text-[10px] py-3 px-3`}
                       >
-                        <option value="">— SELECIONAR —</option>
+                        <option value="">{t('intel.editor.selectCategory')}</option>
                         {CATEGORY_OPTIONS.map((c) => (
                           <option key={c} value={c}>
-                            {c.toUpperCase()}
+                            {t(`intel.editor.category.${c}`)}
                           </option>
                         ))}
                       </select>
@@ -461,7 +461,7 @@ export default function IntelEditorModal({
                         </div>
                       </div>
                       <span className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider group-hover:text-primary">
-                        Sinal Sigiloso
+                        {t('intel.editor.secretSignal')}
                       </span>
                     </label>
                   </div>
@@ -469,19 +469,19 @@ export default function IntelEditorModal({
               </div>
             </div>
 
-            <div className="p-8 border-t border-border-subtle flex flex-col sm:flex-row justify-end gap-4 bg-black/40">
+            <div className="p-3 sm:p-8 border-t border-border-subtle flex flex-wrap sm:flex-nowrap justify-between sm:justify-end gap-x-2 sm:gap-4 bg-black/40">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-8 py-4 text-[10px] font-display font-bold text-ash-500 hover:text-bone uppercase tracking-[0.12em]"
+                className="px-3 sm:px-8 py-4 text-[10px] font-display font-bold text-ash-500 hover:text-bone uppercase tracking-[0.12em]"
               >
-                Abortar Missão
+                {t('intel.editor.abort')}
               </button>
               <button
                 type="button"
                 onClick={() => setPreviewOpen((v) => !v)}
                 aria-pressed={previewOpen}
-                className="px-6 py-4 text-[10px] font-display font-bold text-ash-400 hover:text-primary uppercase tracking-[0.12em] flex items-center justify-center gap-2 sm:mr-auto"
+                className="px-3 sm:px-6 py-4 text-[10px] font-display font-bold text-ash-400 hover:text-primary uppercase tracking-[0.12em] flex items-center justify-center gap-2 sm:mr-auto"
               >
                 <MIcon name="visibility" className="text-base" />
                 {t('intel.editor.previewAsPlayer', { defaultValue: 'Ver como jogador' })}
@@ -491,10 +491,10 @@ export default function IntelEditorModal({
                 onClick={onSave}
                 disabled={saving}
                 title={t('intel.editor.saveShortcutHint', { defaultValue: '⌘S ou ⌘Enter' })}
-                className="bg-primary hover:bg-primary-container text-black px-12 py-4 rounded-sm font-display font-bold text-[11px] tracking-wider uppercase transition active:translate-y-px glow-orange shadow-lg flex items-center justify-center gap-2 disabled:opacity-40"
+                className="bg-primary hover:bg-primary-container text-black w-full sm:w-auto px-12 py-4 rounded-sm font-display font-bold text-[11px] tracking-wider uppercase transition active:translate-y-px glow-orange shadow-lg flex items-center justify-center gap-2 disabled:opacity-40"
               >
                 <MIcon name={editingItem ? 'sync' : 'save'} className="text-base" />
-                {editingItem ? 'SINCRONIZAR ALTERAÇÕES' : 'REGISTRAR DADO'}
+                {editingItem ? t('intel.editor.submitEdit') : t('intel.editor.submitNew')}
               </button>
             </div>
           </div>

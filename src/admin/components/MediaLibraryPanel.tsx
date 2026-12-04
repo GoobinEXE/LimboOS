@@ -237,7 +237,7 @@ export default function MediaLibraryPanel({
               type: 'success',
               text:
                 job.batchSize === 1
-                  ? '✓ Arquivo enviado. Complete os metadados da intel.'
+                  ? t('media.toast.uploadOneOk')
                   : t('media.toast.uploadOk', { n: job.batchSize }),
             });
           }
@@ -303,14 +303,14 @@ export default function MediaLibraryPanel({
 
   const handleDelete = async (asset: MediaAsset) => {
     const confirmed = await showConfirm(
-      'DELETAR ARQUIVO',
-      `Tem certeza que deseja remover permanentemente "${asset.filename}"? Isso pode quebrar links existentes.`,
+      t('media.confirm.deleteFileTitle'),
+      t('media.confirm.deleteFileBody', { name: asset.filename }),
     );
     if (confirmed) {
       try {
         await mediaService.deleteMedia(asset);
       } catch {
-        showAlert('Erro', t('media.alert.deleteFail'));
+        showAlert(t('common.error'), t('media.alert.deleteFail'));
       }
     }
   };
@@ -319,7 +319,7 @@ export default function MediaLibraryPanel({
     try {
       await mediaFolderService.createFolder(name);
     } catch {
-      showAlert('Erro', t('media.alert.createFolderFail'));
+      showAlert(t('common.error'), t('media.alert.createFolderFail'));
     }
   };
 
@@ -327,13 +327,13 @@ export default function MediaLibraryPanel({
     try {
       await mediaFolderService.renameFolder(folder.id, name);
     } catch {
-      showAlert('Erro', t('media.alert.renameFolderFail'));
+      showAlert(t('common.error'), t('media.alert.renameFolderFail'));
     }
   };
 
   const handleDeleteFolder = async (folder: MediaFolder) => {
     const confirmed = await showConfirm(
-      'APAGAR PASTA',
+      t('media.confirm.deleteFolderTitle'),
       t('media.confirm.deleteFolder', { name: folder.name }),
     );
     if (!confirmed) return;
@@ -341,7 +341,7 @@ export default function MediaLibraryPanel({
       await mediaFolderService.deleteFolder(folder);
       if (folderFilter === folder.id) setFolderFilter('all');
     } catch (err) {
-      showAlert('Erro', err instanceof Error ? err.message : t('media.alert.deleteFolderFail'));
+      showAlert(t('common.error'), err instanceof Error ? err.message : t('media.alert.deleteFolderFail'));
     }
   };
 
@@ -571,7 +571,7 @@ export default function MediaLibraryPanel({
           />
 
           <div className="flex-1 min-w-0 space-y-4">
-            <div className="flex border-b border-primary/10 overflow-x-auto">
+            <div className="grid grid-cols-2 min-[480px]:flex border-b border-primary/10">
               <FilterTab label={t('hardware.filter.all')} active={filter === 'all'} onClick={() => setFilter('all')} icon="grid_view" />
               <FilterTab label={t('intel.type.audio')} active={filter === 'audio'} onClick={() => setFilter('audio')} icon="audiotrack" />
               <FilterTab label={t('media.filter.images')} active={filter === 'image'} onClick={() => setFilter('image')} icon="image" />
@@ -694,10 +694,10 @@ export default function MediaLibraryPanel({
                               onClick={(e) => e.stopPropagation()}
                               onChange={() => assetSelection.toggle(asset.id)}
                               aria-label={asset.metadata.title || asset.filename}
-                              className={`absolute bottom-8 left-1 z-30 h-4 w-4 cursor-pointer accent-primary transition-opacity ${
+                              className={`absolute bottom-8 pointer-coarse:bottom-20 left-1 pointer-coarse:left-2 pointer-coarse:h-5 pointer-coarse:w-5 z-30 h-4 w-4 cursor-pointer accent-primary transition-opacity ${
                                 assetSelection.isSelected(asset.id) || assetSelection.count > 0
                                   ? 'opacity-100'
-                                  : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                                  : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
                               }`}
                             />
                           )}
@@ -732,7 +732,7 @@ export default function MediaLibraryPanel({
                             </div>
                           )}
 
-                          <div className="absolute inset-0 z-10 bg-linear-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity p-2 flex flex-col justify-end">
+                          <div className="absolute inset-0 z-10 bg-linear-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity p-2 pointer-coarse:pb-11 flex flex-col justify-end">
                             <p className="text-[10px] font-display font-bold text-bone uppercase truncate tracking-wider">
                               {asset.metadata.title || asset.filename}
                             </p>
@@ -742,7 +742,7 @@ export default function MediaLibraryPanel({
                           </div>
 
                           {!selectionMode && (
-                            <div className="absolute bottom-1 right-1 z-20 opacity-0 group-hover:opacity-100 transition-opacity flex gap-1">
+                            <div className="absolute bottom-1 right-1 z-20 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity flex gap-1">
                               <button
                                 type="button"
                                 title={t('media.foldersTitle')}
@@ -751,7 +751,7 @@ export default function MediaLibraryPanel({
                                   setAssignFolderIds([...(asset.metadata?.tags || [])]);
                                   setAssignAsset(asset);
                                 }}
-                                className="p-1 bg-primary/20 hover:bg-primary text-primary hover:text-black rounded-sm transition"
+                                className="p-1 pointer-coarse:p-2 bg-primary/20 hover:bg-primary text-primary hover:text-black rounded-sm transition"
                               >
                                 <MIcon name="folder" className="text-sm" />
                               </button>
@@ -761,7 +761,7 @@ export default function MediaLibraryPanel({
                                   e.stopPropagation();
                                   void handleDelete(asset);
                                 }}
-                                className="p-1 bg-red-500/20 hover:bg-red-500 text-red-500 hover:text-bone rounded-sm transition"
+                                className="p-1 pointer-coarse:p-2 bg-red-500/20 hover:bg-red-500 text-red-500 hover:text-bone rounded-sm transition"
                               >
                                 <MIcon name="delete" className="text-sm" />
                               </button>
@@ -776,7 +776,7 @@ export default function MediaLibraryPanel({
                                 const a = new Audio(asset.url);
                                 void a.play();
                               }}
-                              className="absolute z-20 bottom-1 left-1 opacity-0 group-hover:opacity-100 transition-opacity p-1 bg-primary/20 hover:bg-primary text-primary hover:text-black rounded-sm"
+                              className="absolute z-20 bottom-1 left-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity p-1 pointer-coarse:p-2 bg-primary/20 hover:bg-primary text-primary hover:text-black rounded-sm"
                             >
                               <MIcon name="play_arrow" className="text-sm" />
                             </button>
@@ -837,7 +837,7 @@ export default function MediaLibraryPanel({
             itemCount={intel.allItems.length}
             onClose={() => intel.setShowExport(false)}
             onCopied={() => {
-              intel.setFeedback({ type: 'success', text: '✓ JSON REGISTRY COPIADO' });
+              intel.setFeedback({ type: 'success', text: t('media.toast.registryCopied') });
               intel.setShowExport(false);
             }}
           />
@@ -867,7 +867,7 @@ export default function MediaLibraryPanel({
           try {
             await mediaFolderService.setAssetFolders(assignAsset.id, folderIds);
           } catch {
-            showAlert('Erro', t('media.alert.updateFoldersFail'));
+            showAlert(t('common.error'), t('media.alert.updateFoldersFail'));
           }
         }}
       />
@@ -921,7 +921,7 @@ function UnifiedIntelCreateButton({
         className="bg-primary text-black pl-4 pr-3 py-2.5 text-[10px] font-display font-bold uppercase hover:bg-primary-container transition rounded-sm active:translate-y-px glow-orange shadow-lg flex items-center gap-2 disabled:opacity-40"
       >
         <MIcon name={uploading ? 'sync' : 'add_circle'} className="text-base" />
-        NOVA INTEL
+        {t('media.newIntel')}
         <MIcon name={menuOpen ? 'expand_less' : 'expand_more'} className="text-sm opacity-70" />
       </button>
       <AnimatePresence>
@@ -931,7 +931,7 @@ function UnifiedIntelCreateButton({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.15 }}
-            className="absolute right-0 top-full mt-2 z-50 min-w-[220px] bg-surface-container-low shadow-panel rounded-sm overflow-hidden"
+            className="absolute left-0 sm:left-auto sm:right-0 top-full mt-2 z-50 min-w-[220px] bg-surface-container-low shadow-panel rounded-sm overflow-hidden"
           >
             <button
               type="button"
@@ -944,10 +944,10 @@ function UnifiedIntelCreateButton({
               <MIcon name="edit_note" className="text-primary text-base" />
               <span className="flex flex-col">
                 <span className="text-[10px] font-display font-bold uppercase tracking-wider text-bone">
-                  Entrada em branco
+                  {t('media.blankEntry')}
                 </span>
                 <span className="text-[10px] font-display text-ash-500 uppercase tracking-wider">
-                  Texto, meta ou preencher depois
+                  {t('media.blankEntryHint')}
                 </span>
               </span>
             </button>
@@ -963,7 +963,7 @@ function UnifiedIntelCreateButton({
                   {t('media.uploadFile')}
                 </span>
                 <span className="text-[10px] font-display text-ash-500 uppercase tracking-wider">
-                  Áudio, imagem ou vídeo → editor
+                  {t('media.uploadEntryHint')}
                 </span>
               </span>
             </button>

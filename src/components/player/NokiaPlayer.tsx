@@ -683,7 +683,7 @@ export default function NokiaPlayer({
                     {hasTerminalAccess && onTerminalOpen && (
                       <button
                         onClick={onTerminalOpen}
-                        className="flex-1 py-1 border-2 border-lcd-ink text-[8px] font-black uppercase active:bg-lcd-ink active:text-lcd-paper"
+                        className="flex-1 py-1 min-h-9 border-2 border-lcd-ink text-[8px] font-black uppercase active:bg-lcd-ink active:text-lcd-paper"
                       >
                         {t('nokia.mhDos')}
                       </button>
@@ -691,7 +691,7 @@ export default function NokiaPlayer({
                     {hasMacAccess && onMacOpen && (
                       <button
                         onClick={onMacOpen}
-                        className="flex-1 py-1 border-2 border-lcd-ink text-[8px] font-black uppercase active:bg-lcd-ink active:text-lcd-paper"
+                        className="flex-1 py-1 min-h-9 border-2 border-lcd-ink text-[8px] font-black uppercase active:bg-lcd-ink active:text-lcd-paper"
                       >
                         {t('nokia.macos')}
                       </button>
@@ -989,7 +989,7 @@ export default function NokiaPlayer({
                 {hasTerminalAccess && onTerminalOpen && (
                   <button
                     onClick={onTerminalOpen}
-                    className="flex-1 py-1 border-2 border-lcd-ink text-[8px] font-black uppercase active:bg-lcd-ink active:text-lcd-paper"
+                    className="flex-1 py-1 min-h-9 border-2 border-lcd-ink text-[8px] font-black uppercase active:bg-lcd-ink active:text-lcd-paper"
                   >
                     {t('nokia.mhDosFull')}
                   </button>
@@ -997,7 +997,7 @@ export default function NokiaPlayer({
                 {hasMacAccess && onMacOpen && (
                   <button
                     onClick={onMacOpen}
-                    className="flex-1 py-1 border-2 border-lcd-ink text-[8px] font-black uppercase active:bg-lcd-ink active:text-lcd-paper"
+                    className="flex-1 py-1 min-h-9 border-2 border-lcd-ink text-[8px] font-black uppercase active:bg-lcd-ink active:text-lcd-paper"
                   >
                     {t('nokia.macosFull')}
                   </button>
@@ -1124,7 +1124,7 @@ export default function NokiaPlayer({
                                 getSfx().playBack();
                                 setActiveConversationId(null);
                               }}
-                              className="border border-lcd-ink px-1.5 py-0.5 font-black text-[9px] hover:bg-lcd-ink hover:text-lcd-paper active:scale-95 uppercase transition"
+                              className="border border-lcd-ink px-1.5 py-0.5 pointer-coarse:min-h-9 font-black text-[9px] hover:bg-lcd-ink hover:text-lcd-paper active:scale-95 uppercase transition"
                             >
                               {tc('actions.backBracket')}
                             </button>
@@ -1190,12 +1190,12 @@ export default function NokiaPlayer({
                               value={newMessageText}
                               onChange={(e) => setNewMessageText(e.target.value)}
                               placeholder={t('nokia.sms.placeholder')}
-                              className="flex-1 bg-lcd-paper border-2 border-lcd-ink px-1.5 py-1 text-[10px] text-lcd-ink placeholder:text-lcd-ink/50 focus:outline-none font-bold uppercase"
+                              className="flex-1 min-w-0 min-h-10 bg-lcd-paper border-2 border-lcd-ink px-1.5 py-1 text-[10px] text-lcd-ink placeholder:text-lcd-ink/50 focus:outline-none font-bold uppercase"
                             />
                             <button
                               type="submit"
                               disabled={!newMessageText.trim()}
-                              className="border-2 border-lcd-ink bg-lcd-ink text-lcd-paper font-black px-2 py-1 text-[10px] active:scale-95 disabled:opacity-40 transition uppercase"
+                              className="border-2 border-lcd-ink bg-lcd-ink text-lcd-paper font-black min-h-10 px-2 py-1 text-[10px] active:scale-95 disabled:opacity-40 transition uppercase"
                             >
                               {t('nokia.sms.send')}
                             </button>

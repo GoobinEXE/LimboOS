@@ -165,11 +165,12 @@ export default function MacOsApp({ uid, characterId, onClose }: MacOsAppProps) {
       )}
 
       <div
-        className={`${isLandscape ? 'h-5' : 'h-6'} shrink-0 bg-[#eee] border-b border-black flex items-center justify-between text-[12px] font-bold relative z-50`}
+        className={`shrink-0 bg-[#eee] border-b border-black flex items-center justify-between text-[12px] font-bold relative z-50`}
         style={{
           paddingLeft: 'max(0.75rem, env(safe-area-inset-left, 0px))',
           paddingRight: 'max(0.75rem, env(safe-area-inset-right, 0px))',
           paddingTop: 'env(safe-area-inset-top, 0px)',
+          height: `calc(${isLandscape ? '1.25rem' : '1.75rem'} + env(safe-area-inset-top, 0px))`,
         }}
       >
         <div className="flex items-center gap-0 relative min-w-0">
@@ -221,7 +222,7 @@ export default function MacOsApp({ uid, characterId, onClose }: MacOsAppProps) {
               e.stopPropagation();
               void handleClose();
             }}
-            className="w-4 h-4 flex items-center justify-center border border-black bg-white text-[10px] leading-none hover:bg-black hover:text-white active:bg-black active:text-white"
+            className="relative after:absolute after:-inset-x-2 after:-inset-y-3 w-4 h-4 pointer-coarse:w-5 pointer-coarse:h-5 flex items-center justify-center border border-black bg-white text-[10px] leading-none hover:bg-black hover:text-white active:bg-black active:text-white"
             style={{ boxShadow: 'inset 1px 1px 0 #ccc' }}
             aria-label={t('macos.closeAria')}
             title={tc('os.close')}

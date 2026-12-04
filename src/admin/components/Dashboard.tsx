@@ -20,6 +20,7 @@ import { campaignLabel, masterAccountLabel } from '../lib/entityLabels';
 import { buildAdminBreadcrumb } from '../lib/adminBreadcrumb';
 import { clearUnsavedChanges, hasUnsavedChanges } from '../lib/unsavedChanges';
 import AdminNavDrawer from './AdminNavDrawer';
+import AdminTabBar from './AdminTabBar';
 import { useModal } from './ConfirmModal';
 import i18n from '../../i18n';
 import { motion } from 'motion/react';
@@ -490,7 +491,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
   const modKey = modKeyLabel();
 
   return (
-    <div className="h-dvh bg-surface flex relative overflow-hidden font-sans">
+    <div data-admin-shell className="h-dvh bg-surface flex relative overflow-hidden font-sans">
       <div className="noise-overlay" />
       <div className="scanlines" />
 
@@ -519,7 +520,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
 
         <main
           ref={mainRef}
-          className="flex-1 overflow-y-auto px-4 pt-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 sm:pt-6 lg:pb-6 2xl:px-10 custom-scrollbar"
+          className="flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-4 pt-5 pb-6 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-6 sm:pt-6 lg:pb-6 2xl:px-10 custom-scrollbar"
         >
           <div className="max-w-7xl mx-auto space-y-8">
             <AdminMotionHintContext.Provider value={motionHintRef.current.hint}>
@@ -604,6 +605,12 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
           </div>
         </main>
 
+        <AdminTabBar
+          activeDest={route.dest}
+          hrefFor={hrefFor}
+          onReselect={() => mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+        />
+
         <footer className="h-8 border-t border-seam bg-surface-container-lowest hidden lg:flex items-center justify-end gap-6 px-4 sm:px-6 shrink-0">
           <div className="hidden lg:flex items-center gap-4 text-[10px] text-ash-500" aria-hidden>
             <span className="flex items-center gap-1.5">
@@ -629,7 +636,14 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         onNavigate={handleSpotlightNavigate}
       />
 
-      <AdminNavDrawer open={navOpen} onClose={() => setNavOpen(false)} activeDest={route.dest} hrefFor={hrefFor} />
+      <AdminNavDrawer
+        open={navOpen}
+        onClose={() => setNavOpen(false)}
+        userEmail={user?.email}
+        playAsAgentHref={PLAY_AS_AGENT_URL}
+        onPlayAsAgent={(e) => void handlePlayAsAgent(e)}
+        onLogout={() => void handleLogout()}
+      />
     </div>
   );
 }

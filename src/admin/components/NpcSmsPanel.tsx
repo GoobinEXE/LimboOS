@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
+import { useAdminPanelActive } from './AdminTabPanel';
 import type { NpcContact, NpcDialogue, NpcSmsTurn } from '../../types/npcSms';
 import { useNpcSmsCatalog } from '../../hooks/useNpcSmsCatalog';
 import { npcSmsCatalogService } from '../../services/NpcSmsCatalogService';
@@ -86,6 +88,8 @@ export default function NpcSmsPanel({
   const [dialogueEditor, setDialogueEditor] = useState<NpcDialogue | null>(null);
   const [isEdit, setIsEdit] = useState(false);
   const [saving, setSaving] = useState(false);
+  const panelActive = useAdminPanelActive();
+  useOverlay(panelActive && dialogueEditor !== null, () => !saving && setDialogueEditor(null), { id: 'npc-dialogue' });
 
   const filteredContacts = useMemo(
     () =>
@@ -334,8 +338,8 @@ export default function NpcSmsPanel({
         </div>
       )}
 
-      <div className="bg-surface-container-low rounded-sm flex flex-col h-[580px] shadow-panel overflow-hidden relative">
-        <div className="p-6 border-b border-primary/10 bg-black/40 flex flex-col gap-4 relative z-10">
+      <div className="bg-surface-container-low rounded-sm flex flex-col lg:h-[580px] shadow-panel overflow-hidden relative">
+        <div className="p-4 lg:p-6 border-b border-primary/10 bg-black/40 flex flex-col gap-4 relative z-10">
           <div className="flex justify-between items-center gap-4 flex-wrap">
             <div className="flex gap-2">
               {(['contacts', 'dialogues'] as TabId[]).map((id) => (
@@ -416,12 +420,12 @@ export default function NpcSmsPanel({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 bg-black/20 custom-scrollbar relative z-10 space-y-3">
+        <div className="flex-1 lg:overflow-y-auto p-3 lg:p-6 bg-black/20 custom-scrollbar relative z-10 space-y-3">
           {tab === 'contacts' &&
             filteredContacts.map((c) => (
               <div
                 key={c.id}
-                className={`bg-black p-4 rounded-card flex items-center gap-4 ${
+                className={`bg-black p-4 rounded-card flex flex-wrap lg:flex-nowrap items-center gap-4 ${
                   c.enabled === false ? 'opacity-50' : ''
                 }`}
               >
@@ -461,7 +465,7 @@ export default function NpcSmsPanel({
                     )}
                   </p>
                 </div>
-                <div className="flex gap-2 shrink-0">
+                <div className="flex flex-wrap gap-2 basis-full lg:basis-auto shrink-0 max-lg:pt-3 max-lg:border-t border-border-subtle">
                   <button
                     type="button"
                     disabled={!hasRemoteContacts}
@@ -507,7 +511,7 @@ export default function NpcSmsPanel({
                     d.enabled === false ? 'opacity-50' : ''
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-4">
+                  <div className="flex flex-col lg:flex-row items-start justify-between gap-3 lg:gap-4">
                     <div className="min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
                         <h4 className="text-sm font-black text-bone uppercase tracking-wider">
@@ -591,7 +595,7 @@ export default function NpcSmsPanel({
             if (e.target === e.currentTarget && !saving) setDialogueEditor(null);
           }}
         >
-          <div className="bg-seam w-full max-w-2xl max-h-[90vh] flex flex-col rounded-card shadow-panel overflow-hidden">
+          <div className="bg-seam w-full max-w-2xl max-h-[90dvh] flex flex-col rounded-card shadow-panel overflow-hidden">
             <div className="px-6 py-4 border-b border-border flex justify-between items-center bg-black/40 shrink-0">
               <h3 className="text-xs font-black uppercase tracking-[0.1em] text-bone">
                 {isEdit ? t('npcSms.editDialogue') : t('npcSms.createDialogue')}

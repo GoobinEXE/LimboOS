@@ -95,21 +95,22 @@ const LogRow = React.memo(({
       animate="visible"
       exit="exit"
       transition={{ ...ADMIN_FADE, delay: staggerDelay(index, 0.02, 0.15) }}
-      className="border-b border-border-subtle"
+      className={`border-b border-border-subtle ${compact ? 'max-md:last:border-b-0 max-md:[&:nth-child(n+7)]:hidden' : ''}`}
     >
       <button
         onClick={() => onToggle(entry.id)}
-        className={`w-full flex items-center text-left hover:bg-white/5 transition-colors ${compact ? 'gap-3 px-4 py-2.5' : 'gap-4 px-6 py-3'} ${
+        aria-expanded={isExpanded}
+        className={`w-full flex items-center text-left hover:bg-white/5 transition-colors ${compact ? 'gap-x-3 gap-y-1 px-4 py-3 max-md:flex-wrap md:py-2.5' : 'flex-wrap gap-x-3 gap-y-1 px-4 py-3 lg:flex-nowrap lg:gap-4 lg:px-6'} ${
           entry.type === 'error' ? 'bg-red-500/5' : ''
         }`}
       >
-        <MIcon name="chevron_right" className={`text-base text-ash-500 transition-transform ${isExpanded ? 'rotate-90 text-primary' : ''}`} />
+        <MIcon name="chevron_right" className={`text-base text-ash-500 transition-transform ${compact ? 'max-md:order-3' : ''} ${isExpanded ? 'rotate-90 text-primary' : ''}`} />
         
-        <span className={`text-[10px] font-display font-bold tracking-wider w-16 ${severity.color}`}>
+        <span className={`text-[10px] font-display font-bold tracking-wider lg:w-16 ${severity.color}`}>
           {severity.label}
         </span>
 
-        <span className="text-[10px] font-mono text-ash-500 shrink-0 w-32 tabular-nums">
+        <span className={`text-[10px] font-mono text-ash-500 shrink-0 lg:w-32 tabular-nums ${compact ? 'max-md:order-2' : ''}`}>
           {formatTimestamp(entry.timestamp)}
         </span>
 
@@ -120,11 +121,11 @@ const LogRow = React.memo(({
           </span>
         )}
 
-        <span className="text-[11px] font-display font-bold text-bone shrink-0 truncate max-w-30 tracking-wide">
-          {entry.username?.trim() || masterAccountLabelByUid(entry.uid, users, 'SISTEMA')}
+        <span className={`text-[11px] font-display font-bold text-bone truncate tracking-wide ${compact ? 'max-md:order-1 max-md:min-w-0 max-md:flex-1 md:shrink-0 md:max-w-30' : 'shrink-0 max-w-30'}`}>
+          {entry.username?.trim() || masterAccountLabelByUid(entry.uid, users, t('common.system'))}
         </span>
 
-        <span className={`text-[11px] font-sans flex-1 truncate ${
+        <span className={`text-[11px] font-sans ${compact ? 'max-md:order-4 max-md:basis-full max-md:line-clamp-2 max-md:break-words md:min-w-0 md:flex-1 md:truncate' : 'truncate order-last basis-full pl-7 max-lg:whitespace-normal lg:order-none lg:basis-0 lg:flex-1 lg:pl-0'} ${
           entry.type === 'admin' ? 'text-primary/80 font-bold' : 
           entry.type === 'trace' ? 'text-ash-500' : 
           entry.type === 'error' ? 'text-red-400' :
@@ -141,12 +142,12 @@ const LogRow = React.memo(({
       </button>
 
       {isExpanded && (
-        <div className={`${compact ? 'px-10 py-4' : 'px-16 py-6'} bg-black/40 border-t border-border-subtle animate-fade-in`}>
+        <div className={`${compact ? 'px-4 py-4 md:px-10' : 'px-4 py-5 lg:px-16 lg:py-6'} bg-black/40 border-t border-border-subtle animate-fade-in`}>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-[11px] font-mono mb-6">
             <div className="space-y-1">
               <p className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider">{t('logs.sessionId')}</p>
               <p className="text-ash-400 break-all">
-                {masterAccountLabelByUid(entry.uid, users, entry.uid || 'SISTEMA')}
+                {masterAccountLabelByUid(entry.uid, users, entry.uid || t('common.system'))}
               </p>
             </div>
             <div className="space-y-1">
@@ -165,7 +166,7 @@ const LogRow = React.memo(({
           {entry.metadata && Object.keys(entry.metadata).length > 0 && (
             <div className="space-y-2">
               <p className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider">{t('logs.telemetry')}</p>
-              <pre className="text-[10px] font-mono text-primary/40 bg-surface-container-lowest p-4 rounded-sm overflow-x-auto max-h-60 shadow-inner">
+              <pre className="text-[10px] font-mono text-primary/40 bg-surface-container-lowest p-4 rounded-sm overflow-y-auto whitespace-pre-wrap break-words max-h-60 shadow-inner">
                 {JSON.stringify(entry.metadata, null, 2)}
               </pre>
             </div>
@@ -262,10 +263,10 @@ export default function SystemLogPanel({ compact = false, filterUids }: SystemLo
         }
       });
       await batch.commit();
-      await showAlert(t('logs.syncOk'), `✓ ${count} registros eliminados do servidor.`);
+      await showAlert(t('logs.syncOk'), t('logs.purged', { n: count }));
     } catch (err) {
       console.error('Failed to clear logs:', err);
-      await showAlert(t('logs.connectionError'), 'Falha ao processar requisição de limpeza.');
+      await showAlert(t('logs.connectionError'), t('logs.purgeFail'));
     } finally {
       setIsClearing(false);
     }
@@ -289,29 +290,29 @@ export default function SystemLogPanel({ compact = false, filterUids }: SystemLo
 
   return (
     <div
-      className={`bg-surface-container-low flex flex-col font-sans overflow-hidden ${compact ? 'h-[28rem] rounded-card' : 'shadow-panel'}`}
-      style={compact ? undefined : { minHeight: '500px', maxHeight: '65vh' }}
+      className={`bg-surface-container-low flex flex-col font-sans overflow-hidden ${compact ? 'rounded-card md:h-[28rem]' : 'shadow-panel'}`}
+      style={compact ? undefined : { minHeight: '500px', maxHeight: '75dvh' }}
     >
       {modal}
       
-      <div className={`flex items-center justify-between ${compact ? 'px-4 py-3' : 'px-8 py-5'} bg-black/40 border-b border-primary/10 shrink-0`}>
-        <div className="flex items-center gap-6">
+      <div className={`flex flex-wrap items-center justify-between gap-3 ${compact ? 'px-4 py-3' : 'px-4 py-4 lg:px-8 lg:py-5'} bg-black/40 border-b border-primary/10 shrink-0`}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
           <div className="flex items-center gap-3">
             <span className="lmb-led text-accent animate-led" aria-hidden />
             {/* No Ao Vivo o título já está no rótulo da seção */}
             {!compact && (
               <h2 className="font-display font-bold uppercase tracking-[0.12em] text-xs text-primary">
-                Fluxo de Telemetria em Tempo Real
+                {t('logs.heading')}
               </h2>
             )}
           </div>
           <span className="text-[10px] font-display font-bold text-ash-500 tracking-[0.1em] uppercase">
-            {filtered.length} de {entries.length} Sinais Captados
+            {t('logs.filteredCount', { shown: filtered.length, total: entries.length })}
           </span>
           {errorCount > 0 && (
             <div className="text-[10px] font-display font-bold text-red-500 bg-red-500/5 px-3 py-1 rounded-sm flex items-center gap-2 animate-led">
               <MIcon name="report" className="text-[14px]" />
-              {errorCount} ANOMALIAS DETECTADAS
+              {t('logs.anomalies', { n: errorCount })}
             </div>
           )}
         </div>
@@ -320,30 +321,30 @@ export default function SystemLogPanel({ compact = false, filterUids }: SystemLo
             <>
               <button
                 onClick={handleExportJSON}
-                className="px-6 py-2 text-[10px] font-display font-bold uppercase tracking-wider bg-white/5 text-ash-500 hover:bg-white/10 hover:text-bone transition flex items-center gap-2 rounded-sm shadow-lg"
+                className="px-4 lg:px-6 py-2 text-[10px] font-display font-bold uppercase tracking-wider bg-white/5 text-ash-500 hover:bg-white/10 hover:text-bone transition flex items-center gap-2 rounded-sm shadow-lg"
               >
                 <MIcon name="download" className="text-base" />
-                Exportar JSON
+                {t('logs.exportJson')}
               </button>
 
               {isOwnerScope() && <button
                 onClick={handleClearLogs}
                 disabled={isClearing}
-                className={`px-6 py-2 text-[10px] font-display font-bold uppercase tracking-wider transition flex items-center gap-2 rounded-sm shadow-lg ${
+                className={`px-4 lg:px-6 py-2 text-[10px] font-display font-bold uppercase tracking-wider transition flex items-center gap-2 rounded-sm shadow-lg ${
                   isClearing
                     ? 'bg-white/5 text-ash-700'
                     : 'bg-red-500/5 text-red-500/60 hover:bg-red-500/10 hover:text-red-500'
                 }`}
               >
                 <MIcon name="delete_sweep" className="text-base" />
-                {isClearing ? 'PROCESSANDO...' : 'Purgar Logs'}
+                {isClearing ? t('logs.processing') : t('logs.purge')}
               </button>}
             </>
           )}
         </div>
       </div>
 
-      <div className={`flex items-center bg-black/20 border-b border-border-subtle shrink-0 flex-wrap ${compact ? 'gap-2 px-4 py-2.5' : 'gap-4 px-8 py-4'}`}>
+      <div className={`flex items-center bg-black/20 border-b border-border-subtle shrink-0 flex-wrap ${compact ? 'max-md:hidden gap-2 px-4 py-2.5' : 'gap-3 px-4 py-4 lg:gap-4 lg:px-8'}`}>
         <div className={`flex items-center gap-3 ${compact ? '' : 'mr-4'}`}>
           <MIcon name="filter_list" className="text-ash-500 text-base" />
           <span className={`text-[10px] font-display font-bold text-ash-500 tracking-wider uppercase ${compact ? 'sr-only' : ''}`}>{t('logs.filters')}</span>
@@ -376,7 +377,7 @@ export default function SystemLogPanel({ compact = false, filterUids }: SystemLo
 
         {!compact && <div className="flex-1" />}
         
-        <div className={`relative group ${compact ? 'flex-1 min-w-40' : 'w-72'}`}>
+        <div className={`relative group ${compact ? 'flex-1 min-w-40' : 'w-full sm:w-72'}`}>
           <MIcon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-ash-500 text-base group-focus-within:text-primary transition-colors pointer-events-none" />
           <input
             type="text"
@@ -390,9 +391,9 @@ export default function SystemLogPanel({ compact = false, filterUids }: SystemLo
 
       <div className="flex-1 overflow-y-auto min-h-0 bg-black/10 custom-scrollbar">
         {filtered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-ash-700 gap-6 py-20">
-            <MIcon name="radar" className="text-7xl animate-led" />
-            <p className="font-display font-bold text-[14px] uppercase tracking-[0.6em]">{t('logs.waiting')}</p>
+          <div className="flex flex-col items-center justify-center h-full text-ash-700 gap-6 px-4 py-10 md:py-20">
+            <MIcon name="radar" className="text-5xl md:text-7xl animate-led" />
+            <p className="text-center font-display font-bold text-[12px] md:text-[14px] uppercase tracking-[0.2em] md:tracking-[0.6em]">{t('logs.waiting')}</p>
           </div>
         ) : (
           <AnimatePresence mode="popLayout" initial={false}>
@@ -413,13 +414,13 @@ export default function SystemLogPanel({ compact = false, filterUids }: SystemLo
       </div>
 
       {!compact && (
-      <div className="flex items-center justify-between px-8 py-4 bg-black/40 border-t border-border-subtle shrink-0">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-4 px-4 lg:px-8 py-4 bg-black/40 border-t border-border-subtle shrink-0">
+        <div className="hidden sm:flex items-center gap-3">
            <div className="h-1 w-12 bg-white/5 rounded-full overflow-hidden">
               <div className="h-full bg-primary/20 animate-loading-bar w-1/2" />
            </div>
            <span className="text-[10px] font-display font-bold text-ash-500 tracking-wider uppercase">
-             Monitorando Atividade de Grid em Tempo Real
+             {t('logs.footer')}
            </span>
         </div>
         

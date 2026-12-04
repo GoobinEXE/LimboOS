@@ -75,7 +75,7 @@ export default function MediaFolderAssignModal({
 
               <div className="px-6 py-4 border-b border-primary/10 bg-black/20">
                 <p className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.12em]">
-                  Atribuir pastas
+                  {t('media.folders.assign')}
                 </p>
                 <h3 className="font-display font-bold text-bone uppercase tracking-wider text-sm truncate mt-1">
                   {assetTitle}
@@ -85,7 +85,7 @@ export default function MediaFolderAssignModal({
               <div className="max-h-72 overflow-y-auto custom-scrollbar p-2">
                 {folders.length === 0 ? (
                   <p className="px-4 py-8 text-center text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider">
-                    Nenhuma pasta disponível
+                    {t('media.folders.none')}
                   </p>
                 ) : (
                   folders.map((folder) => {
@@ -126,7 +126,7 @@ export default function MediaFolderAssignModal({
                   onClick={() => void handleSave()}
                   className="px-5 py-2 bg-primary text-black text-[10px] font-display font-bold uppercase tracking-wider hover:bg-primary-container disabled:opacity-50"
                 >
-                  {saving ? 'Salvando…' : 'Salvar'}
+                  {saving ? t('common.saving') : t('common.save')}
                 </button>
               </div>
             </motion.div>

@@ -21,7 +21,7 @@ export default function App() {
     setIsLoggingIn(false);
   };
   return (
-    <div className="min-h-screen flex items-center justify-center p-6 overflow-hidden relative">
+    <div className="min-h-dvh flex items-center justify-center safe-area-pad [--safe-pad:1.5rem] overflow-hidden relative">
       <div className="noise-overlay" />
       <div className="scanlines" />
 
@@ -124,7 +124,7 @@ export default function App() {
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pt-4">
                     <button
                       type="button"
-                      className="text-[10px] font-display font-bold uppercase tracking-widest text-ash-500 hover:text-primary transition-colors relative group"
+                      className="text-[10px] font-display font-bold uppercase tracking-widest text-ash-500 hover:text-primary transition-colors relative group min-h-11"
                     >
                       Recuperar Acesso
                       <span className="absolute -bottom-1 left-0 w-0 h-px bg-primary transition-[width,color,background-color,border-color,opacity,transform,box-shadow] group-hover:w-1/2" />
@@ -235,7 +235,7 @@ export default function App() {
         </div>
       </div>
 
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-4 opacity-30">
+      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 hidden md:flex items-center gap-4 opacity-30">
         <div className="h-px w-12 bg-industrial-silver" />
         <div className="text-[10px] font-display font-bold uppercase tracking-[0.4em]">Indústrias Smile © 2026</div>
         <div className="h-px w-12 bg-industrial-silver" />

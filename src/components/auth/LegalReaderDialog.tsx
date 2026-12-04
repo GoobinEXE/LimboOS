@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
 import { ExternalLink, X } from 'lucide-react';
 import { OracleMarkdownBody } from '../../modules/oracle/renderMarkdown';
 import { getLegalDocument, LEGAL_PATHS, type LegalDocKind } from '../../legal/legal';
@@ -35,6 +36,7 @@ function ReaderPanel({ doc, onClose, onAgree }: { doc: LegalDocKind; onClose: ()
   const closeRef = useRef<HTMLButtonElement>(null);
   const [progress, setProgress] = useState(0);
   const reachedEnd = progress >= 0.98;
+  useOverlay(true, onClose, { id: 'legal-reader' });
 
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
@@ -98,7 +100,7 @@ function ReaderPanel({ doc, onClose, onAgree }: { doc: LegalDocKind; onClose: ()
               rel="noreferrer"
               aria-label={t('legal.openPage')}
               title={t('legal.openPage')}
-              className="w-9 h-9 rounded-control bg-surface-panel flex items-center justify-center text-ash-400 hover:text-white transition-colors"
+              className="tap-target w-9 h-9 rounded-control bg-surface-panel flex items-center justify-center text-ash-400 hover:text-white transition-colors"
             >
               <ExternalLink size={15} />
             </a>
@@ -107,7 +109,7 @@ function ReaderPanel({ doc, onClose, onAgree }: { doc: LegalDocKind; onClose: ()
               type="button"
               onClick={onClose}
               aria-label={t('legal.close')}
-              className="w-9 h-9 rounded-control bg-surface-panel flex items-center justify-center text-ash-400 hover:text-white transition-colors"
+              className="tap-target w-9 h-9 rounded-control bg-surface-panel flex items-center justify-center text-ash-400 hover:text-white transition-colors"
             >
               <X size={16} />
             </button>

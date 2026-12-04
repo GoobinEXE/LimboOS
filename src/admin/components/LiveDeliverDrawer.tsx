@@ -195,7 +195,7 @@ function AchievementDeliverPane({
         ))}
         {filtered.length === 0 && (
           <p className="p-12 text-center text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">
-            Nenhuma conquista encontrada
+            {t('live.deliver.noAchievements')}
           </p>
         )}
       </div>
@@ -220,10 +220,10 @@ function AchievementDeliverPane({
           {loading ? (
             <>
               <MIcon name="progress_activity" className="text-sm animate-spin" />
-              Outorgando...
+              {t('live.deliver.awarding')}
             </>
           ) : (
-            `Outorgar a ${targets.length}`
+            t('live.deliver.awardTo', { n: targets.length })
           )}
         </motion.button>
       </div>

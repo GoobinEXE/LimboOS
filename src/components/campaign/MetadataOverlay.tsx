@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
 import { motion, AnimatePresence } from 'motion/react';
 import { SPRING_SNAP } from '../../lib/motion';
 import { generateAgentId } from '../../store/firestore';
@@ -50,6 +51,7 @@ export const MetadataOverlay = ({ onClose, agent }: MetadataOverlayProps) => {
   const [agentCode, setAgentCode] = useState<string | null>(agent?.agentId || null);
   const [loading, setLoading] = useState(!agent?.agentId);
   const [revealed, setRevealed] = useState(false);
+  useOverlay(true, onClose, { id: 'metadata' });
 
   useEffect(() => {
     if (agent?.uid && !agent.agentId) {

@@ -206,7 +206,7 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
     const isAudio = file.type.startsWith('audio/');
     const isImage = file.type.startsWith('image/');
     if (!isVideo && !isAudio && !isImage) {
-      setFeedback({ type: 'error', text: 'Selecione áudio, imagem ou vídeo.' });
+      setFeedback({ type: 'error', text: t('intel.feedback.selectMedia') });
       return;
     }
     setMediaUploading(true);
@@ -231,10 +231,10 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
         };
       });
       if (isVideo) setYoutubeInput('');
-      setFeedback({ type: 'success', text: 'Arquivo enviado com sucesso.' });
+      setFeedback({ type: 'success', text: t('intel.feedback.uploadOk') });
     } catch (err) {
       console.error('[IntelCatalog] Media upload failed:', err);
-      setFeedback({ type: 'error', text: 'Falha no upload.' });
+      setFeedback({ type: 'error', text: t('intel.feedback.uploadFail') });
     } finally {
       setMediaUploading(false);
       if (mediaFileInputRef.current) mediaFileInputRef.current.value = '';
@@ -245,23 +245,23 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
   const handleDeleteFileOnly = useCallback(async (item: IntelItem) => {
     const asset = mediaAssetMap[item.id];
     if (!asset?.storagePath) {
-      setFeedback({ type: 'error', text: 'Este item não possui arquivo no Storage.' });
+      setFeedback({ type: 'error', text: t('intel.feedback.noStorageFile') });
       return;
     }
     const ok = await showConfirm(
-      'Remover arquivo',
-      `Remover apenas o arquivo "${asset.filename}" do Storage? A entrada no catálogo também será removida.`,
-      'Remover arquivo',
+      t('intel.feedback.removeFileTitle'),
+      t('intel.feedback.removeFileBody', { name: asset.filename }),
+      t('intel.feedback.removeFileTitle'),
     );
     if (!ok) return;
     try {
       await mediaService.deleteMedia(asset);
       intelRegistry.unregister(item.id);
       refreshItems();
-      setFeedback({ type: 'success', text: `✓ Arquivo de "${item.title}" removido.` });
+      setFeedback({ type: 'success', text: t('intel.feedback.fileRemoved', { name: item.title }) });
     } catch (err) {
       console.error('[IntelCatalog] File delete failed:', err);
-      setFeedback({ type: 'error', text: 'Falha ao remover arquivo.' });
+      setFeedback({ type: 'error', text: t('intel.feedback.removeFileFail') });
     }
   }, [mediaAssetMap, showConfirm, refreshItems]);
 
@@ -292,9 +292,9 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
     const hasFile = !!mediaAssetMap[item.id]?.storagePath;
     const shared = hasFile && isFileSharedElsewhere(item, new Set());
     const { confirmed, checked } = await showConfirmWithOption(
-      'Remover Intel',
-      `Remover "${item.title}" do catálogo? Jogadores que já possuem o item mantêm no inventário.`,
-      'Remover',
+      t('intel.feedback.removeTitle'),
+      t('intel.feedback.removeBody', { name: item.title }),
+      t('intel.feedback.removeAction'),
       { danger: true, ...(hasFile ? { checkbox: storageCheckbox(shared) } : {}) },
     );
     if (!confirmed) return;
@@ -303,10 +303,10 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
     try {
       await intelService.deleteIntel(item, { deleteStorageFile: deleteFile });
       refreshItems();
-      setFeedback({ type: 'success', text: `✓ "${item.title}" removido do catálogo.` });
+      setFeedback({ type: 'success', text: t('intel.feedback.removed', { name: item.title }) });
     } catch (err) {
       console.error('[IntelCatalog] Delete failed:', err);
-      setFeedback({ type: 'error', text: 'Falha ao remover item.' });
+      setFeedback({ type: 'error', text: t('intel.feedback.removeFail') });
     } finally {
       setIsLoading(false);
     }
@@ -379,7 +379,7 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
     const url = youtubeInput.trim();
     const id = extractYoutubeId(url);
     if (!id) {
-      setFeedback({ type: 'error', text: 'URL do YouTube inválida.' });
+      setFeedback({ type: 'error', text: t('intel.feedback.invalidYoutube') });
       return;
     }
     setFormData((prev) => ({
@@ -393,7 +393,7 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
         youtubeId: id,
       },
     }));
-    setFeedback({ type: 'success', text: 'Link do YouTube vinculado.' });
+    setFeedback({ type: 'success', text: t('intel.feedback.youtubeLinked') });
   }, [youtubeInput]);
 
   /** Preenche o editor com `item`; `copy` abre em modo criação com id novo e título "(cópia)". */
@@ -456,7 +456,7 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
 
   const handleSave = useCallback(async () => {
     if (!formData.id.trim() || !formData.title.trim()) {
-      setFeedback({ type: 'error', text: 'ID e Título são obrigatórios.' });
+      setFeedback({ type: 'error', text: t('intel.feedback.required') });
       return;
     }
     const cleanMeta = { ...formData.metadata };
@@ -499,11 +499,11 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
       setShowEditor(false);
       setFeedback({
         type: 'success',
-        text: `✓ "${intelItem.title}" ${editingItem ? 'atualizado' : 'registrado'} com sucesso.`,
+        text: t(editingItem ? 'intel.feedback.updated' : 'intel.feedback.registered', { name: intelItem.title }),
       });
     } catch (err) {
       console.error('Save error:', err);
-      setFeedback({ type: 'error', text: 'Falha ao persistir alterações no Firebase.' });
+      setFeedback({ type: 'error', text: t('intel.feedback.saveFail') });
     } finally {
       setIsLoading(false);
       setIsSaving(false);

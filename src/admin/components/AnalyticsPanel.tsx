@@ -30,10 +30,10 @@ export default function AnalyticsPanel() {
     try {
       await adminAnalyticsService.resetAnalytics();
       activityLogger.logAdmin('mestre', 'bi_reset', 'Resetou painel de BI (play events + stats)');
-      await showAlert(t('analytics.resetDone'), '✅ Painel de BI resetado com sucesso!');
+      await showAlert(t('analytics.resetDone'), t('analytics.resetDoneBody'));
     } catch (e) {
       console.error('Falha ao resetar BI', e);
-      await showAlert('Erro', 'Falha ao resetar os dados. Verifique o console.');
+      await showAlert(t('common.error'), t('analytics.resetFail'));
     } finally {
       setIsResetting(false);
     }
@@ -109,16 +109,16 @@ export default function AnalyticsPanel() {
           className={`px-6 py-3 ${isResetting ? 'bg-surface-container-high text-ash-500' : 'bg-red-500/5 text-red-500/60 hover:bg-red-500/10 hover:text-red-500'} text-[10px] font-display font-bold uppercase tracking-wider transition flex items-center gap-3 rounded-sm active:translate-y-px bg-red-500/10`}
         >
           <MIcon name="delete_forever" className="text-base" />
-          {isResetting ? 'Executando Reset...' : 'Zerar Banco de Dados BI'}
+          {isResetting ? t('analytics.resetting') : t('analytics.resetAction')}
         </button>
       </motion.div>
 
-      <motion.div variants={staggerItem} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <motion.div variants={staggerItem} className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         <KPICard label={t('analytics.activeUsers')} value={users.length} icon="group" color="text-primary" onClick={goAccounts} />
-        <KPICard label="Ativos 7d" value={displayAnalytics.activeUsers} icon="trending_up" color="text-tertiary" onClick={goAccounts} />
+        <KPICard label={t('analytics.active7d')} value={displayAnalytics.activeUsers} icon="trending_up" color="text-tertiary" onClick={goAccounts} />
         <KPICard label={t('analytics.audioFiles')} value={audios.length} icon="library_music" color="text-secondary" onClick={goContent} />
         <KPICard
-          label="Eventos Play"
+          label={t('analytics.playEvents')}
           value={aggregatedData?.totalPlays ?? playEvents.length}
           icon="play_circle"
           color="text-primary"
@@ -145,7 +145,7 @@ export default function AnalyticsPanel() {
               <MIcon name="check_circle" className="text-primary text-base" />
               <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">{t('analytics.completionRate')}</h3>
             </div>
-            <span className="text-[10px] font-display font-bold text-ash-400">{displayAnalytics.completionRate.toFixed(1)}% Concluído</span>
+            <span className="text-[10px] font-display font-bold text-ash-400">{t('analytics.completed', { pct: displayAnalytics.completionRate.toFixed(1) })}</span>
           </div>
           <div className="h-2 w-full bg-surface-sunken rounded-inset overflow-hidden">
             <div className="h-full bg-primary transition-[width,color,background-color,border-color,opacity,transform,box-shadow] duration-1000" style={{ width: `${displayAnalytics.completionRate}%` }} />
@@ -157,12 +157,12 @@ export default function AnalyticsPanel() {
         <section className="bg-surface-container-low p-6 machined-edge lg:col-span-2">
           <div className="flex items-center gap-3 mb-8">
             <MIcon name="timeline" className="text-primary text-base" />
-            <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">Atividade Temporal (30d)</h3>
+            <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">{t('analytics.timeline30d')}</h3>
           </div>
           <div className="flex items-end gap-1 h-40">
             {displayAnalytics.dailyPlaysSorted.map(([date, count]: [string, any]) => (
               <div key={date} className="flex-1 flex flex-col items-center group relative">
-                <div className="absolute -top-9 bg-surface-container-high text-primary text-[10px] font-mono px-2.5 py-1 rounded-inset opacity-0 group-hover:opacity-100 transition-opacity duration-(--duration-instant) whitespace-nowrap z-20 machined-edge pointer-events-none">
+                <div className="hidden group-hover:block absolute -top-9 bg-surface-container-high text-primary text-[10px] font-mono px-2.5 py-1 rounded-inset opacity-0 group-hover:opacity-100 transition-opacity duration-(--duration-instant) whitespace-nowrap z-20 machined-edge pointer-events-none">
                   {date.split('-').slice(1).reverse().join('/')} : {count} plays
                 </div>
                 <div className="w-full bg-primary/20 group-hover:bg-primary transition-[height,color,background-color,border-color,opacity,transform,box-shadow] rounded-t-inset" style={{ height: `${(count / displayAnalytics.maxDailyPlays) * 100}%`, minHeight: count > 0 ? '4px' : '1px' }}></div>
@@ -183,8 +183,8 @@ export default function AnalyticsPanel() {
           <div className="grid grid-cols-6 gap-3">
             {analytics.peakHours.map(({ hour, count }) => (
               <div key={hour} className="flex flex-col items-center group relative">
-                <div className="absolute -top-9 bg-surface-container-high text-primary text-[10px] font-mono px-2.5 py-1 rounded-inset opacity-0 group-hover:opacity-100 transition-opacity duration-(--duration-instant) whitespace-nowrap z-20 machined-edge pointer-events-none">
-                  {hour}h: {count} eventos
+                <div className="hidden group-hover:block absolute -top-9 bg-surface-container-high text-primary text-[10px] font-mono px-2.5 py-1 rounded-inset opacity-0 group-hover:opacity-100 transition-opacity duration-(--duration-instant) whitespace-nowrap z-20 machined-edge pointer-events-none">
+                  {t('analytics.hourEvents', { hour, n: count })}
                 </div>
                 <div className="w-full aspect-square rounded-sm transition-colors shadow-inner group-hover:bg-accent-10" style={{ backgroundColor: count === 0 ? 'rgba(255,255,255,0.02)' : `rgba(255, 183, 125, ${0.1 + (count / analytics.maxHourCount) * 0.9})`, boxShadow: count > 0 ? `0 0 15px rgba(255, 183, 125, ${(count / analytics.maxHourCount) * 0.3})` : 'none' }} />
                 <span className="text-[10px] text-ash-500 mt-2 font-display font-bold">{hour}h</span>
@@ -198,7 +198,7 @@ export default function AnalyticsPanel() {
         <ClickableSection onClick={goContent} className="bg-surface-container-low p-6 shadow-panel">
           <div className="flex items-center gap-3 mb-8">
             <MIcon name="leaderboard" className="text-primary text-base" />
-            <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">Top Conteúdo (Plays)</h3>
+            <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">{t('analytics.topContent')}</h3>
           </div>
           <div className="space-y-5">
             {displayAnalytics.mostPlayed.length === 0 ? (<p className="text-ash-500 text-[10px] font-display font-bold uppercase tracking-wider py-8 text-center rounded-sm">{t('analytics.empty')}</p>) : (
@@ -289,7 +289,7 @@ export default function AnalyticsPanel() {
           <ClickableSection onClick={goAccounts} className="bg-surface-container-low p-6 machined-edge">
             <div className="flex items-center gap-3 mb-8">
               <MIcon name="group_add" className="text-primary text-base" />
-              <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">Crescimento de Rede (Semanal)</h3>
+              <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">{t('analytics.weeklyGrowth')}</h3>
             </div>
             {analytics.weeklyGrowth.size === 0 ? (<p className="text-ash-500 text-[10px] font-display font-bold uppercase tracking-wider py-8 text-center">{t('analytics.noRecords')}</p>) : (
               <div className="flex items-end gap-2 h-24">
@@ -297,8 +297,8 @@ export default function AnalyticsPanel() {
                   const maxWeekly = Math.max(...analytics.weeklyGrowth.values(), 1);
                   return (
                     <div key={week} className="flex-1 flex flex-col items-center group relative">
-                      <div className="absolute -top-9 bg-surface-container-high text-secondary text-[10px] font-mono px-2.5 py-1 rounded-inset opacity-0 group-hover:opacity-100 transition-opacity duration-(--duration-instant) whitespace-nowrap z-20 machined-edge pointer-events-none">
-                        Semana {week.slice(5)}: +{count} agentes
+                      <div className="hidden group-hover:block absolute -top-9 bg-surface-container-high text-secondary text-[10px] font-mono px-2.5 py-1 rounded-inset opacity-0 group-hover:opacity-100 transition-opacity duration-(--duration-instant) whitespace-nowrap z-20 machined-edge pointer-events-none">
+                        {t('analytics.weekAgents', { week: week.slice(5), n: count })}
                       </div>
                       <div className="w-full bg-secondary/20 group-hover:bg-secondary transition-[height,color,background-color,border-color,opacity,transform,box-shadow] rounded-t-inset" style={{ height: `${((count as number) / maxWeekly) * 100}%`, minHeight: '4px' }}></div>
                     </div>
@@ -316,8 +316,8 @@ export default function AnalyticsPanel() {
             <div className="grid grid-cols-2 gap-x-8 gap-y-6">
               <MetricRow label={t('analytics.avgPlays')} value={users.length > 0 ? ((aggregatedData?.totalPlays ?? playEvents.length) / users.length).toFixed(1) : '0'} />
               <MetricRow label={t('analytics.uniqueContent')} value={new Set([...playEvents.map(e => e.tapeId), ...Object.keys(aggregatedData?.tapePlayCount || {})]).size.toString()} />
-              <MetricRow label="Tempo de Escuta" value={formatSecs(displayAnalytics.totalListenSecs)} />
-              <MetricRow label="Taxa de Abandono" value={`${displayAnalytics.abandonRate.toFixed(1)}%`} />
+              <MetricRow label={t('analytics.listenTime')} value={formatSecs(displayAnalytics.totalListenSecs)} />
+              <MetricRow label={t('analytics.abandonRate')} value={`${displayAnalytics.abandonRate.toFixed(1)}%`} />
             </div>
           </section>
         </div>

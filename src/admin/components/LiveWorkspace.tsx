@@ -566,7 +566,7 @@ export default function LiveWorkspace({
                         className={`mt-0.5 w-5 h-5 rounded-sm shrink-0 flex items-center justify-center ${
                           selected ? 'bg-primary' : 'bg-surface-container-highest'
                         }`}
-                        aria-label="Selecionar"
+                        aria-label={t('live.row.select')}
                       >
                         {selected && (
                           <MIcon name="check" className="text-black text-xs font-black" />
@@ -593,7 +593,7 @@ export default function LiveWorkspace({
                       )}
                       {row.forceTerminal ? (
                         <span className="text-[10px] font-display font-bold uppercase tracking-wider px-2 py-0.5 text-primary animate-led bg-accent-10">
-                          Push pendente
+                          {t('live.row.pushPending')}
                         </span>
                       ) : row.hasTerminalAccess ? (
                         <span className="text-[10px] font-display font-bold uppercase tracking-wider px-2 py-0.5 text-phosphor-500/80">
@@ -614,7 +614,7 @@ export default function LiveWorkspace({
                         type="button"
                         onClick={() => openDeliver('intel', [row.uid])}
                         className="text-[10px] font-display font-bold uppercase tracking-wider px-2 py-1 text-primary/80 hover:bg-primary/10 bg-accent-10"
-                        title="Entregar a este agente"
+                        title={t('live.row.deliver')}
                       >
                         {t('live.confirm.deliverAction')}
                       </button>
@@ -647,7 +647,7 @@ export default function LiveWorkspace({
                           }}
                           className="w-full text-left px-3 py-2 text-[10px] font-display font-bold uppercase tracking-wider text-ash-400 hover:bg-primary/10 hover:text-primary"
                         >
-                          Outorgar conquista
+                          {t('live.row.awardAchievement')}
                         </button>
                         <button
                           type="button"
@@ -657,7 +657,7 @@ export default function LiveWorkspace({
                           }}
                           className="w-full text-left px-3 py-2 text-[10px] font-display font-bold uppercase tracking-wider text-ash-400 hover:bg-primary/10 hover:text-primary"
                         >
-                          Enviar SMS
+                          {t('live.row.sendSms')}
                         </button>
                         <button
                           type="button"
@@ -666,14 +666,14 @@ export default function LiveWorkspace({
                             setMenuUid(null);
                             try {
                               await grantDos([row.uid], false, row.agentName || row.label);
-                              toast.info(`DOS revogado: ${row.agentName || row.label}`);
+                              toast.info(t('hardware.toast.dosRevoked', { name: row.agentName || row.label }));
                             } catch {
                               toast.error(t('hardware.toast.revokeDosFail'));
                             }
                           }}
                           className="w-full text-left px-3 py-2 text-[10px] font-display font-bold uppercase tracking-wider text-ash-400 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-20"
                         >
-                          Revogar DOS
+                          {t('live.row.revokeDos')}
                         </button>
                         <button
                           type="button"
@@ -682,14 +682,14 @@ export default function LiveWorkspace({
                             setMenuUid(null);
                             try {
                               await grantMac([row.uid], false, row.agentName || row.label);
-                              toast.info(`Mac revogado: ${row.agentName || row.label}`);
+                              toast.info(t('hardware.toast.macRevoked', { name: row.agentName || row.label }));
                             } catch {
                               toast.error(t('hardware.toast.revokeMacFail'));
                             }
                           }}
                           className="w-full text-left px-3 py-2 text-[10px] font-display font-bold uppercase tracking-wider text-ash-400 hover:bg-red-500/10 hover:text-red-400 disabled:opacity-20"
                         >
-                          Revogar Mac
+                          {t('live.row.revokeMac')}
                         </button>
                       </PresenceRowMenu>
                     </div>
@@ -703,13 +703,13 @@ export default function LiveWorkspace({
       </section>
 
       {/* Desktop largo: controles e log lado a lado; jukebox ocupa a largura toda */}
-      <div className="grid gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
-        <section className="space-y-3">
+      <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start">
+        <section className="min-w-0 space-y-3">
           <SectionLabel title={t('live.controls')} />
           <SessionGlobalsPanel campaignId={activeSession?.campaignId || null} />
         </section>
 
-        <section className="space-y-3">
+        <section className="min-w-0 space-y-3">
           <SectionLabel
             title={t('live.recentLog')}
             action={

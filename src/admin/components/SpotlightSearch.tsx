@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
 import { masterAccountLabel } from '../lib/entityLabels';
 import {
   ADMIN_DESTINATIONS,
@@ -11,7 +12,7 @@ import {
   type AdminDestinationId,
   type AdminSectionDef,
 } from '../lib/adminNavigation';
-import i18n from '../../i18n';
+import { adminT } from '../lib/adminText';
 import MIcon from './MIcon';
 
 export interface SearchableItem {
@@ -61,6 +62,7 @@ export default function SpotlightSearch({ open, onClose, items, onNavigate }: Sp
   const [query, setQuery] = useState('');
   const [selectedIdx, setSelectedIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  useOverlay(open, onClose, { id: 'spotlight' });
 
   useEffect(() => {
     if (open) {
@@ -161,11 +163,19 @@ export default function SpotlightSearch({ open, onClose, items, onNavigate }: Sp
             placeholder={t('spotlight.placeholder')}
             className="focus-bare flex-1 bg-transparent text-bone text-[15px] outline-none placeholder:text-ash-500"
           />
-          <kbd className="lmb-kbd">ESC</kbd>
+          <kbd className="lmb-kbd pointer-coarse:hidden">ESC</kbd>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label={t('spotlight.close')}
+            className="hidden pointer-coarse:flex w-9 h-9 -mr-2 items-center justify-center text-ash-400 tap-target"
+          >
+            <MIcon name="close" className="text-lg" />
+          </button>
         </div>
 
         {/* Resultados */}
-        <div id="spotlight-listbox" role="listbox" className="max-h-[52vh] overflow-y-auto custom-scrollbar py-1">
+        <div id="spotlight-listbox" role="listbox" className="max-h-[52dvh] overflow-y-auto custom-scrollbar py-1">
           {filtered.length === 0 ? (
             <div className="py-14 text-center">
               <MIcon name="search_off" className="text-3xl text-ash-700 block mb-3" />
@@ -212,7 +222,7 @@ export default function SpotlightSearch({ open, onClose, items, onNavigate }: Sp
         </div>
 
         {/* Rodapé de dicas */}
-        <div className="px-5 py-2.5 border-t border-seam bg-surface-container-lowest flex items-center justify-between gap-3 flex-wrap">
+        <div className="pointer-coarse:hidden px-5 py-2.5 border-t border-seam bg-surface-container-lowest flex items-center justify-between gap-3 flex-wrap">
           <div className="flex gap-4 flex-wrap">
             <span className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider">{t('spotlight.hint.navigate')}</span>
             <span className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider">{t('spotlight.hint.select')}</span>
@@ -226,10 +236,6 @@ export default function SpotlightSearch({ open, onClose, items, onNavigate }: Sp
       </div>
     </div>
   );
-}
-
-function adminT(key: string, opts?: Record<string, unknown>): string {
-  return i18n.t(key, { ns: 'admin', ...opts });
 }
 
 interface SearchSources {

@@ -70,7 +70,7 @@ export default function MediaFolderSidebar({
   };
 
   return (
-    <aside className="w-full md:w-56 shrink-0 bg-black/20 flex flex-col max-h-[70vh] md:max-h-none">
+    <aside className="w-full md:w-56 shrink-0 bg-black/20 flex flex-col max-h-[70dvh] md:max-h-none">
       <div className="px-3 py-2.5 border-b border-primary/10 flex items-center justify-between gap-2">
         <p className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.12em]">
           {t('media.foldersTitle')}
@@ -80,7 +80,7 @@ export default function MediaFolderSidebar({
             type="button"
             onClick={() => setCreating((v) => !v)}
             className="p-1 text-ash-500 hover:text-primary transition-colors"
-            title="Nova pasta extra"
+            title={t('media.folders.newExtra')}
           >
             <MIcon name="create_new_folder" className="text-base" />
           </button>
@@ -97,7 +97,7 @@ export default function MediaFolderSidebar({
         />
         <FolderRow
           icon="folder_off"
-          label="Sem pasta"
+          label={t('media.folders.unfiled')}
           count={unfiledCount}
           active={selected === 'unfiled'}
           onClick={() => onSelect('unfiled')}
@@ -121,7 +121,7 @@ export default function MediaFolderSidebar({
 
         {(extraFolders.length > 0 || creating) && (
           <p className="px-3 pt-3 pb-1 text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.12em]">
-            Extras
+            {t('media.folders.extras')}
           </p>
         )}
 
@@ -135,7 +135,7 @@ export default function MediaFolderSidebar({
                 if (e.key === 'Enter') void submitCreate();
                 if (e.key === 'Escape') setCreating(false);
               }}
-              placeholder="NOME PASTA"
+              placeholder={t('media.folders.namePlaceholder')}
               className="flex-1 min-w-0 bg-surface-container-lowest text-[10px] font-display font-bold uppercase tracking-wider text-bone px-2 py-1.5 outline-none focus:bg-accent-10"
             />
             <button
@@ -184,7 +184,7 @@ export default function MediaFolderSidebar({
                     <>
                       <button
                         type="button"
-                        title="Renomear"
+                        title={t('media.folders.rename')}
                         onClick={(e) => {
                           e.stopPropagation();
                           setRenamingId(folder.id);
@@ -251,7 +251,7 @@ function FolderRow({
       </span>
       {actions && (
         <span
-          className="hidden group-hover:flex items-center gap-0.5 shrink-0"
+          className="hidden group-hover:flex pointer-coarse:flex items-center gap-0.5 pointer-coarse:gap-3 shrink-0"
           onClick={(e) => e.stopPropagation()}
         >
           {actions}

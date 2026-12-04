@@ -92,7 +92,7 @@ export default function LoginScreen({ onLogin, initialView = 'signin' }: LoginSc
                     aria-selected={view === tab}
                     disabled={busy}
                     onClick={() => go(tab)}
-                    className={`py-2.5 rounded-inset text-xs font-display font-bold uppercase tracking-[0.1em] transition-colors duration-(--duration-fast) ${
+                    className={`min-h-11 py-2.5 rounded-inset text-xs font-display font-bold uppercase tracking-[0.1em] transition-colors duration-(--duration-fast) ${
                       view === tab ? 'bg-surface-panel text-bone shadow-hairline' : 'text-ash-500 hover:text-ash-200'
                     }`}
                   >
@@ -158,7 +158,7 @@ export default function LoginScreen({ onLogin, initialView = 'signin' }: LoginSc
             <div className="flex items-center gap-3">
               <Link
                 to="/oraculo"
-                className="inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.12em] text-ash-400 hover:text-accent transition-colors"
+                className="tap-target inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-[0.12em] text-ash-400 hover:text-accent transition-colors"
               >
                 <Sparkles size={12} />
                 <span>{tCommon('oracle.entryLink')}</span>
@@ -168,7 +168,7 @@ export default function LoginScreen({ onLogin, initialView = 'signin' }: LoginSc
                 onClick={() => setAboutOpen(true)}
                 aria-label={tCommon('about.openAria')}
                 title={tCommon('about.title')}
-                className="w-7 h-7 -mr-2 flex items-center justify-center rounded-control text-ash-500 hover:text-white hover:bg-white/[0.05] transition-colors"
+                className="tap-target w-7 h-7 -mr-2 flex items-center justify-center rounded-control text-ash-500 hover:text-white hover:bg-white/[0.05] transition-colors"
               >
                 <Info size={14} />
               </button>

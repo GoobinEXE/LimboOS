@@ -49,11 +49,14 @@ export default function MediaUploadZone({
   disabled = false,
   hideDropZone = false,
   hideUploadButton = false,
-  uploadButtonLabel = 'NOVO UPLOAD',
-  dropHint = 'ARRASTAR E SOLTAR PARA CRIAR INTEL',
-  dropSubhint = 'O editor abre automaticamente com o arquivo vinculado',
+  uploadButtonLabel: uploadButtonLabelProp,
+  dropHint: dropHintProp,
+  dropSubhint: dropSubhintProp,
 }: MediaUploadZoneProps) {
   const { t } = useTranslation('admin');
+  const uploadButtonLabel = uploadButtonLabelProp ?? t('media.drop.newUpload');
+  const dropHint = dropHintProp ?? t('media.drop.hint');
+  const dropSubhint = dropSubhintProp ?? t('media.drop.subhint');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
@@ -175,7 +178,12 @@ export default function MediaUploadZone({
             <MIcon name={isDragOver ? 'downloading' : 'cloud_upload'} className={`text-4xl transition duration-300 ${ isDragOver ? 'text-primary scale-110' : 'text-ash-500 group-hover:text-primary/40' }`} />
           </div>
           <p className="text-ash-400 text-[10px] font-display font-bold uppercase tracking-[0.12em] group-hover:text-ash-300">
-            {isDragOver ? 'SOLTAR AGORA' : dropHint}
+            {isDragOver ? t('media.drop.release') : (
+              <>
+                <span className="pointer-coarse:hidden">{dropHint}</span>
+                <span className="hidden pointer-coarse:inline">{t('media.tapToUpload')}</span>
+              </>
+            )}
           </p>
           <p className="text-ash-500 text-[10px] font-display uppercase tracking-wider mt-2">
             {dropSubhint}

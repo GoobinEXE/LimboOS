@@ -1,6 +1,6 @@
 import type { IntelItem, IntelType } from '../../types/intel';
-import { ACCESS_LEVEL_LABELS } from '../../types/intel';
 import type { MediaAsset } from '../../types/media';
+import { adminT } from './adminText';
 
 export const LOCAL_INTEL_IDS = new Set([
   'evidence-disk-01-corrupted',
@@ -10,29 +10,29 @@ export const LOCAL_INTEL_IDS = new Set([
 export type IntelStatusFilter = 'all' | 'catalogued' | 'orphan' | 'text_meta';
 
 export const INTEL_STATUS_FILTER_LABELS: Record<IntelStatusFilter, string> = {
-  all: 'Todos',
-  catalogued: 'Catalogados',
-  orphan: 'Órfãos',
-  text_meta: 'Texto/Meta',
+  get all() { return adminT('intel.status.all'); },
+  get catalogued() { return adminT('intel.status.catalogued'); },
+  get orphan() { return adminT('intel.status.orphans'); },
+  get text_meta() { return adminT('intel.status.textMeta'); },
 };
 
 export const INTEL_TYPE_OPTIONS: { value: IntelType; label: string; icon: string }[] = [
-  { value: 'AUDIO', label: 'Áudio', icon: 'album' },
-  { value: 'VIDEO', label: 'Vídeo', icon: 'videocam' },
-  { value: 'TEXT', label: 'Texto', icon: 'save' },
-  { value: 'VISUAL', label: 'Visual', icon: 'photo_library' },
-  { value: 'META', label: 'Meta', icon: 'emoji_events' },
+  { value: 'AUDIO', get label() { return adminT('intel.type.audio'); }, icon: 'album' },
+  { value: 'VIDEO', get label() { return adminT('intel.type.video'); }, icon: 'videocam' },
+  { value: 'TEXT', get label() { return adminT('intel.type.text'); }, icon: 'save' },
+  { value: 'VISUAL', get label() { return adminT('intel.type.visual'); }, icon: 'photo_library' },
+  { value: 'META', get label() { return adminT('intel.type.meta'); }, icon: 'emoji_events' },
 ];
 
 export type IntelFilterTab = 'all' | 'audio' | 'video' | 'visual' | 'text' | 'meta';
 
 export const INTEL_FILTER_TAB_LABELS: Record<IntelFilterTab, string> = {
-  all: 'Todos',
-  audio: 'Áudio',
-  video: 'Vídeo',
-  visual: 'Visual',
-  text: 'Texto',
-  meta: 'Meta',
+  get all() { return adminT('intel.status.all'); },
+  get audio() { return adminT('intel.type.audio'); },
+  get video() { return adminT('intel.type.video'); },
+  get visual() { return adminT('intel.type.visual'); },
+  get text() { return adminT('intel.type.text'); },
+  get meta() { return adminT('intel.type.meta'); },
 };
 
 const FILTER_TO_TYPE: Record<Exclude<IntelFilterTab, 'all'>, IntelType> = {
@@ -57,7 +57,7 @@ export function intelTypeLabel(type: IntelType): string {
 }
 
 export function accessLevelLabel(level: number): string {
-  return ACCESS_LEVEL_LABELS[level as keyof typeof ACCESS_LEVEL_LABELS] ?? `NÍVEL ${level}`;
+  return level >= 1 && level <= 4 ? adminT(`intel.level.${level}`) : adminT('intel.levelFallback', { level });
 }
 
 export function accessLevelClass(level: number): string {
@@ -113,12 +113,7 @@ export function getIntelCatalogStatus(item: IntelItem, asset?: MediaAsset): Inte
 }
 
 export function intelCatalogStatusLabel(status: IntelCatalogStatus): string {
-  const labels: Record<IntelCatalogStatus, string> = {
-    catalogued: 'Catalogado',
-    orphan: 'Órfão',
-    local: 'Local',
-  };
-  return labels[status];
+  return adminT(`intel.badge.${status}`);
 }
 
 export function intelCatalogStatusClass(status: IntelCatalogStatus): string {

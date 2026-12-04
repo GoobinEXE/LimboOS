@@ -286,7 +286,7 @@ export default function GroupManager({
             className="flex items-center gap-2 bg-primary/10 text-primary px-6 py-2 rounded-sm font-black text-[10px] tracking-wider hover:bg-primary/20 transition active:translate-y-px glow-orange uppercase"
           >
             <MIcon name="group_add" className="text-sm" />
-            NOVO ESQUADRÃO
+            {t('squads.newSquad')}
           </button>
         )}
       </div>
@@ -298,7 +298,7 @@ export default function GroupManager({
             className="flex items-center gap-2 bg-primary/10 text-primary px-6 py-2 rounded-sm font-black text-[10px] tracking-wider hover:bg-primary/20 transition active:translate-y-px glow-orange uppercase"
           >
             <MIcon name="group_add" className="text-sm" />
-            NOVO ESQUADRÃO
+            {t('squads.newSquad')}
           </button>
         </div>
       )}
@@ -324,7 +324,7 @@ export default function GroupManager({
 
                 <div className="bg-primary/5 rounded-sm p-4">
                   <p className="text-[10px] font-black text-primary/70 uppercase tracking-wider leading-relaxed">
-                    Após criar o esquadrão, use o botão de missões no card para autorizar e designar missões.
+                    {t('squads.missionsHint')}
                   </p>
                 </div>
 
@@ -342,7 +342,7 @@ export default function GroupManager({
                       onClick={addSession}
                       className="bg-[#333] hover:bg-[#444] text-bone px-6 py-2 text-[10px] font-black uppercase tracking-wider transition rounded-sm"
                     >
-                      ADD DATA
+                      {t('squads.addData')}
                     </button>
                   </div>
                   <div className="flex flex-wrap gap-2 min-h-10 bg-black/40 p-3 rounded-sm">
@@ -362,7 +362,7 @@ export default function GroupManager({
                 {/* Membros Atuais */}
                 <div>
                   <div className="flex justify-between items-center mb-3">
-                    <label className="block font-black text-[10px] text-ash-500 uppercase tracking-wider">Membros do Esquadrão ({selectedCharacters.length})</label>
+                    <label className="block font-black text-[10px] text-ash-500 uppercase tracking-wider">{t('squads.members', { n: selectedCharacters.length })}</label>
                   </div>
                   <div className="bg-black/40 h-36 overflow-y-auto p-3 space-y-2 custom-scrollbar rounded-sm">
                     {squadMembers.map(item => {
@@ -446,7 +446,7 @@ export default function GroupManager({
                                 {item.char.codinome}
                               </p>
                               <p className="text-[10px] font-mono text-ash-500 font-bold uppercase truncate mt-0.5">
-                                JOGADOR: {masterAccountLabel(user, '?')}
+                                {t('squads.player')} {masterAccountLabel(user, '?')}
                               </p>
                             </div>
                           </div>
@@ -468,7 +468,7 @@ export default function GroupManager({
                 type="submit" 
                 className="bg-primary hover:bg-primary-container text-black px-12 py-3 rounded-sm font-black text-[10px] tracking-wider uppercase transition active:translate-y-px glow-orange shadow-lg"
               >
-                {editingGroup ? t('squads.sync') : 'CONFIRMAR REGISTRO'}
+                {editingGroup ? t('squads.sync') : t('squads.confirmCreate')}
               </button>
             </div>
           </form>
@@ -525,7 +525,7 @@ export default function GroupManager({
                       <div className="flex items-center gap-1.5 bg-black/40 px-2 py-0.5 rounded-sm shadow-inner">
                          <div className="w-1 h-1 bg-primary rounded-full animate-led" />
                          <p className="text-[10px] font-black text-ash-500 uppercase tracking-wider">
-                           {slots.length} AGENTES
+                           {t('squads.agentCount', { n: slots.length })}
                          </p>
                       </div>
                       {/* Vínculo com missões é editado só em Missão → Vínculos: aqui os chips levam até lá */}
@@ -573,7 +573,7 @@ export default function GroupManager({
                       })()}
                     </div>
                   </div>
-                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition translate-x-2 group-hover:translate-x-0">
+                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition translate-x-2 group-hover:translate-x-0 pointer-coarse:opacity-100 pointer-coarse:translate-x-0">
                     <button onClick={() => setShowSmsModal(group.id)} className="w-8 h-8 flex items-center justify-center bg-black/60 rounded-sm text-primary hover:bg-primary hover:text-black transition active:translate-y-px" title={t('squads.smsTitle')}>
                       <MIcon name="sms" className="text-sm" />
                     </button>
@@ -610,7 +610,7 @@ export default function GroupManager({
                              <p className="font-black text-[10px] text-ash-300 uppercase truncate pr-4">{item.char.codinome}</p>
                              <p className="font-mono text-[10px] text-ash-500 truncate">{masterAccountLabelByUid(slot.uid, users, '???')}</p>
                            </div>
-                           <button onClick={() => handleQuickRemoveMember(group.id, item.char.id, item.char.codinome)} className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-ash-500 hover:text-red-500 hover:bg-red-500/10 rounded-sm opacity-0 group-hover/member:opacity-100 transition bg-black/80 z-10">
+                           <button onClick={() => handleQuickRemoveMember(group.id, item.char.id, item.char.codinome)} className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-ash-500 hover:text-red-500 hover:bg-red-500/10 rounded-sm opacity-0 group-hover/member:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition bg-black/80 z-10">
                              <MIcon name="close" className="text-[14px]" />
                            </button>
                         </div>
@@ -650,7 +650,7 @@ export default function GroupManager({
                                    <span className="text-[10px] font-mono text-ash-500 uppercase">{masterAccountLabelByUid(c.uid, users, '???')}</span>
                                  </div>
                                </div>
-                               <button onClick={() => handleQuickAddMember(group.id, c.uid, c.char.id, c.char.codinome)} className="text-[10px] font-black bg-primary/10 text-primary px-3 py-1.5 rounded-sm uppercase hover:bg-primary hover:text-black transition opacity-0 group-hover/add:opacity-100">{t('squads.add')}</button>
+                               <button onClick={() => handleQuickAddMember(group.id, c.uid, c.char.id, c.char.codinome)} className="text-[10px] font-black bg-primary/10 text-primary px-3 py-1.5 rounded-sm uppercase hover:bg-primary hover:text-black transition opacity-0 group-hover/add:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100">{t('squads.add')}</button>
                             </div>
                           ))
                         )}

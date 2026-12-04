@@ -73,10 +73,10 @@ export default function RedirectsPanel({
       setNewSourceId('');
       setNewTargetId('');
       setNewReason('');
-      showAlert('Sucesso', 'Mapeamento sintonizado.');
+      showAlert(t('common.success'), t('redirects.saved'));
     } catch (err) {
       console.error('Error saving redirect:', err);
-      showAlert('Erro', 'Falha ao salvar redirecionamento.');
+      showAlert(t('common.error'), t('redirects.saveFail'));
     } finally {
       setIsSaving(false);
     }
@@ -103,7 +103,7 @@ export default function RedirectsPanel({
               activityLogger.logAdmin('mestre', 'qr_redirect_add', `Restaurou redirecionamento: ${r.sourceId} -> ${r.targetId}`, { sourceId: r.sourceId, targetId: r.targetId });
             } catch (err) {
               console.error('Error restoring redirect:', err);
-              showAlert('Erro', 'Falha ao restaurar redirecionamento.');
+              showAlert(t('common.error'), t('redirects.restoreFail'));
             }
           },
         },
@@ -111,7 +111,7 @@ export default function RedirectsPanel({
       // Real-time listener handles state update
     } catch (err) {
       console.error('Error deleting redirect:', err);
-      showAlert('Erro', 'Falha ao remover redirecionamento.');
+      showAlert(t('common.error'), t('redirects.removeFail'));
     }
   };
 
@@ -133,16 +133,16 @@ export default function RedirectsPanel({
       <div className="flex items-center gap-4">
         <div className="w-1.5 h-7 rounded-inset bg-phosphor-500 animate-led" />
         <h2 className="font-black uppercase tracking-wider text-lg text-bone">
-          Interface de Redirecionamento de Sinal QR
+          {t('redirects.heading')}
         </h2>
         <span className="text-[10px] font-bold text-ash-500 tracking-wider uppercase">
-          {redirects.length} MAPEAMENTOS ATIVOS NO GRID
+          {t('redirects.activeCount', { n: redirects.length })}
         </span>
       </div>
       )}
       {embedded && (
         <p className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-wider">
-          Mapear QR físico → intel · {redirects.length} mapeamentos ativos
+          {t('redirects.embeddedHint', { n: redirects.length })}
         </p>
       )}
 
@@ -157,24 +157,24 @@ export default function RedirectsPanel({
             
             <form onSubmit={handleAddRedirect} className="space-y-6 relative z-10">
               <div className="space-y-2">
-                <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-ash-500">ID ORIGEM (QR FÍSICO)</label>
+                <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-ash-500">{t('redirects.sourceId')}</label>
                 <input
                   type="text"
                   required
                   value={newSourceId}
                   onChange={(e) => setNewSourceId(e.target.value)}
-                  placeholder="EX: IJZ0IE..."
+                  placeholder={t('redirects.sourcePlaceholder')}
                   className="w-full bg-black/40 text-[11px] font-mono font-bold uppercase tracking-wider outline-none text-phosphor-400 px-4 py-3 rounded-sm transition"
                 />
               </div>
               <div className="space-y-2">
-                <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-ash-500">ID DESTINO (DADO CORRETO)</label>
+                <label className="block text-[10px] font-black uppercase tracking-[0.1em] text-ash-500">{t('redirects.targetId')}</label>
                 <input
                   type="text"
                   required
                   value={newTargetId}
                   onChange={(e) => setNewTargetId(e.target.value)}
-                  placeholder="EX: TAPE-ID-123..."
+                  placeholder={t('redirects.targetPlaceholder')}
                   list="qr-intel-targets"
                   autoComplete="off"
                   className="w-full bg-black/40 text-[11px] font-mono font-bold tracking-wider outline-none text-primary px-4 py-3 rounded-sm transition focus:bg-accent-10"
@@ -205,7 +205,7 @@ export default function RedirectsPanel({
                 <textarea
                   value={newReason}
                   onChange={(e) => setNewReason(e.target.value)}
-                  placeholder="MOTIVO DO REDIRECIONAMENTO..."
+                  placeholder={t('redirects.notePlaceholder')}
                   rows={2}
                   className="w-full bg-surface-sunken text-xs leading-relaxed text-bone px-4 py-3 outline-none rounded-sm resize-none transition"
                 />
@@ -215,7 +215,7 @@ export default function RedirectsPanel({
                 disabled={isSaving}
                 className="w-full bg-phosphor-600 hover:bg-phosphor-500 text-bone py-4 font-black text-[10px] uppercase tracking-[0.12em] transition rounded-sm active:translate-y-px disabled:opacity-40"
               >
-                {isSaving ? 'SINC DADOS...' : t('redirects.linkAction')}
+                {isSaving ? t('redirects.syncing') : t('redirects.linkAction')}
               </button>
             </form>
 
@@ -236,7 +236,7 @@ export default function RedirectsPanel({
                  <MIcon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-ash-700 text-xs" />
                  <input
                    type="text"
-                   placeholder="LOCALIZAR VETOR..."
+                   placeholder={t('redirects.search')}
                    value={search}
                    onChange={(e) => setSearch(e.target.value)}
                    className="bg-black/60 text-[10px] font-black uppercase tracking-wider focus:ring-1 focus:ring-phosphor-500 placeholder:text-ash-900 text-bone px-10 py-2 w-56 rounded-sm transition"
@@ -288,14 +288,14 @@ export default function RedirectsPanel({
                               <p className="text-[10px] text-ash-500 font-bold uppercase tracking-tight truncate group-hover:text-ash-300" title={r.reason}>"{r.reason}"</p>
                             )}
                             <p className="text-[10px] font-black text-ash-800 mt-2 uppercase tracking-wider">
-                              SINC: {r.updatedAt?.toDate ? format(r.updatedAt.toDate(), 'dd/MM/yy HH:mm') : '---'}
+                              {t('redirects.synced')} {r.updatedAt?.toDate ? format(r.updatedAt.toDate(), 'dd/MM/yy HH:mm') : '---'}
                             </p>
                           </div>
                         </div>
                         <button
                           onClick={() => handleDelete(r)}
-                          className="w-10 h-10 flex items-center justify-center text-ash-800 hover:text-red-500 hover:bg-red-500/10 transition opacity-0 group-hover:opacity-100 rounded-sm"
-                          title="ELIMINAR MAPEAMENTO"
+                          className="w-10 h-10 flex items-center justify-center text-ash-800 hover:text-red-500 hover:bg-red-500/10 transition opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 pointer-coarse:text-ash-500 rounded-sm"
+                          title={t('redirects.deleteTitle')}
                         ><MIcon name="delete" /></button>
                       </div>
                     </div>

@@ -1,14 +1,14 @@
 import type { IntelItem, IntelType, AccessLevel, VisualCategory, VideoFormat } from '../../../types/intel';
 import { isYoutubeUrl } from '../../../lib/youtube';
-import { INTEL_TYPE_OPTIONS } from '../../lib/intelDisplay';
+import { INTEL_TYPE_OPTIONS, accessLevelLabel } from '../../lib/intelDisplay';
 
 export const TYPE_OPTIONS = INTEL_TYPE_OPTIONS;
 
 export const LEVEL_OPTIONS: { value: AccessLevel; label: string }[] = [
-  { value: 1, label: 'RESTRITO' },
-  { value: 2, label: 'CONFIDENCIAL' },
-  { value: 3, label: 'SIGILOSO' },
-  { value: 4, label: 'TOP SECRET' },
+  { value: 1, get label() { return accessLevelLabel(1); } },
+  { value: 2, get label() { return accessLevelLabel(2); } },
+  { value: 3, get label() { return accessLevelLabel(3); } },
+  { value: 4, get label() { return accessLevelLabel(4); } },
 ];
 
 export const CATEGORY_OPTIONS: VisualCategory[] = ['locais', 'pistas', 'pessoas', 'itens'];

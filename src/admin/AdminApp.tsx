@@ -222,7 +222,7 @@ export default function App() {
 
 function AccessShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="w-full h-full min-h-screen flex items-center justify-center bg-surface relative overflow-hidden">
+    <div className="w-full h-full min-h-dvh flex items-center justify-center bg-surface relative overflow-hidden">
       <div className="noise-overlay" />
       <div className="scanlines" />
       <div className="vignette" />
@@ -254,7 +254,7 @@ function AccessHeader({ title }: { title: string }) {
  */
 function CreateWorkspaceScreen({ user, onCreated }: { user: User; onCreated: () => void }) {
   const { t } = useTranslation('admin');
-  const [name, setName] = useState(() => (user.displayName ? `Mesa de ${user.displayName}` : ''));
+  const [name, setName] = useState(() => (user.displayName ? t('workspace.suggestedName', { name: user.displayName }) : ''));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

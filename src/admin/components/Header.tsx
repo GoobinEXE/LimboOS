@@ -21,7 +21,7 @@ interface HeaderProps {
   /** Link para o app do jogador em modo jogo (`/?mode=play`). */
   playAsAgentHref?: string;
   onPlayAsAgent?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
-  /** Abre a navegação em gaveta (abaixo de `lg`, onde a barra lateral some). */
+  /** Abre o menu da conta (abaixo de `lg`, onde as ações do cabeçalho somem). */
   onOpenMenu?: () => void;
 }
 
@@ -66,7 +66,7 @@ export default function Header({
         {/* A trilha ocupa a própria largura e corta em vez de vazar por baixo do
             selo da sessão; os níveis de cima encolhem antes da página atual. */}
         <nav aria-label={t('breadcrumb.navLabel')} className="min-w-0 lg:shrink-0 max-w-[32rem] overflow-hidden">
-          <ol className="flex items-center gap-1.5 min-w-0 text-[10px] font-display uppercase font-bold tracking-[0.1em] leading-4">
+          <ol className="flex items-center gap-1.5 min-w-0 text-[13px] lg:text-[10px] font-display uppercase font-bold tracking-[0.08em] lg:tracking-[0.1em] leading-4">
             {breadcrumb.map((crumb, i) => {
               const last = i === breadcrumb.length - 1;
               return (
@@ -118,11 +118,11 @@ export default function Header({
           <button
             type="button"
             onClick={onSpotlight}
-            className="group flex items-center gap-2.5 h-8 pl-2.5 pr-1.5 lg:w-56 bg-surface-sunken rounded-inset shadow-pressed transition-colors"
+            className="group flex items-center gap-2.5 justify-center w-11 h-11 -mr-2 lg:mr-0 lg:justify-start lg:h-8 lg:pl-2.5 lg:pr-1.5 lg:w-56 lg:bg-surface-sunken rounded-inset lg:shadow-pressed transition-colors"
             title={t('header.searchTitle')}
             aria-label={t('header.searchTitle')}
           >
-            <Search size={14} className="text-ash-500 group-hover:text-primary transition-colors shrink-0" />
+            <Search className="w-5 h-5 lg:w-3.5 lg:h-3.5 text-ash-300 lg:text-ash-500 group-hover:text-primary transition-colors shrink-0" />
             <span className="flex-1 text-left text-[11px] text-ash-500 group-hover:text-ash-300 hidden lg:inline transition-colors">
               {t('header.search')}
             </span>
@@ -132,7 +132,9 @@ export default function Header({
           </button>
         )}
 
-        <LanguageSelector variant="admin" className="hidden sm:flex" />
+        {/* Abaixo de lg estas ações ficam no menu (AdminNavDrawer) */}
+        <div className="hidden lg:flex items-center gap-3">
+        <LanguageSelector variant="admin" />
 
         <div className="flex items-center gap-3 pl-3 border-l border-border-subtle">
           <div className="text-right hidden lg:block">
@@ -182,6 +184,7 @@ export default function Header({
             <LogOut size={14} />
           </button>
         )}
+        </div>
       </div>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />
     </header>

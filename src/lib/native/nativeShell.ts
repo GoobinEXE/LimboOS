@@ -1,6 +1,6 @@
 import { getPlatform, isNative } from './platform';
 import { haptic } from './haptics';
-import { closeTopOverlay } from '../overlayStack';
+import { goBackInApp } from './goBack';
 
 /** Teto da splash nativa: com `launchAutoHide: false` ela só sai pelo `hide()`. */
 const SPLASH_FAILSAFE_MS = 2500;
@@ -27,12 +27,7 @@ function hideSplash(): void {
 async function initBackButton(): Promise<void> {
   const { App } = await import('@capacitor/app');
   await App.addListener('backButton', ({ canGoBack }) => {
-    if (closeTopOverlay()) return;
-    if (canGoBack) {
-      window.history.back();
-      return;
-    }
-    void App.exitApp();
+    if (!goBackInApp(canGoBack)) void App.exitApp();
   });
 }
 
@@ -67,6 +62,10 @@ export function initNativeShell(): void {
 
   if (getPlatform() === 'android') {
     void initBackButton().catch((err) => console.warn('[Native] voltar:', err));
+  } else {
+    void import('./edgeSwipeBack')
+      .then(({ initEdgeSwipeBack }) => initEdgeSwipeBack())
+      .catch((err) => console.warn('[Native] gesto de voltar:', err));
   }
 
   void import('@capacitor/status-bar')

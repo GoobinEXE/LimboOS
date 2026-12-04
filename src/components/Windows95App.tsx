@@ -62,7 +62,7 @@ export default function Windows95App({ uid, characterId, onClose }: Windows95App
   };
 
   return (
-    <div className="focus-bare focus-retro fixed inset-0 z-50 flex flex-col bg-[#008080] font-sans overflow-hidden select-none touch-none text-black player-viewport">
+    <div className="focus-bare focus-retro fixed inset-0 z-50 flex flex-col bg-[#008080] font-sans overflow-hidden select-none touch-none text-black player-viewport pt-[env(safe-area-inset-top)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)]">
       <style>{`
         @font-face {
           font-family: 'Win95';
@@ -147,8 +147,11 @@ export default function Windows95App({ uid, characterId, onClose }: Windows95App
 
       {/* Taskbar */}
       <div
-        className={`${isLandscape ? 'h-8' : 'h-10'} bg-[#c0c0c0] border-t-2 border-white flex items-center px-1 gap-1 z-50 shrink-0`}
-        style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
+        className={`bg-[#c0c0c0] border-t-2 border-white flex items-center px-1 gap-1 z-50 shrink-0`}
+        style={{
+          paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+          height: `calc(${isLandscape ? '2rem' : '2.5rem'} + env(safe-area-inset-bottom, 0px))`,
+        }}
       >
         <button 
           onClick={() => setStartMenuOpen(!startMenuOpen)}
@@ -162,7 +165,7 @@ export default function Windows95App({ uid, characterId, onClose }: Windows95App
             <button 
               key={win}
               onClick={() => setFocusedWindow(win)}
-              className={`win95-button h-full px-2 text-xs text-left min-w-25 truncate ${focusedWindow === win ? 'shadow-[inset_1px_1px_#0a0a0a] bg-[#dfdfdf]' : ''}`}
+              className={`win95-button h-8 max-h-full px-2 text-xs text-left min-w-25 truncate ${focusedWindow === win ? 'shadow-[inset_1px_1px_#0a0a0a] bg-[#dfdfdf]' : ''}`}
             >
               <span className="mr-1">{win === 'diskRepair' ? '💾' : win === 'recycleBin' ? '🗑️' : '💻'}</span>
               {getWindowLabel(win)}
@@ -276,15 +279,15 @@ const Window: React.FC<{
       onPointerDown={onFocus}
     >
       {/* Window Title Bar */}
-      <div className={`h-5 flex items-center px-1 gap-1 shrink-0 ${isFocused ? 'bg-linear-to-r from-[#000080] to-[#1084d0]' : 'bg-[#808080]'}`}>
+      <div className={`h-5 pointer-coarse:h-9 flex items-center px-1 gap-1 shrink-0 ${isFocused ? 'bg-linear-to-r from-[#000080] to-[#1084d0]' : 'bg-[#808080]'}`}>
         <span className="text-xs px-1">{type === 'diskRepair' ? '💾' : type === 'recycleBin' ? '🗑️' : '💻'}</span>
         <span className="text-white font-bold text-[11px] flex-1 truncate select-none">{getWindowLabel(type)}</span>
-        <div className="flex gap-1 h-4 py-0.5">
-          <button className="win95-button w-4 h-4 text-[7px] flex items-center justify-center font-bold">_</button>
-          <button className="win95-button w-4 h-4 text-[7px] flex items-center justify-center font-bold">□</button>
+        <div className="flex gap-1 h-4 py-0.5 pointer-coarse:h-auto pointer-coarse:py-0">
+          <button className="win95-button w-4 h-4 pointer-coarse:w-8 pointer-coarse:h-7 text-[7px] flex items-center justify-center font-bold">_</button>
+          <button className="win95-button w-4 h-4 pointer-coarse:w-8 pointer-coarse:h-7 text-[7px] flex items-center justify-center font-bold">□</button>
           <button 
             onClick={(e) => { e.stopPropagation(); onClose(); }}
-            className="win95-button w-4 h-4 text-[10px] flex items-center justify-center font-bold pb-0.5"
+            className="win95-button w-4 h-4 pointer-coarse:w-8 pointer-coarse:h-7 text-[10px] flex items-center justify-center font-bold pb-0.5"
           >
             ✕
           </button>

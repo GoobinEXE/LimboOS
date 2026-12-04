@@ -182,7 +182,7 @@ export function TextAction({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`text-sm text-accent hover:text-primary underline-offset-4 hover:underline transition-colors disabled:opacity-50 ${className}`}
+      className={`tap-target text-sm text-accent hover:text-primary underline-offset-4 hover:underline transition-colors disabled:opacity-50 ${className}`}
     >
       {children}
     </button>

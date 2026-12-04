@@ -57,10 +57,12 @@ export default function SessionGlobalsPanel({ campaignId }: { campaignId?: strin
     });
   };
 
+  const readCount = (limboState.readThreadIds || []).length;
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-card md:grid-cols-2 md:gap-4 md:overflow-visible md:rounded-none">
       <div
-        className={`bg-surface-container-low p-5 rounded-sm flex flex-col gap-4 transition ${
+        className={`min-w-0 bg-surface-container-low p-4 md:p-5 md:rounded-sm flex flex-col gap-3 md:gap-4 transition ${
           limboState.seized
             ? 'shadow-[0_0_24px_rgba(239,68,68,0.15)] bg-red-500/10'
             : 'bg-accent-10'
@@ -70,7 +72,14 @@ export default function SessionGlobalsPanel({ campaignId }: { campaignId?: strin
           <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">
             {t('sessionGlobals.limboTitle')}
           </h3>
-          {limboState.seized && <div className="w-2 h-2 rounded-full bg-red-500 animate-led" />}
+          {limboState.seized && <div className="hidden md:block w-2 h-2 rounded-full bg-red-500 animate-led" />}
+          <span
+            className={`md:hidden text-[11px] font-mono tabular-nums ${
+              limboState.seized ? 'text-red-500/70' : 'text-phosphor-500/70'
+            }`}
+          >
+            {t('sessionGlobals.readShort', { read: readCount, total: LIMBO_THREAD_COUNT })}
+          </span>
         </div>
         <div className="flex items-center gap-3 font-display font-black uppercase text-base">
           {limboState.seized ? (
@@ -84,17 +93,17 @@ export default function SessionGlobalsPanel({ campaignId }: { campaignId?: strin
           )}
         </div>
         <p
-          className={`text-[10px] font-mono font-bold uppercase tracking-wider ${
+          className={`hidden md:block text-[10px] font-mono font-bold uppercase tracking-wider ${
             limboState.seized ? 'text-red-500/70' : 'text-phosphor-500/70'
           }`}
         >
           {t('sessionGlobals.readGlobal', {
-            read: (limboState.readThreadIds || []).length,
+            read: readCount,
             total: LIMBO_THREAD_COUNT,
           })}
         </p>
-        <div className="bg-primary/5 p-3 rounded-sm">
-          <p className="text-[10px] font-display font-black text-primary uppercase tracking-wider mb-1">
+        <div className="flex items-center justify-between gap-3 md:block md:bg-primary/5 md:p-3 md:rounded-sm">
+          <p className="text-[10px] font-display font-black text-primary uppercase tracking-wider md:mb-1">
             {t('sessionGlobals.ipHint')}
           </p>
           <p className="text-sm font-mono font-black text-bone tracking-wider">212.45.1.1</p>
@@ -102,7 +111,7 @@ export default function SessionGlobalsPanel({ campaignId }: { campaignId?: strin
         <button
           type="button"
           onClick={toggleLimboMilitary}
-          className={`px-5 py-2 font-display font-black uppercase text-[10px] tracking-wider transition rounded-sm self-start ${
+          className={`h-11 w-full px-5 font-display font-black uppercase text-[10px] tracking-wider transition rounded-sm md:h-auto md:w-auto md:self-start md:py-2 ${
             limboState.seized
               ? 'bg-red-600 text-bone'
               : 'bg-[#333] text-ash-400 hover:bg-[#444]'
@@ -112,26 +121,28 @@ export default function SessionGlobalsPanel({ campaignId }: { campaignId?: strin
         </button>
       </div>
 
-      <div className="bg-surface-container-low p-5 rounded-sm flex flex-col gap-4">
-        <h3 className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">
+      <div className="min-w-0 bg-surface-container-low px-4 py-2 md:p-5 md:rounded-sm flex flex-col gap-4">
+        <h3 className="hidden md:block text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">
           {t('sessionGlobals.protocols')}
         </h3>
-        <div className="flex items-center justify-between p-4 bg-black/40 rounded-sm">
+        <div className="flex items-center justify-between gap-4 min-h-12 md:p-4 md:bg-black/40 md:rounded-sm">
           <div>
             <p className="font-display font-black text-sm text-bone uppercase">{t('sessionGlobals.diskRepair')}</p>
           </div>
           <button
             type="button"
             onClick={toggleDiskRepair}
-            className={`relative w-14 h-7 rounded-full transition ${
+            className={`tap-target relative shrink-0 w-14 h-7 rounded-full transition ${
               diskRepairAllowed
                 ? 'bg-primary/20 shadow-[0_0_10px_rgba(255,140,0,0.2)]'
                 : 'bg-ash-900'
             }`}
-            aria-label="Toggle DiskRepair"
+            role="switch"
+            aria-checked={diskRepairAllowed}
+            aria-label={t('sessionGlobals.diskRepair')}
           >
             <div
-              className={`absolute top-1 left-1 w-4 h-4 rounded-full transition-transform duration-300 ${
+              className={`absolute top-1.5 left-1.5 w-4 h-4 rounded-full transition-transform duration-300 ${
                 diskRepairAllowed
                   ? 'translate-x-7 bg-primary shadow-[0_0_8px_rgba(255,140,0,0.8)]'
                   : 'translate-x-0 bg-ash-800'
@@ -139,7 +150,7 @@ export default function SessionGlobalsPanel({ campaignId }: { campaignId?: strin
             />
           </button>
         </div>
-        <p className="text-[10px] text-ash-500 font-display font-bold uppercase tracking-wide leading-relaxed">
+        <p className="hidden md:block text-[10px] text-ash-500 font-display font-bold uppercase tracking-wide leading-relaxed">
           {t('sessionGlobals.hint')}
         </p>
       </div>

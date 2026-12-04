@@ -253,7 +253,7 @@ export default function OracleApp() {
   if (!user) {
     return (
       <div className="min-h-dvh bg-surface flex flex-col">
-        <div className="relative z-10 text-center pt-6 px-4 space-y-1">
+        <div className="relative z-10 text-center pt-[max(1.5rem,env(safe-area-inset-top))] px-4 space-y-1">
           <p className="text-protocol text-accent">
             {paramCode
               ? `Vaga ${paramCode} · Faça login no LimboOS para acessar o formulário e vincular seu personagem`

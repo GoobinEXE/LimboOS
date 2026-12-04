@@ -150,7 +150,7 @@ function MetricGroup({ title, children }: { title: string; children: React.React
   return (
     <div className="space-y-3">
       <p className="font-display text-[10px] uppercase font-bold tracking-[0.12em] text-ash-500">{title}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">{children}</div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3 lg:gap-4">{children}</div>
     </div>
   );
 }

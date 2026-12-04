@@ -153,7 +153,7 @@ export default function MissionInventoryTab({
       <div className="flex flex-col items-center justify-center py-24 opacity-50">
         <RetroSpinner />
         <p className="text-[10px] font-display font-bold text-primary uppercase tracking-wider mt-4 animate-led">
-          Analisando Datacrons...
+          {t('missions.inventory.loading')}
         </p>
       </div>
     );
@@ -184,10 +184,10 @@ export default function MissionInventoryTab({
           <div className="py-24 text-center rounded-sm flex flex-col items-center">
             <MIcon name="person_off" className="text-5xl text-ash-700 mb-4" />
             <p className="text-[11px] font-display font-bold uppercase tracking-wider text-ash-500">
-              Nenhum Agente Vinculado a Esta Missão
+              {t('missions.inventory.noAgents')}
             </p>
             <p className="text-[10px] text-ash-500 mt-2 uppercase tracking-wider">
-              Designe agentes ou esquadrões na aba Vínculos
+              {t('missions.inventory.noAgentsHint')}
             </p>
           </div>
         )}
@@ -198,12 +198,12 @@ export default function MissionInventoryTab({
           return (
             <div
               key={compositeKey}
-              className="bg-black/40 rounded-sm p-6 group transition shadow-inner hover:bg-accent-10"
+              className="bg-black/40 rounded-sm p-4 lg:p-6 group transition shadow-inner hover:bg-accent-10"
             >
-              <div className="flex justify-between items-center mb-6 border-b border-border-subtle pb-4">
-                <div className="flex items-center gap-4">
+              <div className="flex flex-wrap justify-between items-center gap-3 mb-6 border-b border-border-subtle pb-4">
+                <div className="flex items-center gap-4 min-w-0">
                   <div
-                    className={`w-10 h-10 rounded-sm bg-black flex items-center justify-center font-black text-sm ${
+                    className={`shrink-0 w-10 h-10 rounded-sm bg-black flex items-center justify-center font-black text-sm ${
                       character.agentStatus === 'vivo' ? 'text-phosphor-500' : 'text-red-500'
                     }`}
                   >
@@ -214,29 +214,29 @@ export default function MissionInventoryTab({
                       {character.codinome}
                     </h4>
                     <p className="text-[10px] font-mono font-bold text-ash-500 uppercase tracking-wider mt-0.5">
-                      Mestre: {account.masterName || account.email}
+                      {t('missions.inventory.master')} {account.masterName || account.email}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <span className="text-[10px] font-display font-bold text-primary/40 uppercase tracking-wider bg-primary/5 px-3 py-1 rounded-sm">
-                    {items.length} Itens
+                  <span className="text-[10px] font-display font-bold text-primary/40 uppercase tracking-wider whitespace-nowrap bg-primary/5 px-3 py-1 rounded-sm">
+                    {t('missions.inventory.items', { n: items.length })}
                   </span>
                   <button
                     onClick={() => setShowGrantModal({ charId: character.id, uid: account.uid })}
                     className="bg-primary/10 text-primary px-4 py-2 rounded-sm font-display font-bold text-[10px] tracking-wider uppercase hover:bg-primary hover:text-black transition active:translate-y-px glow-orange flex items-center gap-2"
                   >
-                    <MIcon name="add" className="text-sm" /> Conceder
+                    <MIcon name="add" className="text-sm" /> {t('missions.inventory.grant')}
                   </button>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-                {items.map((t) => {
-                  const intel = intelRegistry.get(t.id);
+                {items.map((item) => {
+                  const intel = intelRegistry.get(item.id);
                   return (
                     <div
-                      key={t.id}
+                      key={item.id}
                       className="bg-surface-container-lowest p-4 rounded-sm relative group/item transition shadow-md hover:bg-accent-10"
                     >
                       <div className="flex items-start justify-between mb-2">
@@ -260,17 +260,17 @@ export default function MissionInventoryTab({
                                   : 'shield'} className="text-sm" />
                         </div>
                         <button
-                          onClick={() => handleRevokeIntel(account.uid, character.id, t.id)}
+                          onClick={() => handleRevokeIntel(account.uid, character.id, item.id)}
                           className="text-ash-500 hover:text-red-500 transition-colors bg-black/40 p-1 rounded-sm hover:bg-red-500/10"
                         >
                           <MIcon name="close" className="text-xs" />
                         </button>
                       </div>
                       <p className="font-display font-bold text-[10px] text-bone uppercase tracking-wider truncate group-hover/item:text-primary transition-colors">
-                        {intelTitleLabel(t.id, Object.entries(remoteIntelTitles).map(([id, title]) => ({ id, title })))}
+                        {intelTitleLabel(item.id, Object.entries(remoteIntelTitles).map(([id, title]) => ({ id, title })))}
                       </p>
                       <p className="text-[10px] font-mono text-ash-500 uppercase mt-1 truncate">
-                        {intel?.metadata?.npc || 'SISTEMA'}
+                        {intel?.metadata?.npc || t('common.system')}
                       </p>
                     </div>
                   );
@@ -278,7 +278,7 @@ export default function MissionInventoryTab({
                 {items.length === 0 && (
                   <div className="col-span-full py-6 text-center rounded-sm">
                     <span className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">
-                      Inventário Vazio
+                      {t('missions.inventory.empty')}
                     </span>
                   </div>
                 )}

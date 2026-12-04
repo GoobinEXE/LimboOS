@@ -219,7 +219,7 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
       role="dialog"
       aria-modal="true"
       aria-label={evidence.title}
-      className={`absolute inset-0 z-50 flex flex-col ${scheme.bg} ${scheme.text} font-mono p-4 sm:p-6 sm:rounded-panel overflow-hidden shadow-[0_24px_64px_-24px_rgba(0,0,0,0.9)]`}
+      className={`absolute inset-0 z-50 flex flex-col ${scheme.bg} ${scheme.text} font-mono safe-area-pad [--safe-pad:1rem] sm:[--safe-pad:1.5rem] sm:rounded-panel overflow-hidden shadow-[0_24px_64px_-24px_rgba(0,0,0,0.9)]`}
     >
       {/* Scanline overlay */}
       <div className="absolute inset-0 pointer-events-none z-10" style={{
@@ -236,14 +236,14 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
           {t('evidence.registry')}
         </span>
         <span aria-hidden className="flex-1 border-t border-dashed border-current/40" />
-        <span className="whitespace-nowrap">{t('evidence.archive', { id: evidence.id })}</span>
+        <span className="truncate min-w-0">{t('evidence.archive', { id: evidence.id })}</span>
       </div>
       {/* Header */}
-      <div className={`flex items-center justify-between border-b ${scheme.border}/30 pb-4 mb-4 shrink-0`}>
-        <div className="flex items-center gap-3">
-          <IntelTypeIcon type={evidence.type} size={22} className={scheme.text} />
-          <div>
-            <h2 className="text-sm font-bold uppercase tracking-wider">{evidence.title}</h2>
+      <div className={`flex items-start justify-between gap-3 border-b ${scheme.border}/30 pb-4 mb-4 shrink-0`}>
+        <div className="flex items-start gap-3 min-w-0">
+          <IntelTypeIcon type={evidence.type} size={22} className={`shrink-0 ${scheme.text}`} />
+          <div className="min-w-0">
+            <h2 className="text-sm font-bold uppercase tracking-wider wrap-break-word">{evidence.title}</h2>
             <p className="text-[10px] opacity-70 italic">
               {isVisual 
                 ? t('evidence.category', { cat: details.category || t('evidence.categoryFallback') })
@@ -261,7 +261,7 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col-reverse items-end gap-2 sm:flex-row sm:items-center sm:gap-3 shrink-0">
           <span className={`text-[10px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded ${
             evidence.level >= 3 
               ? 'bg-current/10' 
@@ -272,14 +272,14 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
           <button 
             onClick={onClose}
             aria-label={t('evidence.closeAria')}
-            className={`px-3 py-1 ${scheme.border} bg-transparent hover:bg-current/15 active:bg-current/25 focus-visible:outline-1 focus-visible:outline-current text-[10px] transition-colors duration-150 uppercase font-bold cursor-pointer`}
+            className={`min-h-11 -mt-2 -mr-1 px-3 sm:m-0 whitespace-nowrap ${scheme.border} bg-transparent hover:bg-current/15 active:bg-current/25 focus-visible:outline-1 focus-visible:outline-current text-[10px] transition-colors duration-150 uppercase font-bold cursor-pointer`}
           >
             {t('evidence.close')}
           </button>
         </div>
       </div>
       {/* Content */}
-      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto overscroll-contain pr-2 custom-scrollbar">
         <style>{`
           .custom-scrollbar::-webkit-scrollbar { width: 4px; }
           .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }

@@ -121,12 +121,12 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
 
   const handleArchiveChar = async () => {
     const isArchiving = !character.archived;
-    const actionName = isArchiving ? 'Arquivar' : 'Desarquivar';
+    const actionName = isArchiving ? t('dossier.archive') : t('dossier.unarchive');
     const ok = await showConfirm(
-      `${actionName} Agente`, 
+      isArchiving ? t('dossier.archiveTitle') : t('dossier.unarchiveTitle'), 
       isArchiving 
-        ? `Arquivar removerá o agente da lista principal, mas preservará todo o histórico. Continuar?`
-        : `O agente voltará à ativa. Continuar?`, 
+        ? t('dossier.archiveBody')
+        : t('dossier.unarchiveBody'), 
       actionName
     );
     if (!ok) return;
@@ -242,21 +242,21 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
         <div className="noise-overlay" /><div className="scanlines" />
         
         {/* Header */}
-        <div className="p-8 border-b-4 border-seam flex justify-between items-start bg-black/40 relative z-20">
-          <div className="flex gap-8 w-full">
-             <div className="w-28 h-28 bg-black rounded-sm flex items-center justify-center overflow-hidden relative group shadow-panel shrink-0">
+        <div className="p-4 lg:p-8 border-b-4 border-seam flex justify-between items-start bg-black/40 relative z-20 shrink-0">
+          <div className="flex gap-4 lg:gap-8 w-full min-w-0">
+             <div className="w-14 h-14 lg:w-28 lg:h-28 bg-black rounded-sm flex items-center justify-center overflow-hidden relative group shadow-panel shrink-0">
                 {character.profilePhotoUrl ? (
                   <img src={character.profilePhotoUrl} alt={character.codinome} className="w-full h-full object-cover grayscale group-hover:grayscale-0 transition duration-500" />
                 ) : (
-                  <MIcon name="person" className="text-5xl text-ash-800" />
+                  <MIcon name="person" className="text-2xl lg:text-5xl text-ash-800" />
                 )}
                 <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity" />
              </div>
-             <div className="flex flex-col flex-1 justify-between py-1">
+             <div className="flex flex-col flex-1 min-w-0 justify-between lg:py-1">
                 <div>
-                  <div className="flex items-center justify-between">
-                     <div className="flex items-center gap-4">
-                       <h2 className="text-4xl font-black text-bone uppercase tracking-tighter">{character.codinome}</h2>
+                  <div className="flex items-start lg:items-center justify-between gap-2">
+                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 min-w-0">
+                       <h2 className="text-2xl lg:text-4xl break-words min-w-0 font-black text-bone uppercase tracking-tighter">{character.codinome}</h2>
                        <span className={`px-3 py-1 rounded-sm text-[10px] font-black uppercase tracking-wider ${
                          character.agentStatus === 'vivo' ? 'bg-phosphor-500/10 text-phosphor-500' :
                          character.agentStatus === 'morto' ? 'bg-red-500/10 text-red-500' :
@@ -266,16 +266,16 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                        </span>
                        {character.archived && (
                          <span className="px-3 py-1 rounded-sm text-[10px] font-black uppercase tracking-wider bg-yellow-500/10 text-yellow-500">
-                           ARQUIVADO
+                           {t('dossier.archived')}
                          </span>
                        )}
                      </div>
-                     <button onClick={onClose} className="text-ash-500 hover:text-bone transition -mt-2"><MIcon name="close" /></button>
+                     <button onClick={onClose} aria-label={t('closeAria', { ns: 'common' })} className="text-ash-500 hover:text-bone transition -mt-2"><MIcon name="close" /></button>
                   </div>
                   
-                  <div className="mt-2 flex items-center gap-2">
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
                     <span className="text-[10px] font-black text-primary uppercase tracking-wider bg-primary/10 px-2 py-0.5 rounded-sm">
-                      Mestre: {masterAccount?.displayName || masterAccount?.masterName || masterAccount?.email}
+                      {t('dossier.master')} {masterAccount?.displayName || masterAccount?.masterName || masterAccount?.email}
                     </span>
                     <p className="font-mono text-[10px] text-ash-500 uppercase tracking-wider font-bold">
                       RM-{character.id} // {(masterAccount?.uid || "").slice(0,8)}
@@ -283,29 +283,29 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                   </div>
                 </div>
                 
-                <div className="flex flex-wrap gap-8 items-end mt-4">
+                <div className="flex flex-wrap gap-x-5 gap-y-3 lg:gap-8 items-end mt-4">
                    <div className="space-y-2">
-                      <span className="text-[10px] font-black text-ash-500 uppercase tracking-wider block">Nível de Ameaça</span>
+                      <span className="text-[10px] font-black text-ash-500 uppercase tracking-wider block">{t('dossier.threatLevel')}</span>
                       <div className="flex gap-1.5">
                         {[1,2,3,4,5].map(lv => (
                           <div 
                             key={lv} 
                             onClick={() => setEditingChar(prev => ({ ...prev, dangerLevel: lv }))}
-                            className={`w-6 h-2.5 rounded-sm cursor-pointer transition ${lv <= (editingChar.dangerLevel || 1) ? 'bg-primary shadow-[0_0_8px_rgba(255,140,0,0.4)]' : 'bg-black hover:bg-accent-10'}`}
+                            className={`tap-target w-6 h-2.5 rounded-sm cursor-pointer transition ${lv <= (editingChar.dangerLevel || 1) ? 'bg-primary shadow-[0_0_8px_rgba(255,140,0,0.4)]' : 'bg-black hover:bg-accent-10'}`}
                           />
                         ))}
                       </div>
                    </div>
                    <div className="space-y-2">
-                      <span className="text-[10px] font-black text-ash-500 uppercase tracking-wider block">Status Identidade</span>
+                      <span className="text-[10px] font-black text-ash-500 uppercase tracking-wider block">{t('dossier.identityStatus')}</span>
                       <select 
                         value={editingChar.agentStatus} 
                         onChange={(e) => setEditingChar(prev => ({ ...prev, agentStatus: e.target.value as any }))}
                         className="bg-black/60 text-[10px] font-black text-primary px-4 py-2 outline-none uppercase rounded-sm focus:bg-accent-10"
                       >
                         <option value="vivo">{t('accounts.status.active')}</option>
-                        <option value="morto">ELIMINADO</option>
-                        <option value="desaparecido">DESAPARECIDO</option>
+                        <option value="morto">{t('dossier.statusEliminated')}</option>
+                        <option value="desaparecido">{t('dossier.statusMissing')}</option>
                       </select>
                    </div>
                    <div className="flex gap-3 ml-auto">
@@ -314,7 +314,7 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                         disabled={saveLoading}
                         className="bg-primary hover:bg-primary-container text-black px-6 py-2.5 rounded-sm font-black text-[10px] tracking-wider uppercase transition active:translate-y-px glow-orange shadow-lg"
                       >
-                        {saveLoading ? 'SINC...' : 'SALVAR'}
+                        {saveLoading ? t('dossier.syncing') : t('dossier.save')}
                       </button>
                       <div className="relative">
                         <button 
@@ -332,7 +332,7 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                               </button>
                               <button onClick={() => { setIsMenuOpen(false); handleArchiveChar(); }} className="w-full text-left px-4 py-3 text-[10px] font-black uppercase tracking-wider text-ash-400 hover:text-yellow-500 hover:bg-yellow-500/10 transition flex items-center gap-2 border-b border-seam">
                                 <MIcon name={character.archived ? 'unarchive' : 'inventory_2'} className="text-sm" /> 
-                                {character.archived ? 'Desarquivar' : 'Arquivar'}
+                                {character.archived ? t('dossier.unarchive') : t('dossier.archive')}
                               </button>
                               <button onClick={() => { setIsMenuOpen(false); handleDeleteChar(); }} className="w-full text-left px-4 py-3 text-[10px] font-black uppercase tracking-wider text-ash-500 hover:text-red-500 hover:bg-red-500/10 transition flex items-center gap-2">
                                 <MIcon name="delete_forever" className="text-sm" /> {t('squads.confirm.deleteAction')}
@@ -348,13 +348,13 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
         </div>
 
         {/* Content Tabs */}
-        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden relative z-10">
+        <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-y-auto overscroll-contain lg:overflow-hidden relative z-10">
           
           {/* Sidebar / Stats */}
-          <div className="w-full lg:w-96 lg:shrink-0 border-seam bg-black/20 p-8 space-y-10 overflow-y-auto overflow-x-hidden custom-scrollbar min-w-0">
+          <div className="w-full lg:w-96 shrink-0 border-seam bg-black/20 p-4 lg:p-8 space-y-8 lg:space-y-10 lg:overflow-y-auto lg:overflow-x-hidden custom-scrollbar min-w-0">
              <div>
                 <div className="flex justify-between items-center mb-4 border-b border-border-subtle pb-2">
-                   <h3 className="text-[10px] font-black text-ash-500 uppercase tracking-[0.12em]">Esquadrões Vinculados</h3>
+                   <h3 className="text-[10px] font-black text-ash-500 uppercase tracking-[0.12em]">{t('dossier.linkedSquads')}</h3>
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {details?.groups && details.groups.length > 0 ? (
@@ -365,7 +365,7 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                     ))
                   ) : (
                     <span className="text-[10px] font-black text-ash-700 italic uppercase tracking-wider py-1">
-                      Nenhum Esquadrão Vinculado
+                      {t('dossier.noSquads')}
                     </span>
                   )}
                 </div>
@@ -422,20 +422,20 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
              </div>
 
              <div>
-                <h3 className="text-[10px] font-black text-ash-500 uppercase tracking-[0.12em] mb-6 border-b border-border-subtle pb-2">Atividade em Campo</h3>
+                <h3 className="text-[10px] font-black text-ash-500 uppercase tracking-[0.12em] mb-6 border-b border-border-subtle pb-2">{t('dossier.fieldActivity')}</h3>
                 <div className="grid grid-cols-2 gap-4">
-                   <StatBox label="Tempo Escuta" value={formatSecs(details?.stats?.totalListenTime || 0)} />
+                   <StatBox label={t('dossier.listenTime')} value={formatSecs(details?.stats?.totalListenTime || 0)} />
                    <StatBox label="Fidget Log" value={details?.stats?.fidgetClicks || 0} />
                    <StatBox label="Screw Log" value={details?.stats?.screwClicks || 0} />
-                   <StatBox label="Pico Volume" value={formatSecs(details?.stats?.maxVolumeTime || 0)} />
+                   <StatBox label={t('dossier.peakVolume')} value={formatSecs(details?.stats?.maxVolumeTime || 0)} />
                 </div>
              </div>
 
              <div>
                 <div className="flex flex-wrap justify-between items-center gap-2 mb-6 border-b border-border-subtle pb-2">
-                   <h3 className="text-[10px] font-black text-ash-500 uppercase tracking-[0.12em]">Medalhas Detectadas</h3>
+                   <h3 className="text-[10px] font-black text-ash-500 uppercase tracking-[0.12em]">{t('dossier.medals')}</h3>
                    <div className="relative shrink-0">
-                     <button onClick={() => setShowAchievementSelect(!showAchievementSelect)} className="text-[10px] bg-primary/10 hover:bg-primary/20 text-primary px-2 py-1 rounded-sm uppercase font-black transition">OUTORGAR MEDALHA</button>
+                     <button onClick={() => setShowAchievementSelect(!showAchievementSelect)} className="text-[10px] bg-primary/10 hover:bg-primary/20 text-primary px-2 py-1 rounded-sm uppercase font-black transition">{t('dossier.grantMedal')}</button>
                      {showAchievementSelect && (
                        <>
                          <div className="fixed inset-0 z-40" onClick={() => setShowAchievementSelect(false)} />
@@ -472,7 +472,7 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                                 <span className="text-[10px] font-mono text-ash-500 uppercase">{grantCamp}</span>
                               </div>
                             </div>
-                            <button onClick={() => handleRevokeAchievement(achId)} className="p-1.5 text-ash-800 hover:text-red-500 hover:bg-red-500/10 rounded-sm transition opacity-0 group-hover:opacity-100">
+                            <button onClick={() => handleRevokeAchievement(achId)} className="p-1.5 text-ash-800 hover:text-red-500 hover:bg-red-500/10 rounded-sm transition opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 pointer-coarse:text-ash-500">
                               <MIcon name="delete" className="text-sm" />
                             </button>
                          </div>
@@ -480,7 +480,7 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                      })
                    ) : (
                      <div className="p-8 text-center rounded-sm text-ash-500">
-                        <p className="text-[10px] font-black uppercase tracking-wider">Nenhuma Medalha</p>
+                        <p className="text-[10px] font-black uppercase tracking-wider">{t('dossier.noMedals')}</p>
                      </div>
                    )}
                 </div>
@@ -491,29 +491,29 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                   onClick={() => setShowGrantModal(true)}
                   className="w-full py-4 bg-primary/5 text-primary font-black text-[10px] uppercase tracking-[0.12em] hover:bg-primary hover:text-black transition flex items-center justify-center gap-3 rounded-sm active:translate-y-px shadow-lg"
                 >
-                  <MIcon name="add_box" className="text-sm" /> LIBERAR INTEL
+                  <MIcon name="add_box" className="text-sm" /> {t('dossier.grantIntel')}
                 </button>
              </div>
           </div>
 
           {/* Main Inventory Grid */}
-          <div className="flex-1 min-w-0 bg-black/40 p-8 overflow-y-auto custom-scrollbar">
+          <div className="shrink-0 lg:shrink lg:flex-1 min-w-0 bg-black/40 p-4 lg:p-8 lg:overflow-y-auto custom-scrollbar">
              <div className="flex justify-between items-center mb-8">
                 <div className="flex items-center gap-3">
                    <div className="w-1.5 h-1.5 rounded-full bg-primary animate-led" />
-                   <h3 className="text-[11px] font-black text-bone uppercase tracking-[0.12em]">Cofre de Evidências</h3>
+                   <h3 className="text-[11px] font-black text-bone uppercase tracking-[0.12em]">{t('dossier.evidenceVault')}</h3>
                 </div>
-                <span className="text-[10px] font-bold text-ash-500 uppercase tracking-wider">Registros Totais: {details?.intel.length}</span>
+                <span className="text-[10px] font-bold text-ash-500 uppercase tracking-wider">{t('dossier.totalRecords')} {details?.intel.length}</span>
              </div>
 
              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {details?.intel.map(t => {
-                  const intel = intelRegistry.get(t.id);
-                  const label = intelTitleLabel(t.id, allAudios);
+                {details?.intel.map(item => {
+                  const intel = intelRegistry.get(item.id);
+                  const label = intelTitleLabel(item.id, allAudios);
                   const type = intel ? intel.type : 'AUDIO';
-                  const plays = details?.playCounts.find(pc => pc.tapeId === t.id)?.count || 0;
+                  const plays = details?.playCounts.find(pc => pc.tapeId === item.id)?.count || 0;
                   return (
-                    <div key={t.id} className="group relative bg-seam p-6 transition rounded-card shadow-panel overflow-hidden active:scale-98 hover:bg-accent-10">
+                    <div key={item.id} className="group relative bg-seam p-6 transition rounded-card shadow-panel overflow-hidden active:scale-98 hover:bg-accent-10">
                        <div className="absolute top-0 right-0 w-10 h-10 bg-primary/5 rotate-45 translate-x-5 -translate-y-5 border-b border-primary/10" />
                        <div className="flex items-start justify-between mb-4">
                           <div className={`p-3 rounded-sm bg-black text-xs transition group-hover:bg-accent-10${
@@ -533,17 +533,17 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                                </div>
                             )}
                             <button 
-                              onClick={() => handleRemoveIntel(t.id)}
-                              className="p-1.5 text-ash-800 hover:text-red-500 hover:bg-red-500/10 rounded-sm transition"
+                              onClick={() => handleRemoveIntel(item.id)}
+                              className="p-1.5 text-ash-800 pointer-coarse:text-ash-500 hover:text-red-500 hover:bg-red-500/10 rounded-sm transition"
                             >
                               <MIcon name="delete" className="text-sm" />
                             </button>
                           </div>
                        </div>
                        <h4 className="text-[12px] font-black text-bone uppercase truncate mb-1 group-hover:text-primary transition-colors">{label}</h4>
-                       <p className="font-mono text-[10px] text-ash-500 font-bold uppercase truncate mb-4">ID: {t.id}</p>
+                       <p className="font-mono text-[10px] text-ash-500 font-bold uppercase truncate mb-4">ID: {item.id}</p>
                        <div className="flex justify-between items-center text-[10px] font-black text-ash-500 uppercase tracking-wider border-t border-border-subtle pt-4">
-                          <span className="truncate max-w-[120px]">{intel?.metadata?.npc || allAudios.find((a) => a.id === t.id)?.artist || 'SISTEMA'}</span>
+                          <span className="truncate max-w-[120px]">{intel?.metadata?.npc || allAudios.find((a) => a.id === item.id)?.artist || t('common.system')}</span>
                           <span className="text-primary/40">LVL_{intel?.level || 1}</span>
                        </div>
                     </div>
@@ -553,7 +553,7 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                 {details?.intel.length === 0 && (
                   <div className="col-span-full p-32 text-center rounded-panel text-ash-500 flex flex-col items-center justify-center">
                     <MIcon name="folder_off" className="text-6xl mb-4 text-ash-700" />
-                    <p className="text-[12px] font-black uppercase tracking-[0.12em]">Inventário Inativo</p>
+                    <p className="text-[12px] font-black uppercase tracking-[0.12em]">{t('dossier.inventoryIdle')}</p>
                   </div>
                 )}
              </div>
@@ -575,15 +575,15 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
         {showTransferModal && (
           <div className="fixed inset-0 z-[120] flex items-center justify-center bg-surface-scrim p-4">
             <div className="bg-seam p-8 w-full max-w-md rounded-card shadow-panel relative">
-              <h3 className="font-black text-lg text-bone uppercase tracking-wider mb-6">Transferir Personagem</h3>
-              <p className="text-[10px] text-ash-400 uppercase tracking-wider mb-6 leading-relaxed">Selecione a nova conta mestre que assumirá o controle de {character.codinome}.</p>
+              <h3 className="font-black text-lg text-bone uppercase tracking-wider mb-6">{t('dossier.transferPanelTitle')}</h3>
+              <p className="text-[10px] text-ash-400 uppercase tracking-wider mb-6 leading-relaxed">{t('dossier.transferPanelBody', { name: character.codinome })}</p>
               
               <select 
                 value={transferTarget}
                 onChange={(e) => setTransferTarget(e.target.value)}
                 className="w-full bg-black text-[11px] font-black text-bone p-4 outline-none uppercase rounded-sm mb-8 focus:bg-accent-10"
               >
-                <option value="">-- SELECIONE A CONTA DESTINO --</option>
+                <option value="">{t('dossier.transferSelect')}</option>
                 {allAccounts.map(a => (
                   <option key={a.uid} value={a.uid}>{a.masterName || a.email}</option>
                 ))}
@@ -596,7 +596,7 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                   disabled={!transferTarget || saveLoading}
                   className="bg-primary text-black px-8 py-3 rounded-sm font-black text-[10px] tracking-wider uppercase hover:bg-primary-container transition active:translate-y-px disabled:opacity-50"
                 >
-                  Confirmar Transferência
+                  {t('dossier.transferConfirm')}
                 </button>
               </div>
             </div>

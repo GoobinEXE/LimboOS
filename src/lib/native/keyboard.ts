@@ -40,7 +40,14 @@ function revealFocusedField(): void {
   field.scrollIntoView({ block: 'center', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
 }
 
+/** `html.keyboard-open` recolhe as barras fixas de baixo enquanto se digita (index.css). */
+function setKeyboardOpen(open: boolean): void {
+  document.documentElement.classList.toggle('keyboard-open', open);
+}
+
 export async function initKeyboard(): Promise<void> {
+  await Keyboard.addListener('keyboardWillShow', () => setKeyboardOpen(true));
+  await Keyboard.addListener('keyboardWillHide', () => setKeyboardOpen(false));
   await Keyboard.addListener('keyboardDidShow', () => {
     keyboardVisible = true;
     revealFocusedField();

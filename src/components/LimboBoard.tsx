@@ -210,7 +210,7 @@ export default function LimboBoard({ uid, characterId = '', onClose, globalSeize
                 <td className="p-2">
                   <button
                     onClick={() => openThread(t.id)}
-                    className={`text-left w-full hover:text-black hover:bg-crt px-1 ${readThreadIds.includes(t.id) ? 'text-phosphor-800 line-through' : 'text-crt underline'}`}
+                    className={`text-left w-full pointer-coarse:min-h-10 hover:text-black hover:bg-crt px-1 ${readThreadIds.includes(t.id) ? 'text-phosphor-800 line-through' : 'text-crt underline'}`}
                   >
                     {readThreadIds.includes(t.id) ? '[X]' : '[+]'} {t.title}
                   </button>
@@ -228,7 +228,7 @@ export default function LimboBoard({ uid, characterId = '', onClose, globalSeize
   return (
     <motion.div
       initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-      className="focus-bare focus-crt fixed inset-0 z-50 bg-[#050505] text-crt font-mono overflow-hidden touch-manipulation p-2 sm:p-4 wrap-break-word player-viewport safe-area-pad"
+      className="focus-bare focus-crt fixed inset-0 z-50 bg-[#050505] text-crt font-mono overflow-hidden touch-manipulation p-2 sm:p-4 wrap-break-word player-viewport safe-area-pad [--safe-pad:0.5rem]"
       style={{ fontFamily: '"Terminal", "Fixedsys", "Lucida Console", monospace', WebkitFontSmoothing: 'none' }}
     >
       <style>{`
@@ -239,18 +239,18 @@ export default function LimboBoard({ uid, characterId = '', onClose, globalSeize
       `}</style>
 
       {effectiveView !== 'intro' && (
-        <div className="fixed top-2 right-4 z-50 flex gap-2">
+        <div className="fixed z-50 flex gap-2 top-[max(0.5rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))]">
           {onBackToTerminal && (
              <button
                onClick={onBackToTerminal}
-               className={`border px-2 py-1 uppercase text-xs transition-colors ${effectiveView === 'military' ? 'text-red-500 border-red-500 hover:bg-red-500 hover:text-black' : 'text-crt border-crt hover:bg-crt hover:text-[#050505]'}`}
+               className={`border px-2 py-1 pointer-coarse:min-h-10 bg-[#050505] uppercase text-xs transition-colors ${effectiveView === 'military' ? 'text-red-500 border-red-500 hover:bg-red-500 hover:text-black' : 'text-crt border-crt hover:bg-crt hover:text-[#050505]'}`}
              >
                [ VOLTAR AO PC_ ]
              </button>
           )}
           <button
             onClick={onClose}
-            className={`border px-2 py-1 uppercase text-xs transition-colors ${effectiveView === 'military' ? 'text-red-500 border-red-500 hover:bg-red-500 hover:text-black' : 'text-crt border-crt hover:bg-crt hover:text-[#050505]'}`}
+            className={`border px-2 py-1 pointer-coarse:min-h-10 bg-[#050505] uppercase text-xs transition-colors ${effectiveView === 'military' ? 'text-red-500 border-red-500 hover:bg-red-500 hover:text-black' : 'text-crt border-crt hover:bg-crt hover:text-[#050505]'}`}
           >
             {effectiveView === 'military' ? '[ ABORTAR CONEXÃO ]' : '[ DESCONECTAR_ ]'}
           </button>

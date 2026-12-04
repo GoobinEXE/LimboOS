@@ -121,10 +121,10 @@ export default function IntelDistributionDrawer({
           `Transmitiu vídeo ${intelId} para ${targets.length} agente(s)`,
           { intelId, campaignId, targets: targets.length }
         );
-        setFeedback(`✓ Transmissão enviada para ${targets.length} agente(s).`);
+        setFeedback(t('intel.dist.broadcastSent', { n: targets.length }));
       } else if (onExecuteGrant) {
         await onExecuteGrant(selectedToAdd);
-        setFeedback(`✓ ${selectedToAdd.size} item(s) vinculados.`);
+        setFeedback(t('intel.dist.linked', { n: selectedToAdd.size }));
       } else {
         // Antes de conceder: quais pares ainda não têm o item (base do "Desfazer")
         try {
@@ -147,7 +147,7 @@ export default function IntelDistributionDrawer({
           aliveOnly,
           agentStatusByKey,
         });
-        setFeedback(`✓ ${selectedToAdd.size} item(s) vinculados.`);
+        setFeedback(t('intel.dist.linked', { n: selectedToAdd.size }));
         if (character) {
           activityLogger.logAdmin(
             'mestre',
@@ -188,11 +188,11 @@ export default function IntelDistributionDrawer({
 
   const actionLabel = broadcastMode
     ? loading
-      ? 'TRANSMITINDO...'
+      ? t('intel.dist.transmitting')
       : t('intel.dist.transmitVideo')
     : loading
-      ? 'SINCRONIZANDO...'
-      : 'CONCEDER INTEL';
+      ? t('intel.dist.syncing')
+      : t('intel.dist.grant');
 
   return (
     <OverlayPortal open onClose={loading ? undefined : requestClose}>
@@ -227,16 +227,16 @@ export default function IntelDistributionDrawer({
           <div className="p-8 border-b-4 border-seam bg-black/40 relative z-10 flex justify-between items-center">
             <div>
               <h3 className="font-black text-xl text-bone uppercase tracking-wider">
-                {title || (broadcastMode ? t('intel.dist.videoTitle') : 'Distribuir Intel')}
+                {title || (broadcastMode ? t('intel.dist.videoTitle') : t('intel.dist.title'))}
               </h3>
               {character && (
                 <p className="text-[10px] text-ash-500 font-bold uppercase tracking-wider mt-1">
-                  Alvo: <span className="text-primary">{character.codinome}</span>
+                  {t('intel.dist.target')} <span className="text-primary">{character.codinome}</span>
                 </p>
               )}
               {!character && targets.length > 0 && (
                 <p className="text-[10px] text-ash-500 font-bold uppercase tracking-wider mt-1">
-                  Destinos: <span className="text-primary">{targets.length}</span> agente(s)
+                  {t('intel.dist.destinations')} <span className="text-primary">{targets.length}</span> {t('intel.dist.agentsSuffix')}
                 </p>
               )}
             </div>
@@ -287,7 +287,7 @@ export default function IntelDistributionDrawer({
                   className="accent-primary"
                 />
                 <span className="text-[10px] text-ash-500 uppercase tracking-wider">
-                  Desbloquear automaticamente para quem ainda não possui
+                  {t('intel.dist.autoUnlock')}
                 </span>
               </label>
             </div>
@@ -336,7 +336,7 @@ export default function IntelDistributionDrawer({
                     </div>
                     {alreadyHas && (
                       <span className="text-[10px] font-black uppercase bg-black/60 text-ash-500 px-3 py-1 rounded-sm">
-                        PRESENTE
+                        {t('intel.dist.owned')}
                       </span>
                     )}
                   </div>
@@ -344,7 +344,7 @@ export default function IntelDistributionDrawer({
               })}
               {filteredItems.length === 0 && (
                 <div className="py-16 text-center text-ash-500 text-[10px] font-black uppercase tracking-wider">
-                  Nenhum item no acervo
+                  {t('intel.dist.empty')}
                 </div>
               )}
             </div>
@@ -356,7 +356,7 @@ export default function IntelDistributionDrawer({
                 ? selectedToAdd.size === 1
                   ? t('intel.dist.videoSelected')
                   : t('intel.dist.selectVideo')
-                : `${selectedToAdd.size} SELECIONADO(S)`}
+                : t('intel.dist.selected', { n: selectedToAdd.size })}
             </span>
             <div className="flex gap-4 w-full sm:w-auto">
               <button
@@ -364,7 +364,7 @@ export default function IntelDistributionDrawer({
                 disabled={loading}
                 className="flex-1 sm:flex-none px-6 py-4 text-[10px] font-black text-ash-500 hover:text-bone transition-colors uppercase tracking-wider disabled:opacity-50"
               >
-                CANCELAR
+                {t('intel.dist.cancel')}
               </button>
               <motion.button
                 onClick={executeGrant}

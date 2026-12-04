@@ -26,30 +26,30 @@ export default function MissionAccessTab({
   const handleUnlockForGroup = async (groupId: string, unlock: boolean) => {
     try {
       await campaignAdminService.unlockForGroup(groupId, campaign.id, unlock);
-      showAlert('Sucesso', unlock ? 'Missão desbloqueada para o esquadrão.' : 'Acesso removido.');
+      showAlert(t('common.success'), unlock ? t('missions.access.unlockedSquad') : t('missions.access.removed'));
     } catch (err) {
       console.error(err);
-      showAlert('Erro', 'Falha ao gerenciar acesso.');
+      showAlert(t('common.error'), t('missions.access.fail'));
     }
   };
 
   const handleUnlockForCharacter = async (uid: string, charId: string, unlock: boolean) => {
     try {
       await campaignAdminService.unlockForCharacter(uid, charId, campaign.id, unlock);
-      showAlert('Sucesso', unlock ? 'Missão desbloqueada para o agente.' : 'Acesso removido.');
+      showAlert(t('common.success'), unlock ? t('missions.access.unlockedAgent') : t('missions.access.removed'));
     } catch (err) {
       console.error(err);
-      showAlert('Erro', 'Falha ao gerenciar acesso.');
+      showAlert(t('common.error'), t('missions.access.fail'));
     }
   };
 
   const handleAssignGroup = async (groupId: string) => {
     try {
       await campaignAdminService.assignToGroup(groupId, campaign.id);
-      showAlert('Sucesso', t('groupMissions.toast.assigned'));
+      showAlert(t('common.success'), t('groupMissions.toast.assigned'));
     } catch (err) {
       console.error(err);
-      showAlert('Erro', t('groupMissions.toast.assignFail'));
+      showAlert(t('common.error'), t('groupMissions.toast.assignFail'));
     }
   };
 
@@ -57,20 +57,20 @@ export default function MissionAccessTab({
     try {
       await campaignAdminService.assignToCharacter(uid, charId, campaign.id);
       onCharacterAssigned?.(uid, charId, campaign.id);
-      showAlert('Sucesso', 'Agente enviado para a missão (Ativa).');
+      showAlert(t('common.success'), t('missions.access.agentAssigned'));
     } catch (err) {
       console.error(err);
-      showAlert('Erro', t('groupMissions.toast.assignFail'));
+      showAlert(t('common.error'), t('groupMissions.toast.assignFail'));
     }
   };
 
   const handleUnassignGroup = async (groupId: string) => {
     try {
       await campaignAdminService.unassignFromGroup(groupId);
-      showAlert('Sucesso', t('groupMissions.toast.removedField'));
+      showAlert(t('common.success'), t('groupMissions.toast.removedField'));
     } catch (err) {
       console.error(err);
-      showAlert('Erro', t('groupMissions.toast.removeFail'));
+      showAlert(t('common.error'), t('groupMissions.toast.removeFail'));
     }
   };
 
@@ -78,10 +78,10 @@ export default function MissionAccessTab({
     try {
       await campaignAdminService.unassignFromCharacter(uid, charId);
       onCharacterUnassigned?.(uid, charId);
-      showAlert('Sucesso', 'Agente removido do campo.');
+      showAlert(t('common.success'), t('missions.access.agentRemoved'));
     } catch (err) {
       console.error(err);
-      showAlert('Erro', t('groupMissions.toast.removeFail'));
+      showAlert(t('common.error'), t('groupMissions.toast.removeFail'));
     }
   };
 
@@ -90,7 +90,7 @@ export default function MissionAccessTab({
       <div className="flex items-center gap-3">
         <div className="h-px flex-1 bg-white/5" />
         <span className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.12em]">
-          Vínculos de Rede
+          {t('missions.access.title')}
         </span>
         <div className="h-px flex-1 bg-white/5" />
       </div>
@@ -98,14 +98,14 @@ export default function MissionAccessTab({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <p className="text-[10px] text-ash-500 font-display font-bold uppercase tracking-wider">
-            Autorizar Missão para Esquadrão
+            {t('missions.access.authorizeSquad')}
           </p>
           <select
             className="w-full bg-surface-container-lowest text-[10px] font-display font-bold text-primary p-3 outline-none rounded-sm transition appearance-none cursor-pointer shadow-inner focus:bg-accent-10"
             onChange={(e) => e.target.value && handleUnlockForGroup(e.target.value, true)}
             value=""
           >
-            <option value="">Autorizar para Esquadrão...</option>
+            <option value="">{t('missions.access.authorizeSquadOption')}</option>
             {groups
               .filter((g) => !(g.unlockedCampaigns || []).includes(campaign.id))
               .map((g) => (
@@ -117,7 +117,7 @@ export default function MissionAccessTab({
         </div>
         <div className="space-y-2">
           <p className="text-[10px] text-ash-500 font-display font-bold uppercase tracking-wider">
-            Autorizar Missão para Agente
+            {t('missions.access.authorizeAgent')}
           </p>
           <select
             className="w-full bg-surface-container-lowest text-[10px] font-display font-bold text-primary p-3 outline-none rounded-sm transition appearance-none cursor-pointer shadow-inner focus:bg-accent-10"
@@ -128,7 +128,7 @@ export default function MissionAccessTab({
             }}
             value=""
           >
-            <option value="">Autorizar para Agente...</option>
+            <option value="">{t('missions.access.authorizeAgentOption')}</option>
             {allCharacters
               .filter((c) => !(c.character.unlockedCampaigns || []).includes(campaign.id))
               .map((c) => (
@@ -145,7 +145,7 @@ export default function MissionAccessTab({
 
       <div className="space-y-4">
         <p className="text-[10px] text-ash-500 font-display font-bold uppercase tracking-wider border-b border-border-subtle pb-2">
-          Acessos Autorizados (Quem tem acesso)
+          {t('missions.access.authorized')}
         </p>
         <div className="flex flex-wrap gap-2">
           {groups
@@ -156,7 +156,7 @@ export default function MissionAccessTab({
                 className="flex items-center gap-2 bg-primary/5 rounded-sm pr-1"
               >
                 <span className="text-[10px] font-display font-bold text-primary/80 px-2 py-1 uppercase tracking-wider">
-                  ESQ: {g.name}
+                  {t('missions.access.squadShort')} {g.name}
                 </span>
                 <button
                   onClick={() => handleUnlockForGroup(g.id, false)}
@@ -172,7 +172,7 @@ export default function MissionAccessTab({
                 className="flex items-center gap-2 bg-white/5 rounded-sm pr-1"
               >
                 <span className="text-[10px] font-display font-bold text-ash-400 px-2 py-1 uppercase tracking-wider">
-                  AGT: {c.character.codinome}
+                  {t('missions.access.agentShort')} {c.character.codinome}
                 </span>
                 <button
                   onClick={() =>
@@ -187,7 +187,7 @@ export default function MissionAccessTab({
               (c.character.unlockedCampaigns || []).includes(campaign.id)
             ).length === 0 && (
               <p className="text-[10px] text-ash-500 uppercase tracking-wider">
-                Nenhum acesso autorizado
+                {t('missions.access.none')}
               </p>
             )}
         </div>
@@ -195,7 +195,7 @@ export default function MissionAccessTab({
 
       <div className="space-y-4">
         <p className="text-[10px] text-phosphor-500/50 font-display font-bold uppercase tracking-wider border-b border-phosphor-500/10 pb-2">
-          Missão Ativa (Em Campo)
+          {t('missions.access.active')}
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <select
@@ -203,7 +203,7 @@ export default function MissionAccessTab({
             onChange={(e) => e.target.value && handleAssignGroup(e.target.value)}
             value=""
           >
-            <option value="">Designar Esquadrão para Campo...</option>
+            <option value="">{t('missions.access.assignSquad')}</option>
             {groups
               .filter((g) => g.campaignId !== campaign.id)
               .map((g) => (
@@ -221,7 +221,7 @@ export default function MissionAccessTab({
             }}
             value=""
           >
-            <option value="">Designar Agente para Campo...</option>
+            <option value="">{t('missions.access.assignAgent')}</option>
             {allCharacters
               .filter((c) => c.character.campaignId !== campaign.id)
               .map((c) => (
@@ -243,12 +243,12 @@ export default function MissionAccessTab({
                 className="flex items-center gap-1 bg-phosphor-500/10 text-phosphor-500 rounded-sm pr-1 animate-led"
               >
                 <span className="text-[10px] font-display font-bold px-3 py-1 uppercase tracking-wider">
-                  OPERANDO: {g.name}
+                  {t('missions.access.operating')} {g.name}
                 </span>
                 <button
                   onClick={() => handleUnassignGroup(g.id)}
                   className="p-1 text-phosphor-500/40 hover:text-red-500 text-xs"
-                  title="Remover do campo"
+                  title={t('missions.access.removeFromField')}
                 ><MIcon name="close" /></button>
               </div>
             ))}
@@ -260,12 +260,12 @@ export default function MissionAccessTab({
                 className="flex items-center gap-1 bg-phosphor-500/10 text-phosphor-500 rounded-sm pr-1 animate-led"
               >
                 <span className="text-[10px] font-display font-bold px-3 py-1 uppercase tracking-wider">
-                  OPERANDO: {c.character.codinome}
+                  {t('missions.access.operating')} {c.character.codinome}
                 </span>
                 <button
                   onClick={() => handleUnassignCharacter(c.account.uid, c.character.id)}
                   className="p-1 text-phosphor-500/40 hover:text-red-500 text-xs"
-                  title="Remover do campo"
+                  title={t('missions.access.removeFromField')}
                 ><MIcon name="close" /></button>
               </div>
             ))}

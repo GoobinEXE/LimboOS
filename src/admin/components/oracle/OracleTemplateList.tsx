@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../../lib/overlayStack';
 import {
   createBlankOracleTemplate,
   exportTemplateToMarkdown,
@@ -48,6 +49,7 @@ export default function OracleTemplateList({
   const { isCoGm } = useAdminScope();
   const fileRef = useRef<HTMLInputElement>(null);
   const [presetPickerOpen, setPresetPickerOpen] = useState(false);
+  useOverlay(presetPickerOpen, () => setPresetPickerOpen(false), { id: 'oracle-presets' });
 
   const handleFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -91,19 +93,19 @@ export default function OracleTemplateList({
             type="button"
             onClick={() => void handleCopyPrompt()}
             className="lmb-btn h-9 px-3"
-            title="Copia o formato canônico em Markdown para gerar modelos por IA e importar diretamente"
+            title={t('oracle.templates.aiFormatTitle')}
           >
             <MIcon name="auto_awesome" className="text-base" />
-            <span>Modelo p/ IA (.md)</span>
+            <span>{t('oracle.templates.aiFormat')}</span>
           </button>
           <button
             type="button"
             onClick={() => fileRef.current?.click()}
             className="lmb-btn h-9 px-3.5"
-            title="Importar modelo completo em .md, .json, .txt ou .pdf"
+            title={t('oracle.templates.importTitle')}
           >
             <MIcon name="upload_file" className="text-base" />
-            <span>Importar (.md / .json / .txt / .pdf)</span>
+            <span>{t('oracle.templates.importAction')}</span>
           </button>
           <button
             type="button"
@@ -111,7 +113,7 @@ export default function OracleTemplateList({
             className="lmb-btn h-9 px-3.5"
           >
             <MIcon name="auto_stories" className="text-base" />
-            <span>Começar de template</span>
+            <span>{t('oracle.templates.startFromPreset')}</span>
           </button>
           <button
             type="button"
@@ -119,7 +121,7 @@ export default function OracleTemplateList({
             className="lmb-btn lmb-btn-primary h-9 px-4"
           >
             <MIcon name="add" className="text-base" />
-            <span>Novo modelo (do zero)</span>
+            <span>{t('oracle.templates.newBlank')}</span>
           </button>
         </div>
       </div>
@@ -137,17 +139,17 @@ export default function OracleTemplateList({
             <div className="flex items-start justify-between gap-4">
               <div>
                 <h3 className="font-display font-bold text-lg text-bone uppercase tracking-wide">
-                  Começar de template
+                  {t('oracle.templates.startFromPreset')}
                 </h3>
                 <p className="text-xs text-ash-400 mt-1">
-                  Escolha um modelo pronto para personalizar ou inicie uma matriz em branco. Todas as fichas, perguntas e palavras ficam 100% editáveis na sua pasta.
+                  {t('oracle.templates.presetsHint')}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setPresetPickerOpen(false)}
                 className="lmb-btn lmb-btn-ghost lmb-btn-icon h-8 w-8"
-                aria-label="Fechar"
+                aria-label={t('common.close')}
               >
                 <MIcon name="close" className="text-base" />
               </button>
@@ -173,9 +175,13 @@ export default function OracleTemplateList({
                   </div>
                   <div className="flex items-center justify-between pt-3 border-t border-border-subtle text-[11px] font-mono text-ash-400">
                     <span>
-                      {preset.sheetCount} fichas · {preset.questionCount} perg. · {preset.wordCount} pal.
+                      {t('oracle.templates.presetSummary', {
+                      sheets: preset.sheetCount,
+                      questions: preset.questionCount,
+                      words: preset.wordCount,
+                    })}
                     </span>
-                    <span className="text-accent font-semibold">Usar →</span>
+                    <span className="text-accent font-semibold">{t('oracle.templates.use')}</span>
                   </div>
                 </button>
               ))}
@@ -201,7 +207,7 @@ export default function OracleTemplateList({
                 className="lmb-btn lmb-btn-solid h-9 px-4"
               >
                 <MIcon name="auto_stories" className="text-base" />
-                <span>Começar de template</span>
+                <span>{t('oracle.templates.startFromPreset')}</span>
               </button>
               <button
                 type="button"
@@ -209,7 +215,7 @@ export default function OracleTemplateList({
                 className="lmb-btn h-9 px-4"
               >
                 <MIcon name="add" className="text-base" />
-                <span>Novo modelo (do zero)</span>
+                <span>{t('oracle.templates.newBlank')}</span>
               </button>
               <button
                 type="button"
@@ -217,7 +223,7 @@ export default function OracleTemplateList({
                 className="lmb-btn h-9 px-4"
               >
                 <MIcon name="upload_file" className="text-base" />
-                <span>Importar (.md / .json / .txt / .pdf)</span>
+                <span>{t('oracle.templates.importAction')}</span>
               </button>
             </div>
           </div>
@@ -241,7 +247,7 @@ export default function OracleTemplateList({
                       <span className="text-[11px] font-mono text-accent">
                         {tpl.codePrefix}
                         {tpl.scoringRules.normalizeScores ? ' · 0–100.0000' : ' · 0.0001'}
-                        {isPositional ? ' · Posicional' : ''}
+                        {isPositional ? ' ' + t('oracle.templates.positional') : ''}
                       </span>
                       <span className="text-[10px] font-mono text-ash-500 truncate max-w-48">
                         {scopeLabels.join(', ') || t('oracle.templates.unscoped')}
@@ -296,8 +302,8 @@ export default function OracleTemplateList({
                           )
                         }
                         className="lmb-btn lmb-btn-ghost lmb-btn-icon h-8 w-8"
-                        title="Exportar modelo em Markdown (.md)"
-                        aria-label="Exportar modelo em Markdown (.md)"
+                        title={t('oracle.templates.exportMd')}
+                        aria-label={t('oracle.templates.exportMd')}
                       >
                         <MIcon name="description" className="text-base" />
                       </button>

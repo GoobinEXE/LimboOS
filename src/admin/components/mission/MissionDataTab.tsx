@@ -55,14 +55,14 @@ export default function MissionDataTab({
           <div className="space-y-6">
             <div className="group">
               <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] mb-2 group-focus-within:text-primary transition-colors">
-                Identificador Slug
+                {t('missions.data.slug')}
               </label>
               <input
                 type="text"
                 value={campaign.id || ''}
                 onChange={(e) => onChange({ ...campaign, id: e.target.value })}
                 className="w-full bg-surface-container-lowest border-none text-bone px-4 py-4 text-[11px] font-mono outline-none rounded-sm uppercase shadow-inner"
-                placeholder="ex: neo-sampa-2099"
+                placeholder={t('missions.data.slugPlaceholder')}
                 required
                 disabled={!isNew}
               />
@@ -70,7 +70,7 @@ export default function MissionDataTab({
             </div>
             <div className="group">
               <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] mb-2 group-focus-within:text-primary transition-colors">
-                Nome Operacional
+                {t('missions.data.name')}
               </label>
               <input
                 type="text"
@@ -83,7 +83,7 @@ export default function MissionDataTab({
             </div>
             <div className="group">
               <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] mb-2 group-focus-within:text-primary transition-colors">
-                Sistema de Regras
+                {t('missions.data.rpgSystem')}
               </label>
               <input
                 type="text"
@@ -96,7 +96,7 @@ export default function MissionDataTab({
             <div className="grid grid-cols-2 gap-4">
               <div className="group">
                 <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] mb-2 group-focus-within:text-primary transition-colors">
-                  Ano
+                  {t('missions.data.year')}
                 </label>
                 <input
                   type="text"
@@ -126,7 +126,7 @@ export default function MissionDataTab({
             </div>
             <div className="group">
               <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] mb-2 group-focus-within:text-primary transition-colors">
-                Interface do Jogador (Tema)
+                {t('missions.data.playerType')}
               </label>
               <select
                 value={campaign.playerType || 'walkman'}
@@ -135,8 +135,8 @@ export default function MissionDataTab({
                 }
                 className="w-full bg-surface-container-lowest border-none text-primary text-[10px] font-display font-bold px-4 py-4 outline-none rounded-sm uppercase cursor-pointer shadow-inner appearance-none"
               >
-                <option value="walkman">DECK RETRO</option>
-                <option value="nokia">HANDSET AZUL</option>
+                <option value="walkman">{t('missions.data.walkman')}</option>
+                <option value="nokia">{t('missions.data.nokia')}</option>
               </select>
               <div className="h-0.5 w-full bg-primary scale-x-0 origin-left transition-transform duration-(--duration-base) ease-limbo group-focus-within:scale-x-100" />
             </div>
@@ -145,7 +145,7 @@ export default function MissionDataTab({
           <div className="space-y-6">
             <div className="group">
               <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] mb-2 group-focus-within:text-primary transition-colors">
-                Descrição do Setor
+                {t('missions.data.description')}
               </label>
               <textarea
                 value={campaign.description || ''}
@@ -156,7 +156,7 @@ export default function MissionDataTab({
             </div>
             <div className="group">
               <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] mb-2 group-focus-within:text-primary transition-colors">
-                Localização
+                {t('missions.data.location')}
               </label>
               <input
                 type="text"
@@ -168,14 +168,14 @@ export default function MissionDataTab({
             </div>
             <div className="group">
               <label className="block text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em] mb-2 group-focus-within:text-primary transition-colors">
-                Frequência Visual (Capa)
+                {t('missions.data.cover')}
               </label>
 
               {campaign.imageUrl && (
                 <div className="relative mb-4 rounded-sm overflow-hidden group/preview bg-accent-10">
                   <img
                     src={campaign.imageUrl}
-                    alt="Preview"
+                    alt={t('missions.data.coverAlt')}
                     className="w-full h-32 object-cover opacity-60 group-hover/preview:opacity-80 transition-opacity"
                     onError={(e) => {
                       e.currentTarget.src =
@@ -191,7 +191,7 @@ export default function MissionDataTab({
                     <MIcon name="close" className="text-sm" />
                   </button>
                   <p className="absolute bottom-2 left-3 text-[10px] font-display font-bold text-bone/50 uppercase tracking-wider">
-                    PREVIEW ATIVA
+                    {t('missions.data.coverActive')}
                   </p>
                 </div>
               )}
@@ -203,14 +203,14 @@ export default function MissionDataTab({
               >
                 <MIcon name="perm_media" className="text-3xl text-ash-500 group-hover/upload:text-primary/60 transition-colors" />
                 <span className="text-[10px] font-display font-bold text-ash-500 group-hover/upload:text-primary/50 uppercase tracking-wider transition-colors">
-                  Selecionar da Central de Mídia
+                  {t('missions.data.coverSelect')}
                 </span>
               </button>
 
               <div className="flex items-center gap-3 mt-3">
                 <div className="h-px flex-1 bg-white/5" />
                 <span className="text-[10px] font-display font-bold text-ash-700 uppercase tracking-wider">
-                  ou cole URL
+                  {t('missions.data.coverUrl')}
                 </span>
                 <div className="h-px flex-1 bg-white/5" />
               </div>
@@ -241,7 +241,7 @@ export default function MissionDataTab({
             className="bg-primary hover:bg-primary-container text-black px-12 py-4 rounded-sm font-display font-bold text-[11px] tracking-wider uppercase transition active:translate-y-px glow-orange shadow-lg flex items-center justify-center gap-3 disabled:opacity-50"
           >
             <MIcon name="save" className="text-base" />
-            {saving ? 'Salvando...' : t('missions.data.save')}
+            {saving ? t('common.savingDots') : t('missions.data.save')}
           </button>
         </div>
       </form>

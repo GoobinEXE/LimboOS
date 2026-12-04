@@ -162,8 +162,8 @@ export default function SmsDistributionDrawer({
         await groupService.sendNpcDialogueToCharacter(
           assignment.target.groupId!,
           assignment.target.characterId,
-          assignment.target.codinome || 'Agente',
-          assignment.target.phoneNumber || '(Sem Telefone)',
+          assignment.target.codinome || t('npcSms.dist.agentFallback'),
+          assignment.target.phoneNumber || t('npcSms.dist.noPhone'),
           assignment.dialogue,
           assignment.target.uid,
         );

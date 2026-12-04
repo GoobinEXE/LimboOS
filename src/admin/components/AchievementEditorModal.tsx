@@ -2,18 +2,17 @@ import React, { useEffect, useState } from 'react';
 import type { AchievementDef, AchievementRuleSpec } from '../../types/achievement';
 import type { PlayerStats } from '../../types/player';
 import {
-  ACHIEVEMENT_CATEGORY_LABELS,
-  ACHIEVEMENT_TIER_LABELS,
-  PLATFORM_LABELS,
   type AchievementCategory,
   type AchievementTier,
   type PlayerPlatform,
 } from '../../services/AchievementManager';
+import { ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_TIER_LABELS, PLATFORM_LABELS } from '../lib/achievementLabels';
 import { useAdminCampaigns } from '../hooks/useAdminCampaigns';
 import CampaignBindingPicker from './CampaignBindingPicker';
 import MIcon from './MIcon';
 import OverlayPortal from './OverlayPortal';
 import { useTranslation } from 'react-i18next';
+import { adminT } from '../lib/adminText';
 import { useDraftGuard } from '../hooks/useDraftGuard';
 import { useSaveShortcut } from '../hooks/useSaveShortcut';
 
@@ -34,15 +33,15 @@ const STAT_KEYS: (keyof PlayerStats)[] = [
 ];
 
 const RULE_TYPES: { type: AchievementRuleSpec['type']; label: string }[] = [
-  { type: 'manual', label: 'Manual (só ADM)' },
-  { type: 'audioTapeCount', label: 'Contagem de fitas AUDIO' },
-  { type: 'listenTime', label: 'Tempo de escuta (s)' },
-  { type: 'secretTape', label: 'Intel secreto' },
-  { type: 'loreKeyword', label: 'Keyword de lore' },
-  { type: 'rapidScan', label: 'Scans rápidos' },
-  { type: 'mechanics', label: 'Stat >= N' },
-  { type: 'flag', label: 'Flag (stat >= 1)' },
-  { type: 'allFlags', label: 'Todas as flags' },
+  { type: 'manual', get label() { return adminT('achievements.rule.manual'); } },
+  { type: 'audioTapeCount', get label() { return adminT('achievements.rule.audioTapeCount'); } },
+  { type: 'listenTime', get label() { return adminT('achievements.rule.listenTime'); } },
+  { type: 'secretTape', get label() { return adminT('achievements.rule.secretTape'); } },
+  { type: 'loreKeyword', get label() { return adminT('achievements.rule.loreKeyword'); } },
+  { type: 'rapidScan', get label() { return adminT('achievements.rule.rapidScan'); } },
+  { type: 'mechanics', get label() { return adminT('achievements.rule.mechanics'); } },
+  { type: 'flag', get label() { return adminT('achievements.rule.flag'); } },
+  { type: 'allFlags', get label() { return adminT('achievements.rule.allFlags'); } },
 ];
 
 export type AchievementEditorForm = {
@@ -275,10 +274,10 @@ export default function AchievementEditorModal({
         if (e.target === e.currentTarget && !saving) requestClose();
       }}
     >
-      <div className="bg-seam w-full max-w-2xl max-h-[90vh] overflow-hidden rounded-card shadow-panel flex flex-col">
+      <div className="bg-seam w-full max-w-2xl max-h-[90dvh] overflow-hidden rounded-card shadow-panel flex flex-col">
         <div className="px-6 py-4 border-b border-border flex items-center justify-between bg-black/40">
           <h3 className="text-xs font-black uppercase tracking-[0.1em] text-bone">
-            {isEdit ? 'Editar conquista' : 'Nova conquista'}
+            {isEdit ? t('achievements.editor.titleEdit') : t('achievements.editor.titleNew')}
           </h3>
           <button
             type="button"
@@ -301,7 +300,7 @@ export default function AchievementEditorModal({
                 )}
               </div>
               <label className="block cursor-pointer text-[10px] font-black uppercase tracking-wider text-secondary px-2 py-1.5 text-center rounded-sm hover:bg-secondary/10">
-                Foto
+                {t('achievements.editor.photo')}
                 <input
                   type="file"
                   accept="image/*"
@@ -326,7 +325,7 @@ export default function AchievementEditorModal({
                 />
               </div>
               <div>
-                <label className={labelClass}>Título</label>
+                <label className={labelClass}>{t('achievements.editor.title')}</label>
                 <input
                   className={fieldClass}
                   value={form.title}
@@ -334,7 +333,7 @@ export default function AchievementEditorModal({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className={labelClass}>Descrição</label>
+                <label className={labelClass}>{t('achievements.editor.description')}</label>
                 <textarea
                   className={`${fieldClass} min-h-[64px] normal-case`}
                   value={form.description}
@@ -342,7 +341,7 @@ export default function AchievementEditorModal({
                 />
               </div>
               <div className="sm:col-span-2">
-                <label className={labelClass}>Condição (texto UI)</label>
+                <label className={labelClass}>{t('achievements.editor.condition')}</label>
                 <input
                   className={fieldClass}
                   value={form.unlockCondition}
@@ -358,7 +357,7 @@ export default function AchievementEditorModal({
                 />
               </div>
               <div>
-                <label className={labelClass}>URL do ícone</label>
+                <label className={labelClass}>{t('achievements.editor.iconUrl')}</label>
                 <input
                   className={fieldClass}
                   value={form.iconUrl}
@@ -371,7 +370,7 @@ export default function AchievementEditorModal({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div>
-              <label className={labelClass}>Categoria</label>
+              <label className={labelClass}>{t('achievements.editor.category')}</label>
               <select
                 className={fieldClass}
                 value={form.category}
@@ -407,7 +406,7 @@ export default function AchievementEditorModal({
                   checked={form.isSecret}
                   onChange={(e) => setForm((f) => ({ ...f, isSecret: e.target.checked }))}
                 />
-                Secreta
+                {t('achievements.editor.secret')}
               </label>
               <label className="flex items-center gap-2 text-[10px] font-black uppercase tracking-wider text-ash-400 cursor-pointer">
                 <input
@@ -415,13 +414,13 @@ export default function AchievementEditorModal({
                   checked={form.enabled}
                   onChange={(e) => setForm((f) => ({ ...f, enabled: e.target.checked }))}
                 />
-                Ativa
+                {t('achievements.editor.enabled')}
               </label>
             </div>
           </div>
 
           <div>
-            <label className={labelClass}>Plataformas</label>
+            <label className={labelClass}>{t('achievements.editor.platforms')}</label>
             <div className="flex flex-wrap gap-2">
               {(['walkman', 'nokia', 'global'] as PlayerPlatform[]).map((p) => (
                 <button
@@ -441,7 +440,7 @@ export default function AchievementEditorModal({
           </div>
 
           <CampaignBindingPicker
-            label="Missões"
+            label={t('achievements.editor.missions')}
             value={form.campaignMode === 'global' ? 'global' : form.campaignIds}
             campaigns={campaigns}
             onChange={(next) =>
@@ -454,7 +453,7 @@ export default function AchievementEditorModal({
           />
 
           <div className="border-t border-border-subtle pt-4 space-y-3">
-            <label className={labelClass}>Regra de desbloqueio</label>
+            <label className={labelClass}>{t('achievements.editor.unlockRule')}</label>
             <select
               className={fieldClass}
               value={form.ruleType}
@@ -476,7 +475,7 @@ export default function AchievementEditorModal({
               form.ruleType === 'tapeCount' ||
               form.ruleType === 'rapidScan') && (
               <div>
-                <label className={labelClass}>Contagem</label>
+                <label className={labelClass}>{t('achievements.editor.count')}</label>
                 <input
                   type="number"
                   min={1}
@@ -490,7 +489,7 @@ export default function AchievementEditorModal({
             )}
             {form.ruleType === 'listenTime' && (
               <div>
-                <label className={labelClass}>Segundos</label>
+                <label className={labelClass}>{t('achievements.editor.seconds')}</label>
                 <input
                   type="number"
                   min={1}
@@ -535,7 +534,7 @@ export default function AchievementEditorModal({
                 </div>
                 {form.ruleType === 'mechanics' && (
                   <div>
-                    <label className={labelClass}>Alvo</label>
+                    <label className={labelClass}>{t('achievements.editor.target')}</label>
                     <input
                       type="number"
                       min={1}
@@ -577,7 +576,7 @@ export default function AchievementEditorModal({
             onClick={requestClose}
             className="flex-1 px-4 py-3 text-[10px] font-black uppercase tracking-wider text-ash-500 hover:text-bone bg-[#333] rounded-sm"
           >
-            Cancelar
+            {t('common.cancel')}
           </button>
           <button
             type="button"
@@ -586,7 +585,7 @@ export default function AchievementEditorModal({
             title={t('saveShortcutHint')}
             className="flex-1 px-4 py-3 text-[10px] font-black uppercase tracking-wider bg-primary text-black rounded-sm disabled:opacity-40"
           >
-            {saving ? 'Salvando…' : 'Salvar'}
+            {saving ? t('common.saving') : t('common.save')}
           </button>
         </div>
       </div>

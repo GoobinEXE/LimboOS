@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../lib/overlayStack';
 import { motion, AnimatePresence } from 'motion/react';
 import { EXIT_FAST, SPRING_INDICATOR, SPRING_SNAP } from '../lib/motion';
 import { X, MapPin, Search, User, Package, Image as ImageIcon } from 'lucide-react';
@@ -33,6 +34,7 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
   const { t } = useTranslation('common');
   const [activeTab, setActiveTab] = useState<GalleryCategory>('locais');
   const [selectedImage, setSelectedImage] = useState<GalleryImage | null>(null);
+  useOverlay(selectedImage !== null, () => setSelectedImage(null), { id: 'gallery-image', allowZoom: true });
   const filtered = images.filter(img => img.category === activeTab);
   const getCounts = (cat: GalleryCategory) => images.filter(i => i.category === cat).length;
   const tabLabel = (id: GalleryCategory) => t(`gallery.tab.${id}`);
@@ -56,7 +58,7 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex-1 border border-lcd-ink py-0.5 text-center transition ${
+                className={`flex-1 border border-lcd-ink py-0.5 pointer-coarse:min-h-9 text-center transition ${
                   isActive ? 'bg-lcd-ink text-lcd-paper font-bold' : 'hover:bg-lcd-ink/10'
                 }`}
               >
@@ -108,7 +110,7 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
             >
               <div className="flex justify-between items-center border-b-2 border-lcd-ink pb-1 shrink-0 font-bold mb-1">
                 <span>{t('gallery.viewerTitle')}</span>
-                <button className="border border-lcd-ink px-1 hover:bg-lcd-ink hover:text-lcd-paper active:translate-y-px transition">{t('actions.x')}</button>
+                <button className="border border-lcd-ink px-1 pointer-coarse:min-h-9 pointer-coarse:min-w-9 hover:bg-lcd-ink hover:text-lcd-paper active:translate-y-px transition">{t('actions.x')}</button>
               </div>
               <div className="flex-1 overflow-y-auto flex flex-col items-center" style={{ scrollbarWidth: 'none' }}>
                 <div className="border-4 border-lcd-ink p-1 bg-black mb-2 grayscale contrast-125 w-full">
@@ -152,7 +154,7 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`relative flex-1 flex items-center justify-center gap-1.5 py-2 rounded-control text-protocol text-[10px] transition-colors duration-200 ${
+              className={`relative flex-1 flex items-center justify-center gap-1.5 py-2 pointer-coarse:min-h-11 rounded-control text-protocol text-[10px] transition-colors duration-200 ${
                 isActive ? 'text-primary' : 'text-ash-500 hover:text-ash-300'
               }`}
             >

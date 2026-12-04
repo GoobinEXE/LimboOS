@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
 import { motion } from 'motion/react';
 import { FADE, SPRING_DRAWER } from '../../lib/motion';
 import { LogOut, User, X, ShieldAlert, Users, ChevronRight, type LucideIcon } from 'lucide-react';
@@ -54,6 +55,7 @@ const ActionBtn = ({ onClick, icon: Icon, title, tone = 'accent' }: ActionBtnPro
 
 export const SecurityMenu = ({ onClose, onLogout, onShowProfile, onChangeCharacter }: SecurityMenuProps) => {
   const { t } = useTranslation(['player', 'common']);
+  useOverlay(true, onClose, { id: 'security-menu' });
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', handleEsc);

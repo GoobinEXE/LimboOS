@@ -178,12 +178,12 @@ export default function DiskRepairApp({ uid, characterId = '', onClose, onBackTo
           </div>
           <div className="flex gap-1">
              {onBackToTerminal && (
-               <button onClick={onBackToTerminal} className="bg-[#c0c0c0] w-5 h-5 flex items-center justify-center font-bold text-xs shadow-[inset_1px_1px_#fff,inset_-1px_-1px_#0a0a0a,inset_-2px_-2px_#808080] active:shadow-[inset_1px_1px_#0a0a0a,inset_2px_2px_#808080,inset_-1px_-1px_#fff] active:translate-y-px active:translate-x-px">
+               <button onClick={onBackToTerminal} className="bg-[#c0c0c0] text-black w-5 h-5 pointer-coarse:w-8 pointer-coarse:h-7 flex items-center justify-center font-bold text-xs shadow-[inset_1px_1px_#fff,inset_-1px_-1px_#0a0a0a,inset_-2px_-2px_#808080] active:shadow-[inset_1px_1px_#0a0a0a,inset_2px_2px_#808080,inset_-1px_-1px_#fff] active:translate-y-px active:translate-x-px">
                  _
                </button>
              )}
              {onClose && (
-               <button onClick={onClose} className="bg-[#c0c0c0] w-5 h-5 flex items-center justify-center font-bold text-xs shadow-[inset_1px_1px_#fff,inset_-1px_-1px_#0a0a0a,inset_-2px_-2px_#808080] active:shadow-[inset_1px_1px_#0a0a0a,inset_2px_2px_#808080,inset_-1px_-1px_#fff] active:translate-y-px active:translate-x-px">
+               <button onClick={onClose} className="bg-[#c0c0c0] text-black w-5 h-5 pointer-coarse:w-8 pointer-coarse:h-7 flex items-center justify-center font-bold text-xs shadow-[inset_1px_1px_#fff,inset_-1px_-1px_#0a0a0a,inset_-2px_-2px_#808080] active:shadow-[inset_1px_1px_#0a0a0a,inset_2px_2px_#808080,inset_-1px_-1px_#fff] active:translate-y-px active:translate-x-px">
                  X
                </button>
              )}

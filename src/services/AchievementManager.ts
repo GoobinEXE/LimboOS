@@ -7,26 +7,6 @@ export type AchievementTier = 'common' | 'rare' | 'legendary';
 /** Plataforma do device; `global` = qualquer device. */
 export type PlayerPlatform = 'walkman' | 'nokia' | 'global';
 
-export const ACHIEVEMENT_CATEGORY_LABELS: Record<AchievementCategory, string> = {
-  progression: 'Progressão',
-  exploration: 'Exploração',
-  lore: 'Lore',
-  mechanics: 'Mecânica',
-  honor: 'Honra',
-};
-
-export const ACHIEVEMENT_TIER_LABELS: Record<AchievementTier, string> = {
-  common: 'Comum',
-  rare: 'Rara',
-  legendary: 'Lendária',
-};
-
-export const PLATFORM_LABELS: Record<PlayerPlatform, string> = {
-  walkman: 'Walkman',
-  nokia: 'Nokia',
-  global: 'Agência',
-};
-
 export const ACHIEVEMENT_CATEGORY_ORDER: AchievementCategory[] = [
   'progression',
   'exploration',
@@ -296,12 +276,10 @@ export function filterAchievementsForScope(
 
 export function groupAchievementsByCategory(achievements: Achievement[]): {
   category: AchievementCategory;
-  label: string;
   items: Achievement[];
 }[] {
   return ACHIEVEMENT_CATEGORY_ORDER.map((category) => ({
     category,
-    label: ACHIEVEMENT_CATEGORY_LABELS[category],
     items: achievements.filter((a) => a.category === category),
   })).filter((group) => group.items.length > 0);
 }

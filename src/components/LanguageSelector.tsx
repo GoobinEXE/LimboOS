@@ -29,8 +29,8 @@ export default function LanguageSelector({ variant = 'deck', className }: Langua
     variant === 'admin'
       ? 'font-display uppercase font-bold tracking-[0.12em] text-[10px] h-8 px-2.5 -ml-px first:ml-0 first:rounded-l-inset last:rounded-r-inset transition-colors'
       : variant === 'nokia'
-        ? 'font-mono text-[10px] px-1.5 py-0.5 transition-colors'
-        : 'font-display uppercase font-bold tracking-[0.12em] text-[10px] px-2 py-0.5 transition-colors';
+        ? 'font-mono text-[10px] px-1.5 py-0.5 pointer-coarse:min-h-9 pointer-coarse:min-w-9 transition-colors'
+        : 'font-display uppercase font-bold tracking-[0.12em] text-[10px] px-2 py-0.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 transition-colors';
 
   const activeCls =
     variant === 'nokia'

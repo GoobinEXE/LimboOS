@@ -43,7 +43,7 @@ export default function MediaSelectorModal({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96, y: 16 }}
               transition={SPRING_SNAP}
-              className="relative w-full max-w-4xl max-h-[85vh] bg-surface-container-low shadow-panel flex flex-col overflow-hidden"
+              className="relative w-full max-w-4xl max-h-[85dvh] bg-surface-container-low shadow-panel flex flex-col overflow-hidden"
             >
               <div className="absolute top-2 left-2 opacity-40">
                 <Screw size="xs" />

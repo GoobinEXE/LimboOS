@@ -67,7 +67,7 @@ class ErrorBoundary extends React.Component<Props, State> {
     }
     if (this.state.hasError) {
       return this.props.fallback || (
-        <div className="min-h-screen bg-surface-sunken flex items-center justify-center p-6" role="alert">
+        <div className="min-h-dvh bg-surface-sunken flex items-center justify-center p-6" role="alert">
           <div className="max-w-md w-full">
             {/* Placa de advertência da bancada (hero: WARNING / SYSTEM INSTABILITY) */}
             <div className="bg-[#d9ad3c] text-[#14110a] px-5 py-3 rounded-inset shadow-panel">

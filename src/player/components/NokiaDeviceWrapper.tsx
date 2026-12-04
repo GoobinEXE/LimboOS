@@ -40,7 +40,7 @@ function NavButton({
       className={`border border-lcd-ink rounded hover:bg-lcd-ink hover:text-lcd-paper transition duration-100 ease-limbo active:translate-y-px active:translate-y-px cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed ${
         vertical
           ? 'w-full py-2 flex flex-col items-center justify-center gap-0.5 min-h-11'
-          : 'px-3 py-1.5 flex items-center gap-1'
+          : 'px-3 py-1.5 min-h-11 flex items-center gap-1'
       }`}
     >
       <span className="text-[10px] font-black">{icon}</span>
@@ -182,7 +182,7 @@ export default function NokiaDeviceWrapper({
             <div className="grow overflow-hidden relative p-2 flex flex-col min-h-0">{children}</div>
 
             {!isScanning && !isLandscape && (
-              <div className="flex justify-around items-center bg-lcd-paper border-t-2 border-lcd-ink py-2 text-[12px] font-bold z-20 h-11 select-none text-lcd-ink shrink-0">
+              <div className="flex justify-around items-center bg-lcd-paper border-t-2 border-lcd-ink py-1 text-[12px] font-bold z-20 h-14 select-none text-lcd-ink shrink-0">
                 {navButtons}
               </div>
             )}

@@ -113,10 +113,10 @@ export default function IntelCatalogPane({
           <MIcon name="hub" className="text-primary text-base" />
           <div className="min-w-0">
             <p className="font-display font-bold text-[11px] text-bone uppercase tracking-wider truncate">
-              Catálogo Intel
+              {t('intel.catalog.title')}
             </p>
             <p className="text-[10px] font-display font-bold text-ash-500 uppercase tracking-[0.1em]">
-              {items.length} visíveis
+              {t('intel.catalog.visible', { n: items.length })}
               {isLoading ? ' · sync…' : ''}
             </p>
           </div>
@@ -150,7 +150,7 @@ export default function IntelCatalogPane({
             type="text"
             value={search}
             onChange={(e) => onSearch(e.target.value)}
-            placeholder="BUSCAR INTEL…"
+            placeholder={t('intel.catalog.search')}
             className="w-full bg-surface-container-lowest text-[10px] font-display font-bold uppercase tracking-[0.15em] pl-8 pr-3 py-2 text-bone outline-none rounded-sm focus:bg-accent-10"
           />
         </div>
@@ -239,7 +239,7 @@ export default function IntelCatalogPane({
               exit={{ opacity: 0 }}
               className="p-10 text-center text-ash-500 text-[10px] font-display font-bold uppercase tracking-[0.12em]"
             >
-              Nenhum sinal de intel
+              {t('intel.catalog.empty')}
             </motion.div>
           ) : (
             items.map((item, index) => {
@@ -308,7 +308,7 @@ export default function IntelCatalogPane({
                           onClick={() => onEdit(item)}
                           className="mt-1.5 text-[10px] font-display font-bold uppercase tracking-wider text-primary hover:text-primary-container"
                         >
-                          Completar metadados →
+                          {t('intel.catalog.completeMetadata')}
                         </button>
                       )}
                     </div>
@@ -318,10 +318,10 @@ export default function IntelCatalogPane({
                       <IconBtn icon="play_arrow" title={t('intel.catalog.preview')} onClick={() => onPlayAudio(item)} />
                     )}
                     <IconBtn icon="qr_code_2" title="QR" onClick={() => onQr(item)} />
-                    <IconBtn icon="edit_note" title="Editar" onClick={() => onEdit(item)} />
+                    <IconBtn icon="edit_note" title={t('intel.catalog.edit')} onClick={() => onEdit(item)} />
                     <IconBtn icon="content_copy" title={t('intel.catalog.duplicate', { defaultValue: 'Duplicar' })} onClick={() => onDuplicate(item)} />
                     {asset?.storagePath && (
-                      <IconBtn icon="folder_delete" title="Remover arquivo" onClick={() => onDeleteFile(item)} tone="amber" />
+                      <IconBtn icon="folder_delete" title={t('intel.catalog.removeFile')} onClick={() => onDeleteFile(item)} tone="amber" />
                     )}
                     <IconBtn icon="delete" title={t('jukebox.removeAction')} onClick={() => onDelete(item)} tone="red" />
                   </div>

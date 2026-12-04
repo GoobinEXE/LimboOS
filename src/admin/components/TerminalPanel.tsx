@@ -157,7 +157,7 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                   onClick={async () => {
                     try {
                       await grantDos(selectedList, false, selectedLabels);
-                      toast.info(`DOS revogado em ${selectedList.length}`);
+                      toast.info(t('hardware.toast.dosRevokedMany', { n: selectedList.length }));
                       setSelectedUids(new Set());
                     } catch {
                       toast.error(t('hardware.toast.revokeDosFail'));
@@ -173,7 +173,7 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                   onClick={async () => {
                     try {
                       await grantMac(selectedList, false, selectedLabels);
-                      toast.info(`Mac revogado em ${selectedList.length}`);
+                      toast.info(t('hardware.toast.macRevokedMany', { n: selectedList.length }));
                       setSelectedUids(new Set());
                     } catch {
                       toast.error(t('hardware.toast.revokeMacFail'));
@@ -266,7 +266,7 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                       className={`mt-0.5 w-5 h-5 rounded-sm shrink-0 flex items-center justify-center transition ${
                         selected ? 'bg-primary' : 'bg-surface-container-highest'
                       }`}
-                      aria-label="Selecionar conta"
+                      aria-label={t('hardware.selectAccount')}
                     >
                       {selected && (
                         <MIcon name="check" className="text-black text-xs font-black" />
@@ -283,12 +283,12 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                         )}
                         {row.forceTerminalOpen && (
                           <span className="text-[10px] font-black uppercase tracking-wider text-primary animate-led">
-                            Push DOS pendente
+                            {t('hardware.pushDosPending')}
                           </span>
                         )}
                         {row.forceMacOpen && (
                           <span className="text-[10px] font-black uppercase tracking-wider text-tube-400 animate-led">
-                            Push Mac pendente
+                            {t('hardware.pushMacPending')}
                           </span>
                         )}
                       </div>
@@ -296,7 +296,7 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                         <p className="text-[10px] font-mono text-ash-500 mt-0.5 truncate">{row.email}</p>
                       )}
                       <p className="text-[10px] font-bold uppercase tracking-wide text-ash-500 mt-1">
-                        {row.agents.length > 0 ? row.agents.join(' · ') : 'Sem personagem ativo'}
+                        {row.agents.length > 0 ? row.agents.join(' · ') : t('hardware.noActiveAgent')}
                       </p>
                     </div>
                   </div>
@@ -316,9 +316,9 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                               next ? 'grant_terminal' : 'revoke_terminal',
                               `${next ? 'Liberou' : 'Revogou'} DOS: ${rowLabel(row)}`
                             );
-                            toast.success(next ? `Acesso DOS liberado: ${rowLabel(row)}` : `DOS revogado: ${rowLabel(row)}`);
+                            toast.success(next ? t('hardware.toast.dosGranted', { name: rowLabel(row) }) : t('hardware.toast.dosRevoked', { name: rowLabel(row) }));
                           } catch {
-                            toast.error('Falha ao alterar acesso DOS');
+                            toast.error(t('hardware.toast.dosFail'));
                           }
                         }}
                       />
@@ -331,9 +331,9 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                           const next = !row.hasMacAccess;
                           try {
                             await grantMac([row.uid], next, rowLabel(row));
-                            toast.success(next ? `Acesso Mac liberado: ${rowLabel(row)}` : `Mac revogado: ${rowLabel(row)}`);
+                            toast.success(next ? t('hardware.toast.macGranted', { name: rowLabel(row) }) : t('hardware.toast.macRevoked', { name: rowLabel(row) }));
                           } catch {
-                            toast.error('Falha ao alterar acesso Mac');
+                            toast.error(t('hardware.toast.macFail'));
                           }
                         }}
                       />
@@ -353,7 +353,7 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                         }}
                         className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider bg-primary text-black hover:bg-primary-container disabled:opacity-30"
                       >
-                        Empurrar DOS
+                        {t('hardware.pushDos')}
                       </button>
                       <button
                         type="button"
@@ -368,7 +368,7 @@ export default function TerminalPanel({ embedded = false }: TerminalPanelProps) 
                         }}
                         className="px-3 py-1.5 text-[10px] font-black uppercase tracking-wider bg-ash-200 text-black hover:bg-white disabled:opacity-30"
                       >
-                        Empurrar Mac
+                        {t('hardware.pushMac')}
                       </button>
                     </div>
                   </div>

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import OverlayPortal from './OverlayPortal';
 import Screw from '../../components/player/Screw';
@@ -24,6 +25,7 @@ export default function DeliverShell({
   onClose?: () => void;
   children: React.ReactNode;
 }) {
+  const { t } = useTranslation('admin');
   const [visible, setVisible] = useState(true);
 
   const requestClose = () => {
@@ -61,7 +63,7 @@ export default function DeliverShell({
                 <div className="min-w-0">
                   <h3 className="font-black text-xl text-bone uppercase tracking-wider truncate">{title}</h3>
                   <p className="text-[10px] text-ash-500 font-bold uppercase tracking-wider mt-1 truncate">
-                    {subtitle ?? `${targets.length} alvo(s): ${targets.map((t) => t.label).join(', ')}`}
+                    {subtitle ?? t('live.deliver.targets', { n: targets.length, names: targets.map((target) => target.label).join(', ') })}
                   </p>
                 </div>
                 {onClose && (

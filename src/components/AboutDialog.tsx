@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../lib/overlayStack';
 import { Check, ChevronDown, Copy, ExternalLink, X } from 'lucide-react';
 import DarkRoomLogo from './brand/DarkRoomLogo';
 import {
   APP_NAME,
   COPYRIGHT_HOLDER,
   SOURCE_URL,
+  STUDIO_URL,
   WEBSITE_URL,
   copyrightYears,
   formatVersion,
@@ -46,6 +48,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
   const [copyState, setCopyState] = useState<'idle' | 'done' | 'error'>('idle');
   const closeRef = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  useOverlay(true, onClose, { id: 'about' });
 
   useEffect(() => {
     let alive = true;
@@ -142,7 +145,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
             type="button"
             onClick={onClose}
             aria-label={t('about.close')}
-            className="w-9 h-9 rounded-control bg-surface-panel flex items-center justify-center text-ash-400 hover:text-white transition-colors"
+            className="tap-target w-9 h-9 rounded-control bg-surface-panel flex items-center justify-center text-ash-400 hover:text-white transition-colors"
           >
             <X size={16} />
           </button>
@@ -192,6 +195,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
             <h4 className="text-protocol text-[10px] text-ash-500 mb-2">{t('about.section.links')}</h4>
             <div className="rounded-card bg-surface-raised divide-y divide-border-subtle overflow-hidden">
               <LinkRow href={WEBSITE_URL} label={t('about.website')} hint={WEBSITE_URL.replace('https://', '')} />
+              <LinkRow href={STUDIO_URL} label={t('about.studio')} hint={t('about.studioHint')} />
               <LinkRow href={`${SOURCE_URL}/blob/main/LICENSE`} label={t('about.source')} hint="GitHub" />
               <LinkRow href={LEGAL_PATHS.terms} label={t('legal.terms.title')} hint={t('legal.versionLabel', { version: TERMS_VERSION })} />
               <LinkRow href={LEGAL_PATHS.privacy} label={t('legal.privacy.title')} hint={t('legal.versionLabel', { version: PRIVACY_VERSION })} />
@@ -253,7 +257,15 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
             <span className="text-mono-ui text-[10px] tracking-[0.12em] uppercase text-[#8F9397]">
               {t('about.developedBy')}
             </span>
-            <DarkRoomLogo className="mt-4 w-36 h-auto" />
+            <a
+              href={STUDIO_URL}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={t('about.studioOpen')}
+              className="mt-2 p-2 rounded-control opacity-90 hover:opacity-100 active:opacity-70 transition-opacity"
+            >
+              <DarkRoomLogo className="w-36 h-auto" />
+            </a>
             <p className="mt-6 text-[11px] text-[#8F9397] leading-relaxed">
               {t('about.copyright', { years: copyrightYears(), holder: COPYRIGHT_HOLDER })}
             </p>

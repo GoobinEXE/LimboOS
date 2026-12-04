@@ -35,8 +35,11 @@
     "statusOnlineTitle": "Grid Online",
     "navLabel": "Navegação do console"
   },
+  "tabBar": {
+    "label": "Destinos"
+  },
   "navDrawer": {
-    "label": "Navegação principal"
+    "label": "Menu do console"
   },
   "header": {
     "statusConnected": "Status: Conectado",
@@ -78,6 +81,7 @@
     "understood": "ENTENDIDO"
   },
   "spotlight": {
+    "close": "Fechar busca",
     "placeholder": "Buscar agentes, contas, seções...",
     "empty": "Nenhum resultado encontrado",
     "category": {
@@ -191,7 +195,11 @@
       "video": "Vídeo",
       "push": "Push",
       "dosAll": "DOS → todos",
-      "macAll": "Mac → todos"
+      "macAll": "Mac → todos",
+      "targets": "{{n}} alvo(s): {{names}}",
+      "awardTo": "Outorgar a {{n}}",
+      "noAchievements": "Nenhuma conquista encontrada",
+      "awarding": "Outorgando..."
     },
     "confirm": {
       "deliverSession": "Entregar à sessão online",
@@ -223,6 +231,15 @@
       "delivered": "Entrega feita para {{n}} agente(s).",
       "done": "Entrega desfeita para {{n}} agente(s). Notificações já enviadas não são recolhidas.",
       "fail": "Não foi possível desfazer a entrega."
+    },
+    "row": {
+      "select": "Selecionar",
+      "pushPending": "Push pendente",
+      "deliver": "Entregar a este agente",
+      "awardAchievement": "Outorgar conquista",
+      "sendSms": "Enviar SMS",
+      "revokeDos": "Revogar DOS",
+      "revokeMac": "Revogar Mac"
     }
   },
   "deliver": {
@@ -263,7 +280,8 @@
     "diskRepair": "DiskRepair.exe",
     "diskRepairDesc": "Desmagnetização remota",
     "hint": "Controles de sessão. Autorização persistente de hardware fica em Mesa → Acesso.",
-    "pickMission": "Escolha a missão da sessão para controlar o Limbo e o reparo de disco."
+    "pickMission": "Escolha a missão da sessão para controlar o Limbo e o reparo de disco.",
+    "readShort": "Lidas {{read}}/{{total}}"
   },
   "missions": {
     "title": "Centro de Comando",
@@ -330,14 +348,36 @@
     },
     "data": {
       "save": "Salvar Configurações",
-      "selectCover": "Selecionar Capa da Missão"
+      "selectCover": "Selecionar Capa da Missão",
+      "slug": "Identificador Slug",
+      "slugPlaceholder": "ex: neo-sampa-2099",
+      "name": "Nome Operacional",
+      "rpgSystem": "Sistema de Regras",
+      "year": "Ano",
+      "playerType": "Interface do Jogador (Tema)",
+      "walkman": "DECK RETRO",
+      "nokia": "HANDSET AZUL",
+      "description": "Descrição do Setor",
+      "location": "Localização",
+      "cover": "Frequência Visual (Capa)",
+      "coverAlt": "Preview",
+      "coverActive": "PREVIEW ATIVA",
+      "coverSelect": "Selecionar da Central de Mídia",
+      "coverUrl": "ou cole URL"
     },
     "inventory": {
       "revokeTitle": "Revogar Evidência",
       "revokeBody": "Remover este item do inventário do personagem para esta campanha?",
       "broadcastTitle": "Transmissão de vídeo",
       "broadcastBody": "Dispara um vídeo na tela dos {{n}} agente(s) desta missão, inclusive offline.",
-      "broadcastAction": "Transmitir vídeo"
+      "broadcastAction": "Transmitir vídeo",
+      "items": "{{n}} Itens",
+      "loading": "Analisando Datacrons...",
+      "noAgents": "Nenhum Agente Vinculado a Esta Missão",
+      "noAgentsHint": "Designe agentes ou esquadrões na aba Vínculos",
+      "master": "Mestre:",
+      "grant": "Conceder",
+      "empty": "Inventário Vazio"
     },
     "video": {
       "title": "Transmissão de Vídeo — Missão"
@@ -442,9 +482,38 @@
       "bodyOwner": "Crie a primeira missão para começar a montar a mesa.",
       "bodyCogm": "O mestre ainda não te convidou para nenhuma missão desta pasta."
     },
-    "duplicate": "Duplicar missão"
+    "duplicate": "Duplicar missão",
+    "grant": {
+      "titleLead": "Retenção de",
+      "titleAccent": "Recursos",
+      "generalRecord": "REGISTRO GERAL",
+      "done": "Concluir Operação"
+    },
+    "access": {
+      "unlockedSquad": "Missão desbloqueada para o esquadrão.",
+      "removed": "Acesso removido.",
+      "fail": "Falha ao gerenciar acesso.",
+      "unlockedAgent": "Missão desbloqueada para o agente.",
+      "agentAssigned": "Agente enviado para a missão (Ativa).",
+      "agentRemoved": "Agente removido do campo.",
+      "title": "Vínculos de Rede",
+      "authorizeSquad": "Autorizar Missão para Esquadrão",
+      "authorizeSquadOption": "Autorizar para Esquadrão...",
+      "authorizeAgent": "Autorizar Missão para Agente",
+      "authorizeAgentOption": "Autorizar para Agente...",
+      "authorized": "Acessos Autorizados (Quem tem acesso)",
+      "squadShort": "ESQ:",
+      "agentShort": "AGT:",
+      "none": "Nenhum acesso autorizado",
+      "active": "Missão Ativa (Em Campo)",
+      "assignSquad": "Designar Esquadrão para Campo...",
+      "assignAgent": "Designar Agente para Campo...",
+      "operating": "OPERANDO:",
+      "removeFromField": "Remover do campo"
+    }
   },
   "media": {
+    "tapToUpload": "Tocar para escolher arquivos",
     "title": "Biblioteca",
     "subtitle": "{{files}} arquivos // {{folders}} pastas // {{intel}} intel",
     "search": "BUSCAR ARQUIVO...",
@@ -473,10 +542,15 @@
       "updateFoldersFail": "Falha ao atualizar pastas do arquivo."
     },
     "confirm": {
-      "deleteFolder": "Remover a pasta \"{{name}}\"? Os arquivos não serão apagados — só saem desta pasta."
+      "deleteFolder": "Remover a pasta \"{{name}}\"? Os arquivos não serão apagados — só saem desta pasta.",
+      "deleteFileBody": "Tem certeza que deseja remover permanentemente \"{{name}}\"? Isso pode quebrar links existentes.",
+      "deleteFileTitle": "DELETAR ARQUIVO",
+      "deleteFolderTitle": "APAGAR PASTA"
     },
     "toast": {
-      "uploadOk": "✓ {{n}} arquivos enviados. Editando o primeiro — os demais estão no catálogo."
+      "uploadOk": "✓ {{n}} arquivos enviados. Editando o primeiro — os demais estão no catálogo.",
+      "uploadOneOk": "✓ Arquivo enviado. Complete os metadados da intel.",
+      "registryCopied": "✓ JSON REGISTRY COPIADO"
     },
     "queue": {
       "title": "Fila de envio",
@@ -485,6 +559,25 @@
       "retry": "Tentar de novo",
       "clearDone": "Limpar concluídos",
       "done": "Enviado"
+    },
+    "drop": {
+      "newUpload": "NOVO UPLOAD",
+      "hint": "ARRASTAR E SOLTAR PARA CRIAR INTEL",
+      "subhint": "O editor abre automaticamente com o arquivo vinculado",
+      "release": "SOLTAR AGORA"
+    },
+    "newIntel": "NOVA INTEL",
+    "blankEntry": "Entrada em branco",
+    "blankEntryHint": "Texto, meta ou preencher depois",
+    "uploadEntryHint": "Áudio, imagem ou vídeo → editor",
+    "folders": {
+      "assign": "Atribuir pastas",
+      "none": "Nenhuma pasta disponível",
+      "newExtra": "Nova pasta extra",
+      "unfiled": "Sem pasta",
+      "extras": "Extras",
+      "namePlaceholder": "NOME PASTA",
+      "rename": "Renomear"
     }
   },
   "intel": {
@@ -522,22 +615,79 @@
       "saveShortcutHint": "⌘S ou ⌘Enter",
       "previewAsPlayer": "Ver como jogador",
       "previewClose": "Fechar prévia",
-      "previewUnavailable": "A prévia cobre texto, imagem e meta. Áudio e vídeo não têm prévia aqui."
+      "previewUnavailable": "A prévia cobre texto, imagem e meta. Áudio e vídeo não têm prévia aqui.",
+      "accessPoint": "Ponto de Acesso: {{id}}",
+      "tagEdit": "ATUALIZAÇÃO-DE-REGISTRO",
+      "tagNew": "NOVA-ENTRADA-DE-INTEL",
+      "leadEdit": "Ajustar",
+      "leadNew": "Injetar",
+      "newHint": "Upload e metadados no mesmo fluxo",
+      "titlePlaceholder": "NOME DA ENTRADA",
+      "noCampaign": "— Sem vínculo —",
+      "blockedSuffix": "(bloqueada)",
+      "idLabel": "Identificador ID (Permanente)",
+      "typeLabel": "Classificação de Tipo",
+      "levelLabel": "Nível de Autorização",
+      "bodyLabel": "Corpo do Documento Digital",
+      "media": "Mídia —",
+      "image": "Imagem",
+      "fileLinked": "Arquivo vinculado",
+      "uploading": "Enviando...",
+      "replaceFile": "Trocar Arquivo",
+      "uploadFile": "Upload de Arquivo",
+      "urlPlaceholder": "Ou cole a URL do arquivo...",
+      "youtubePreview": "Preview YouTube",
+      "systemMetadata": "Metadados Sistêmicos",
+      "npcPlaceholder": "Ex: Nil, LR...",
+      "author": "AUTOR / ORIGEM",
+      "authorPlaceholder": "Fonte ou artista",
+      "chapterPlaceholder": "Ex: Cap. 03",
+      "vhs": "VHS (Fita)",
+      "dvd": "DVD (Disco)",
+      "visualCategory": "CATEGORIA VISUAL",
+      "selectCategory": "— SELECIONAR —",
+      "secretSignal": "Sinal Sigiloso",
+      "abort": "Abortar Missão",
+      "submitEdit": "SINCRONIZAR ALTERAÇÕES",
+      "submitNew": "REGISTRAR DADO",
+      "category": {
+        "locais": "LOCAIS",
+        "pistas": "PISTAS",
+        "pessoas": "PESSOAS",
+        "itens": "ITENS"
+      }
     },
     "qr": {
       "title": "Gerar QR desta Intel",
       "copied": "✓ QR Code copiado para a área de transferência!",
-      "copyFail": "Falha ao copiar QR Code. Verifique as permissões."
+      "copyFail": "Falha ao copiar QR Code. Verifique as permissões.",
+      "tag": "ASSINATURA-DIGITAL-INTEL",
+      "titleLead": "Gerar QR desta",
+      "hint": "Valor = ID da intel · Para mapear QR físico errado → Conteúdo → QR & Links",
+      "uniqueId": "Identificador Único",
+      "copy": "Copiar",
+      "closeTerminal": "Fechar Terminal"
     },
     "export": {
-      "title": "Exportar Registro Mestre"
+      "title": "Exportar Registro Mestre",
+      "subtitle": "Cópia do IntelRegistry ({{n}} entradas)",
+      "titleLead": "Exportar",
+      "titleAccent": "Registro Mestre",
+      "copy": "COPIAR PARA ÁREA DE TRANSFERÊNCIA"
     },
     "catalog": {
       "preview": "Prévia",
       "duplicate": "Duplicar",
       "sort": {
         "default": "Ordem do catálogo"
-      }
+      },
+      "visible": "{{n}} visíveis",
+      "title": "Catálogo Intel",
+      "search": "BUSCAR INTEL…",
+      "empty": "Nenhum sinal de intel",
+      "completeMetadata": "Completar metadados →",
+      "edit": "Editar",
+      "removeFile": "Remover arquivo"
     },
     "dist": {
       "search": "LOCALIZAR NA BIBLIOTECA...",
@@ -545,11 +695,52 @@
       "videoTitle": "Transmissão de Vídeo",
       "videoSelected": "1 VÍDEO SELECIONADO",
       "selectVideo": "SELECIONE UM VÍDEO",
-      "error": "ERRO: Falha na operação."
+      "error": "ERRO: Falha na operação.",
+      "broadcastSent": "✓ Transmissão enviada para {{n}} agente(s).",
+      "linked": "✓ {{n}} item(s) vinculados.",
+      "selected": "{{n}} SELECIONADO(S)",
+      "destinations": "Destinos:",
+      "agentsSuffix": "agente(s)",
+      "transmitting": "TRANSMITINDO...",
+      "syncing": "SINCRONIZANDO...",
+      "grant": "CONCEDER INTEL",
+      "title": "Distribuir Intel",
+      "target": "Alvo:",
+      "autoUnlock": "Desbloquear automaticamente para quem ainda não possui",
+      "owned": "PRESENTE",
+      "empty": "Nenhum item no acervo",
+      "cancel": "CANCELAR"
     },
     "delete": {
       "storageCheckbox": "Apagar também o arquivo do Storage",
       "sharedFileWarning": "Outra intel usa este mesmo arquivo. Apagá-lo quebra essa intel."
+    },
+    "feedback": {
+      "removeFileBody": "Remover apenas o arquivo \"{{name}}\" do Storage? A entrada no catálogo também será removida.",
+      "fileRemoved": "✓ Arquivo de \"{{name}}\" removido.",
+      "removeBody": "Remover \"{{name}}\" do catálogo? Jogadores que já possuem o item mantêm no inventário.",
+      "removed": "✓ \"{{name}}\" removido do catálogo.",
+      "updated": "✓ \"{{name}}\" atualizado com sucesso.",
+      "registered": "✓ \"{{name}}\" registrado com sucesso.",
+      "selectMedia": "Selecione áudio, imagem ou vídeo.",
+      "uploadOk": "Arquivo enviado com sucesso.",
+      "uploadFail": "Falha no upload.",
+      "noStorageFile": "Este item não possui arquivo no Storage.",
+      "removeFileTitle": "Remover arquivo",
+      "removeFileFail": "Falha ao remover arquivo.",
+      "removeTitle": "Remover Intel",
+      "removeAction": "Remover",
+      "removeFail": "Falha ao remover item.",
+      "invalidYoutube": "URL do YouTube inválida.",
+      "youtubeLinked": "Link do YouTube vinculado.",
+      "required": "ID e Título são obrigatórios.",
+      "saveFail": "Falha ao persistir alterações no Firebase."
+    },
+    "level": {
+      "1": "RESTRITO",
+      "2": "CONFIDENCIAL",
+      "3": "SIGILOSO",
+      "4": "TOP SECRET"
     }
   },
   "accounts": {
@@ -624,7 +815,25 @@
       "charsLoadFail": "Falha ao carregar personagens."
     },
     "invite": "Convidar jogador",
-    "inviteHint": "Jogadores entram por convite: abra a missão, aba Equipe, e gere um link."
+    "inviteHint": "Jogadores entram por convite: abra a missão, aba Equipe, e gere um link.",
+    "summary": "{{accounts}} Contas • {{characters}} Personagens Ativos",
+    "loading": "Carregando Contas...",
+    "quickInsert": "INSERÇÃO RÁPIDA",
+    "newCharacterLead": "Novo",
+    "newCharacterAccent": "Personagem",
+    "createCharacter": "CRIAR",
+    "guidelinesLead": "Diretrizes da",
+    "guidelinesAccent": "Conta",
+    "notesPlaceholder": "Notas sobre este jogador...",
+    "suspendedReactivate": "⛔ CONTA SUSPENSA — CLIQUE PARA REATIVAR",
+    "suspend": "SUSPENDER CONTA",
+    "newPasswordPlaceholder": "NOVA SENHA SIGILOSA...",
+    "recruitTag": "RECRUTAMENTO-SINTÉTICO",
+    "newAccountLead": "Nova",
+    "newAccountAccent": "Conexão Mestra",
+    "uniqueId": "Identificador Único (ID)",
+    "uniqueIdPlaceholder": "ex: agt_silva",
+    "register": "REGISTRAR"
   },
   "squads": {
     "title": "Gerenciamento de Esquadrões RPG",
@@ -663,7 +872,14 @@
       "aliveOnlyTitle": "Condição de Distribuição",
       "aliveOnlyBody": "Distribuir apenas para agentes VIVOS no esquadrão? (Clique em confirmar para Apenas Vivos)",
       "aliveOnlyAction": "Apenas Vivos"
-    }
+    },
+    "members": "Membros do Esquadrão ({{n}})",
+    "agentCount": "{{n}} AGENTES",
+    "newSquad": "NOVO ESQUADRÃO",
+    "missionsHint": "Após criar o esquadrão, use o botão de missões no card para autorizar e designar missões.",
+    "addData": "ADD DATA",
+    "player": "JOGADOR:",
+    "confirmCreate": "CONFIRMAR REGISTRO"
   },
   "groupMissions": {
     "toast": {
@@ -697,7 +913,33 @@
     "spotifyPlaceholder": "https://open.spotify.com/playlist/...",
     "spotifyHint": "Cole o link da playlist do agente. Aceita links intl-pt e URI spotify:.",
     "spotifyClear": "Limpar",
-    "spotifyInvalid": "Link Spotify inválido"
+    "spotifyInvalid": "Link Spotify inválido",
+    "transferPanelBody": "Selecione a nova conta mestre que assumirá o controle de {{name}}.",
+    "archive": "Arquivar",
+    "unarchive": "Desarquivar",
+    "archived": "ARQUIVADO",
+    "master": "Mestre:",
+    "threatLevel": "Nível de Ameaça",
+    "identityStatus": "Status Identidade",
+    "statusEliminated": "ELIMINADO",
+    "statusMissing": "DESAPARECIDO",
+    "syncing": "SINC...",
+    "save": "SALVAR",
+    "linkedSquads": "Esquadrões Vinculados",
+    "noSquads": "Nenhum Esquadrão Vinculado",
+    "fieldActivity": "Atividade em Campo",
+    "listenTime": "Tempo Escuta",
+    "peakVolume": "Pico Volume",
+    "medals": "Medalhas Detectadas",
+    "grantMedal": "OUTORGAR MEDALHA",
+    "noMedals": "Nenhuma Medalha",
+    "grantIntel": "LIBERAR INTEL",
+    "evidenceVault": "Cofre de Evidências",
+    "totalRecords": "Registros Totais:",
+    "inventoryIdle": "Inventário Inativo",
+    "transferPanelTitle": "Transferir Personagem",
+    "transferSelect": "-- SELECIONE A CONTA DESTINO --",
+    "transferConfirm": "Confirmar Transferência"
   },
   "hardware": {
     "title": "Acesso & Hardware",
@@ -721,8 +963,22 @@
     "empty": "Nenhuma conta neste filtro",
     "toast": {
       "revokeDosFail": "Falha ao revogar DOS",
-      "revokeMacFail": "Falha ao revogar Mac"
-    }
+      "revokeMacFail": "Falha ao revogar Mac",
+      "dosRevoked": "DOS revogado: {{name}}",
+      "macRevoked": "Mac revogado: {{name}}",
+      "dosRevokedMany": "DOS revogado em {{n}}",
+      "macRevokedMany": "Mac revogado em {{n}}",
+      "dosGranted": "Acesso DOS liberado: {{name}}",
+      "macGranted": "Acesso Mac liberado: {{name}}",
+      "dosFail": "Falha ao alterar acesso DOS",
+      "macFail": "Falha ao alterar acesso Mac"
+    },
+    "selectAccount": "Selecionar conta",
+    "pushDosPending": "Push DOS pendente",
+    "pushMacPending": "Push Mac pendente",
+    "noActiveAgent": "Sem personagem ativo",
+    "pushDos": "Empurrar DOS",
+    "pushMac": "Empurrar Mac"
   },
   "reports": {
     "panorama": "Panorama Operacional",
@@ -771,7 +1027,21 @@
     "uniqueContent": "Conteúdos Únicos",
     "empty": "Sem dados registrados",
     "noRecords": "Sem registros",
-    "resetDone": "Reset Concluído"
+    "resetDone": "Reset Concluído",
+    "completed": "{{pct}}% Concluído",
+    "hourEvents": "{{hour}}h: {{n}} eventos",
+    "weekAgents": "Semana {{week}}: +{{n}} agentes",
+    "resetDoneBody": "✅ Painel de BI resetado com sucesso!",
+    "resetFail": "Falha ao resetar os dados. Verifique o console.",
+    "resetting": "Executando Reset...",
+    "resetAction": "Zerar Banco de Dados BI",
+    "active7d": "Ativos 7d",
+    "playEvents": "Eventos Play",
+    "timeline30d": "Atividade Temporal (30d)",
+    "topContent": "Top Conteúdo (Plays)",
+    "weeklyGrowth": "Crescimento de Rede (Semanal)",
+    "listenTime": "Tempo de Escuta",
+    "abandonRate": "Taxa de Abandono"
   },
   "logs": {
     "sessionId": "Identificador de Sessão",
@@ -810,7 +1080,16 @@
     "syncOk": "Sincronização",
     "connectionError": "Erro de Conexão",
     "criticalError": "Erro Crítico",
-    "serverFail": "Falha na comunicação com o servidor."
+    "serverFail": "Falha na comunicação com o servidor.",
+    "filteredCount": "{{shown}} de {{total}} Sinais Captados",
+    "anomalies": "{{n}} ANOMALIAS DETECTADAS",
+    "purged": "✓ {{n}} registros eliminados do servidor.",
+    "purgeFail": "Falha ao processar requisição de limpeza.",
+    "heading": "Fluxo de Telemetria em Tempo Real",
+    "exportJson": "Exportar JSON",
+    "processing": "PROCESSANDO...",
+    "purge": "Purgar Logs",
+    "footer": "Monitorando Atividade de Grid em Tempo Real"
   },
   "redirects": {
     "inject": "Injetar Novo Mapeamento",
@@ -828,7 +1107,23 @@
     "removeTitle": "Remover redirecionamento",
     "removeBody": "O código {{sourceId}} deixará de apontar para a intel de destino.",
     "removeAction": "Remover",
-    "removed": "Redirecionamento removido."
+    "removed": "Redirecionamento removido.",
+    "activeCount": "{{n}} MAPEAMENTOS ATIVOS NO GRID",
+    "embeddedHint": "Mapear QR físico → intel · {{n}} mapeamentos ativos",
+    "saved": "Mapeamento sintonizado.",
+    "saveFail": "Falha ao salvar redirecionamento.",
+    "restoreFail": "Falha ao restaurar redirecionamento.",
+    "removeFail": "Falha ao remover redirecionamento.",
+    "heading": "Interface de Redirecionamento de Sinal QR",
+    "sourceId": "ID ORIGEM (QR FÍSICO)",
+    "sourcePlaceholder": "EX: IJZ0IE...",
+    "targetId": "ID DESTINO (DADO CORRETO)",
+    "targetPlaceholder": "EX: TAPE-ID-123...",
+    "notePlaceholder": "MOTIVO DO REDIRECIONAMENTO...",
+    "syncing": "SINC DADOS...",
+    "search": "LOCALIZAR VETOR...",
+    "synced": "SINC:",
+    "deleteTitle": "ELIMINAR MAPEAMENTO"
   },
   "achievements": {
     "title": "Catálogo Global de Conquistas",
@@ -866,7 +1161,54 @@
     "firstCreateTitle": "Importar sugestões antes",
     "firstCreateBody": "O catálogo ainda usa as sugestões locais. A primeira conquista salva no Firestore passa a ser o catálogo inteiro e as sugestões somem da lista. Importar as sugestões e criar a nova conquista em seguida?",
     "firstCreateAction": "Importar e criar",
-    "duplicate": "Duplicar"
+    "duplicate": "Duplicar",
+    "rule": {
+      "manual": "Manual (só ADM)",
+      "audioTapeCount": "Contagem de fitas AUDIO",
+      "listenTime": "Tempo de escuta (s)",
+      "secretTape": "Intel secreto",
+      "loreKeyword": "Keyword de lore",
+      "rapidScan": "Scans rápidos",
+      "mechanics": "Stat >= N",
+      "flag": "Flag (stat >= 1)",
+      "allFlags": "Todas as flags"
+    },
+    "category": {
+      "progression": "Progressão",
+      "exploration": "Exploração",
+      "lore": "Lore",
+      "mechanics": "Mecânica",
+      "honor": "Honra"
+    },
+    "tier": {
+      "common": "Comum",
+      "rare": "Rara",
+      "legendary": "Lendária"
+    },
+    "platform": {
+      "walkman": "Walkman",
+      "nokia": "Nokia",
+      "global": "Agência"
+    },
+    "editor": {
+      "titleEdit": "Editar conquista",
+      "titleNew": "Nova conquista",
+      "photo": "Foto",
+      "title": "Título",
+      "description": "Descrição",
+      "condition": "Condição (texto UI)",
+      "iconUrl": "URL do ícone",
+      "category": "Categoria",
+      "secret": "Secreta",
+      "platforms": "Plataformas",
+      "missions": "Missões",
+      "unlockRule": "Regra de desbloqueio",
+      "count": "Contagem",
+      "seconds": "Segundos",
+      "target": "Alvo",
+      "enabled": "Ativa"
+    },
+    "ruleLabel": "rule:"
   },
   "npcSms": {
     "title": "Catálogo SMS / NPCs",
@@ -936,7 +1278,11 @@
     "firstCreateTitle": "Importar sugestões antes",
     "firstCreateBody": "O catálogo ainda usa os NPCs e diálogos sugeridos. O primeiro registro salvo no Firestore substitui as sugestões, que somem da lista. Importar as sugestões e criar o novo registro em seguida?",
     "firstCreateAction": "Importar e criar",
-    "duplicate": "Duplicar"
+    "duplicate": "Duplicar",
+    "dist": {
+      "agentFallback": "Agente",
+      "noPhone": "(Sem Telefone)"
+    }
   },
   "jukebox": {
     "title": "Interface de Broadcast Jukebox",
@@ -956,7 +1302,21 @@
     "removeBody": "Remover \"{{title}}\" da jukebox?",
     "removeAction": "Remover",
     "removeFail": "Não foi possível remover a faixa.",
-    "removeOrphan": "Faixa removida, mas o arquivo não foi apagado do Storage: {{path}}"
+    "removeOrphan": "Faixa removida, mas o arquivo não foi apagado do Storage: {{path}}",
+    "trackCount": "{{n}} FAIXAS NO BUFFER",
+    "stopped": "PARADO",
+    "looping": "LOOP ATIVO",
+    "playing": "TOCANDO",
+    "paused": "PAUSADO",
+    "youtubeStream": "TRANSMISSÃO YOUTUBE",
+    "localStream": "STREAM ÁUDIO LOCAL",
+    "selectTrack": "SELECIONE FAIXA PARA INICIAR TRANSMISSÃO",
+    "or": "OU",
+    "addFromLibrary": "ADICIONAR DA BIBLIOTECA DE MÍDIA",
+    "localAudio": "ÁUDIO LOCAL",
+    "currentTrack": "FAIXA ATUAL:",
+    "inactive": "TRANSMISSÃO INATIVA",
+    "state": "ESTADO:"
   },
   "scope": {
     "label": "Filtrar por missão",
@@ -988,7 +1348,8 @@
     "role": {
       "owner": "Dono",
       "cogm": "Co-mestre"
-    }
+    },
+    "suggestedName": "Mesa de {{name}}"
   },
   "apps": {
     "body": "Ligue os mini-apps que esta missão usa. Desligado, o jogador da campanha não vê o atalho e o mestre não consegue abrir a tela para ele.",
@@ -1117,7 +1478,15 @@
   },
   "common": {
     "copySuffix": "(cópia)",
-    "undo": "Desfazer"
+    "undo": "Desfazer",
+    "cancel": "Cancelar",
+    "saving": "Salvando…",
+    "save": "Salvar",
+    "system": "SISTEMA",
+    "error": "Erro",
+    "success": "Sucesso",
+    "savingDots": "Salvando...",
+    "close": "Fechar"
   },
   "draft": {
     "*": "(já registradas em A3)",
@@ -1223,7 +1592,18 @@
       "deleteTitle": "Apagar modelo",
       "deleteBody": "Excluir o modelo \"{{name}}\"? Sessões já criadas mantêm seu próprio snapshot.",
       "importInvalid": "Arquivo JSON inválido para modelo do Oráculo (são necessárias ao menos 2 fichas).",
-      "importReady": "Modelo importado no editor. Revise e clique em Salvar."
+      "importReady": "Modelo importado no editor. Revise e clique em Salvar.",
+      "presetSummary": "{{sheets}} fichas · {{questions}} perg. · {{words}} pal.",
+      "aiFormatTitle": "Copia o formato canônico em Markdown para gerar modelos por IA e importar diretamente",
+      "aiFormat": "Modelo p/ IA (.md)",
+      "importTitle": "Importar modelo completo em .md, .json, .txt ou .pdf",
+      "importAction": "Importar (.md / .json / .txt / .pdf)",
+      "startFromPreset": "Começar de template",
+      "newBlank": "Novo modelo (do zero)",
+      "presetsHint": "Escolha um modelo pronto para personalizar ou inicie uma matriz em branco. Todas as fichas, perguntas e palavras ficam 100% editáveis na sua pasta.",
+      "use": "Usar →",
+      "positional": "· Posicional",
+      "exportMd": "Exportar modelo em Markdown (.md)"
     },
     "editor": {
       "untitled": "Novo Modelo",
@@ -1325,7 +1705,27 @@
       "errNeedQuestionsOrWords": "Adicione ao menos 1 pergunta ou exija ao menos 1 palavra-chave.",
       "errWordCount": "Palavras exigidas não pode superar o total de palavras cadastradas.",
       "errQuestion": "Cada pergunta precisa de enunciado e ao menos 2 alternativas.",
-      "errOption": "Cada alternativa precisa de texto e apontar ao menos uma ficha (ou peso decimal)."
+      "errOption": "Cada alternativa precisa de texto e apontar ao menos uma ficha (ou peso decimal).",
+      "missionRequired": "Todo Oráculo deve estar vinculado a pelo menos uma missão. Selecione uma missão existente ou crie uma nova missão.",
+      "missionLabel": "Missão vinculada ao Oráculo (obrigatório) *",
+      "missionHint": "Todo Oráculo deve pertencer a pelo menos uma missão. Os personagens criados ao responder o Oráculo já nascem com acesso à missão vinculada.",
+      "createMissionOn": "Criar nova missão: ativo",
+      "createMission": "Criar nova missão",
+      "createMissionName": "Nome da nova missão a criar *",
+      "positionalWeights": "Pesos posicionais de palavras (1ª, 2ª, 3ª... — opcional)",
+      "positionalWeightsPlaceholder": "Ex.: 1.1600, 1.0800, 1.0400, 1.0200, 1.0100",
+      "matchBonus": "Bônus cumulativo por acertos (opcional, ex.: 2:0.25, 3:0.75)",
+      "matchBonusPlaceholder": "Ex.: 2:0.2500, 3:0.7500",
+      "fieldText": "Texto",
+      "fieldParagraph": "Parágrafo",
+      "fieldNumber": "Número",
+      "value": "Valor",
+      "note": "Obs.",
+      "itemName": "Nome",
+      "category": "Categoria",
+      "cost": "Custo",
+      "newSheetName": "Ficha {{n}}",
+      "newFieldLabel": "Campo {{n}}"
     },
     "toast": {
       "sessionCreated": "Sessão criada com {{count}} códigos.",
@@ -1343,6 +1743,20 @@
       "saveFail": "Erro ao salvar modelo.",
       "templateDeleted": "Modelo excluído.",
       "deleteFail": "Erro ao excluir modelo."
+    },
+    "panel": {
+      "imported": "Modelo importado ({{sheets}} fichas, {{questions}} perg., {{words}} pal.). Revise e salve.",
+      "importedWarnings": "Modelo importado ({{sheets}} fichas, {{questions}} perg., {{words}} pal.) com {{warnings}} aviso(s). Revise antes de salvar.",
+      "formatCopied": "Formato canônico (.md) copiado! Cole na sua IA para gerar o questionário e importe o arquivo."
+    },
+    "newMission": {
+      "nameRequired": "Informe o nome da nova missão para vincular o Oráculo.",
+      "linkRequired": "Todo Oráculo deve estar vinculado a uma missão.",
+      "linkedLabel": "Missão vinculada *",
+      "createOption": "+ Criar nova missão agora...",
+      "name": "Nome da nova missão *",
+      "namePlaceholder": "Ex.: Convergência Macabra",
+      "createHint": "A missão será criada automaticamente na sua pasta e todo jogador que responder este Oráculo terá o personagem criado já com acesso liberado a ela."
     }
   }
 }

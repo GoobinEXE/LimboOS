@@ -1,14 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ACHIEVEMENT_CATEGORY_LABELS,
-  ACHIEVEMENT_TIER_LABELS,
-  PLATFORM_LABELS,
   groupAchievementsByCategory,
   achievementFromDef,
   type AchievementCategory,
   type AchievementTier,
 } from '../../services/AchievementManager';
+import { ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_TIER_LABELS, PLATFORM_LABELS } from '../lib/achievementLabels';
 import type { AchievementDef } from '../../types/achievement';
 import { useAchievementCatalog } from '../../hooks/useAchievementCatalog';
 import { achievementCatalogService } from '../../services/AchievementCatalogService';
@@ -187,8 +185,8 @@ export default function AchievementsPanel({
         </div>
       )}
 
-      <div className="bg-surface-container-low rounded-sm flex flex-col h-[550px] machined-edge overflow-hidden relative">
-        <div className="p-6 border-b border-primary/10 bg-black/40 flex flex-col gap-4 relative z-10">
+      <div className="bg-surface-container-low rounded-sm flex flex-col lg:h-[550px] machined-edge overflow-hidden relative">
+        <div className="p-4 lg:p-6 border-b border-primary/10 bg-black/40 flex flex-col gap-4 relative z-10">
           <div className="flex justify-between items-center gap-4 flex-wrap">
             <div className="relative w-full max-w-md">
               <MIcon name="search" className="absolute left-4 top-1/2 -translate-y-1/2 text-ash-700 text-sm" />
@@ -262,7 +260,7 @@ export default function AchievementsPanel({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-8 bg-black/20 custom-scrollbar relative z-10 space-y-8">
+        <div className="flex-1 lg:overflow-y-auto p-4 lg:p-8 bg-black/20 custom-scrollbar relative z-10 space-y-8">
           {filteredDefs.length === 0 && (
             <div className="p-24 text-center text-ash-500 flex flex-col items-center">
               <MIcon name="search_off" className="text-6xl mb-4 text-ash-700" />
@@ -283,7 +281,7 @@ export default function AchievementsPanel({
           {groups.map((group) => (
             <div key={group.category} className="space-y-4">
               <h3 className="text-[10px] font-black uppercase tracking-[0.12em] text-ash-500">
-                {group.label} // {group.defs.length}
+                {ACHIEVEMENT_CATEGORY_LABELS[group.category]} // {group.defs.length}
               </h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {group.defs.map((ach) => (
@@ -354,7 +352,7 @@ export default function AchievementsPanel({
                           {ach.unlockCondition}
                         </p>
                         <p className="text-[10px] text-ash-700 mt-1 font-mono uppercase">
-                          rule: {ach.rule.type}
+                          {t('achievements.ruleLabel')} {ach.rule.type}
                         </p>
                       </div>
                     </div>

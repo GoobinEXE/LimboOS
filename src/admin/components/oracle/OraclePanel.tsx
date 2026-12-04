@@ -140,11 +140,20 @@ export default function OraclePanel({
       setEditingTemplate(result.template);
       if (result.warnings.length > 0) {
         toast.info(
-          `Modelo importado (${result.template.sheets.length} fichas, ${result.template.questions.length} perg., ${result.template.syncWords.length} pal.) com ${result.warnings.length} aviso(s). Revise antes de salvar.`,
+          t('oracle.panel.importedWarnings', {
+            sheets: result.template.sheets.length,
+            questions: result.template.questions.length,
+            words: result.template.syncWords.length,
+            warnings: result.warnings.length,
+          }),
         );
       } else {
         toast.success(
-          `Modelo importado (${result.template.sheets.length} fichas, ${result.template.questions.length} perg., ${result.template.syncWords.length} pal.). Revise e salve.`,
+          t('oracle.panel.imported', {
+            sheets: result.template.sheets.length,
+            questions: result.template.questions.length,
+            words: result.template.syncWords.length,
+          }),
         );
       }
     } catch (err) {
@@ -201,7 +210,7 @@ export default function OraclePanel({
           onDelete={(tpl) => void handleDeleteTemplate(tpl)}
           onImportFile={(file) => void handleImportFile(file)}
           onCopyAiPrompt={() =>
-            toast.success('Formato canônico (.md) copiado! Cole na sua IA para gerar o questionário e importe o arquivo.')
+            toast.success(t('oracle.panel.formatCopied'))
           }
         />
       ) : scopedSessions.length === 0 ? (

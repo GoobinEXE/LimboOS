@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { useOverlay } from '../../lib/overlayStack';
 import { BarChart3, ChevronDown, Download, KeyRound, Lock, ShieldAlert, Trash2, Users, X } from 'lucide-react';
 import { EASE_OUT } from '../../lib/motion';
 import {
@@ -53,6 +54,7 @@ function SecurityPanel({ onClose, displayName }: { onClose: () => void; displayN
   const [busy, setBusy] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const previousFocus = useRef<HTMLElement | null>(null);
+  useOverlay(true, () => !busy && onClose(), { id: 'account-security' });
 
   useEffect(() => {
     previousFocus.current = document.activeElement as HTMLElement | null;
@@ -108,7 +110,7 @@ function SecurityPanel({ onClose, displayName }: { onClose: () => void; displayN
             onClick={onClose}
             disabled={busy}
             aria-label={t('accountSecurity.close')}
-            className="w-9 h-9 rounded-control bg-surface-panel flex items-center justify-center text-ash-400 hover:text-white transition-colors disabled:opacity-50"
+            className="tap-target w-9 h-9 rounded-control bg-surface-panel flex items-center justify-center text-ash-400 hover:text-white transition-colors disabled:opacity-50"
           >
             <X size={16} />
           </button>

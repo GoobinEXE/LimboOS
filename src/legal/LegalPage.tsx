@@ -24,11 +24,11 @@ export default function LegalPage({ kind }: { kind: LegalDocKind }) {
     <div className="min-h-dvh w-full overflow-y-auto bg-surface text-ash-200">
       <header className="sticky top-0 z-10 bg-surface/95 backdrop-blur border-b border-border-subtle pt-[env(safe-area-inset-top)]">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
-          <Link to="/" className="inline-flex items-center gap-2 text-sm text-ash-400 hover:text-bone transition-colors">
+          <Link to="/" className="tap-target inline-flex items-center gap-2 text-sm text-ash-400 hover:text-bone transition-colors">
             <ArrowLeft size={16} aria-hidden />
             {t('legal.page.back')}
           </Link>
-          <Link to={LEGAL_PATHS[other]} className="text-sm text-accent hover:text-primary">
+          <Link to={LEGAL_PATHS[other]} className="tap-target text-sm text-accent hover:text-primary">
             {t(`legal.${other}.title`)}
           </Link>
         </div>

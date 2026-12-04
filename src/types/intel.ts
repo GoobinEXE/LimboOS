@@ -24,13 +24,6 @@ export type VideoFormat = 'DVD' | 'VHS';
  */
 export type AccessLevel = 1 | 2 | 3 | 4;
 
-export const ACCESS_LEVEL_LABELS: Record<AccessLevel, string> = {
-  1: 'RESTRITO',
-  2: 'CONFIDENCIAL',
-  3: 'SIGILOSO',
-  4: 'TOP SECRET',
-};
-
 /**
  * Categorias visuais para itens do tipo VISUAL (mapeado a partir de GalleryCategory).
  */

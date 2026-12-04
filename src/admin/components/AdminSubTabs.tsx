@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion } from 'motion/react';
 import { ADMIN_SPRING_INDICATOR } from '../lib/motion';
 import MIcon from './MIcon';
@@ -36,6 +36,14 @@ export default function AdminSubTabs<T extends string>({
 }: AdminSubTabsProps<T>) {
   const listRef = useRef<HTMLDivElement>(null);
 
+  // No celular a lista rola numa linha só: a aba ativa nunca fica escondida
+  useEffect(() => {
+    const list = listRef.current;
+    const tab = list?.querySelector<HTMLElement>(`[data-tab-id="${active}"]`);
+    if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
+    list.scrollTo({ left: tab.offsetLeft - (list.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+  }, [active]);
+
   const focusTab = (index: number) => {
     const next = tabs[(index + tabs.length) % tabs.length];
     listRef.current?.querySelector<HTMLButtonElement>(`[data-tab-id="${next.id}"]`)?.focus();
@@ -56,7 +64,7 @@ export default function AdminSubTabs<T extends string>({
       role="tablist"
       aria-label={ariaLabel}
       onKeyDown={onKeyDown}
-      className="flex flex-wrap items-end gap-1 border-b border-seam"
+      className="relative flex items-end gap-1 -mx-4 px-4 overflow-x-auto overscroll-x-contain no-scrollbar border-b border-seam sm:mx-0 sm:px-0 lg:flex-wrap lg:overflow-visible"
     >
       {tabs.map((tab) => {
         const isActive = active === tab.id;
@@ -71,7 +79,7 @@ export default function AdminSubTabs<T extends string>({
             tabIndex={isActive ? 0 : -1}
             title={tab.title}
             onClick={() => !tab.disabled && onChange(tab.id)}
-            className={`relative flex items-center gap-2 h-10 px-4 text-[10px] font-display font-bold tracking-[0.1em] uppercase rounded-t-inset transition-colors ${
+            className={`relative shrink-0 whitespace-nowrap flex items-center gap-2 h-11 lg:h-10 px-3 lg:px-4 text-[11px] lg:text-[10px] font-display font-bold tracking-[0.1em] uppercase rounded-t-inset transition-colors ${
               isActive
                 ? 'text-primary'
                 : tab.disabled
@@ -84,7 +92,7 @@ export default function AdminSubTabs<T extends string>({
             {isActive && (
               <motion.span
                 layoutId={indicatorId}
-                className="absolute left-2 right-2 -bottom-px h-0.5 bg-accent"
+                className="absolute left-2 right-2 bottom-0 lg:-bottom-px h-0.5 bg-accent"
                 transition={ADMIN_SPRING_INDICATOR}
               />
             )}

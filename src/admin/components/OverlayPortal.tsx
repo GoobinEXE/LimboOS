@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useOverlay } from '../../lib/overlayStack';
 import { useAdminPanelActive } from './AdminTabPanel';
 
 /** Overlays visíveis, do mais antigo ao mais recente: só o do topo responde ao Esc. */
@@ -40,6 +41,10 @@ export default function OverlayPortal({
   onCloseRef.current = onClose;
   const stackToken = useRef({}).current;
 
+  // Voltar do Android e gesto de borda do iOS fecham o overlay em vez de navegar por baixo.
+  // Sem onClose (salvando), o gesto é consumido e nada fecha.
+  useOverlay(visible, () => onCloseRef.current?.(), { id: 'admin-overlay' });
+
   useEffect(() => {
     if (!visible) return;
     const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -68,7 +73,7 @@ export default function OverlayPortal({
   if (!panelActive) return null;
   if (!open && !withExitAnimation) return null;
   return createPortal(
-    <div ref={rootRef} className="contents">
+    <div ref={rootRef} className="contents" data-admin-overlay>
       {children}
     </div>,
     document.body

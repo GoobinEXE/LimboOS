@@ -1,4 +1,4 @@
-package com.limboos.limboOs;
+package com.darkroom.limboos;
 
 import com.getcapacitor.BridgeActivity;
 

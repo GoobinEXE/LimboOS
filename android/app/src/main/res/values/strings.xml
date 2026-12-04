@@ -2,6 +2,6 @@
 <resources>
     <string name="app_name">LimboOS</string>
     <string name="title_activity_main">LimboOS</string>
-    <string name="package_name">com.limboos.limboOs</string>
-    <string name="custom_url_scheme">com.limboos.limboOs</string>
+    <string name="package_name">com.darkroom.limboos</string>
+    <string name="custom_url_scheme">com.darkroom.limboos</string>
 </resources>

@@ -3,13 +3,12 @@ import type { CapacitorConfig } from '@capacitor/cli';
 /**
  * Shell nativo (iOS/Android) do LimboOS.
  *
- * O appId reaproveita os apps já registrados no projeto Firebase hub-rpg-5f3e2
- * (os mesmos do app Flutter legado em mobile/), então GoogleService-Info.plist
- * e google-services.json existentes servem sem novo registro.
- * Os dois arquivos ficam fora do git (.gitignore).
+ * O appId tem registro próprio no projeto Firebase hub-rpg-5f3e2 ("LimboOS iOS" e
+ * "LimboOS Android"). Os arquivos do app Flutter legado em mobile/ não servem aqui.
+ * GoogleService-Info.plist e google-services.json ficam fora do git (.gitignore).
  */
 const config: CapacitorConfig = {
-  appId: 'com.limboos.limboOs',
+  appId: 'com.darkroom.limboos',
   appName: 'LimboOS',
   webDir: 'backend/dist',
   // Mesma cor da abertura (#090A0C): o WebView não mostra um quadro vazio

@@ -185,7 +185,7 @@ Após alterações de código, rode `npm run lint` no escopo alterado (ou no pro
 
 ## App nativo (Capacitor)
 
-- `capacitor.config.ts` usa o appId `com.limboos.limboOs`, o mesmo dos apps já registrados no Firebase. `GoogleService-Info.plist` (`ios/App/App/`) e `google-services.json` (`android/app/`) ficam fora do git; copie de `mobile/` ou baixe do console.
+- `capacitor.config.ts` usa o appId `com.darkroom.limboos`, registrado no Firebase como "LimboOS iOS" e "LimboOS Android". `GoogleService-Info.plist` (`ios/App/App/`) e `google-services.json` (`android/app/`) ficam fora do git; baixe com `firebase apps:sdkconfig` ou do console (os de `mobile/` são do app antigo).
 - Código que depende de plataforma passa por `src/lib/native/` e carrega plugins com `import()` atrás de `isNative()`, para o bundle web não mudar. Feedback tátil usa `haptic()`, nunca `navigator.vibrate`.
 - Login Google/Apple no app usa `@capacitor-firebase/authentication` com `skipNativeAuth` e `signInWithCredential`; `onAuthStateChanged` do SDK web continua sendo a fonte da sessão.
 - **Voltar:** o botão do Android e o gesto da borda esquerda no iOS (`edgeSwipeBack.ts`) passam por `goBackInApp` (`src/lib/native/goBack.ts`), que fecha o overlay do topo ou volta no histórico. Diálogo, gaveta ou leitor novo precisa de `useOverlay` (`src/lib/overlayStack.ts`) ou, no admin, de `OverlayPortal`; sem isso o voltar navega por baixo dele. `data-edge-swipe="off"` desliga o gesto numa área.

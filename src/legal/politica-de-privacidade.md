@@ -50,12 +50,12 @@ Não vendemos dados pessoais e não os usamos para publicidade.
 - **Apple e Google, como provedores de login:** quando você escolhe entrar com eles.
 - **Have I Been Pwned (Pwned Passwords):** ao criar ou trocar a senha, o app calcula um resumo criptográfico (SHA-1) da senha no seu aparelho e envia só os 5 primeiros caracteres desse resumo, para conferir se a senha aparece em vazamentos conhecidos. A senha e o resumo completo nunca saem do aparelho, e a consulta não leva e-mail nem identificador da conta.
 - **Google reCAPTCHA:** na tela de cadastro, a caixa "Não sou um robô" envia ao Google dados técnicos do navegador e do aparelho (como endereço IP, tipo de navegador e interação com a página) para diferenciar pessoas de robôs e evitar contas falsas. O uso desses dados pelo Google segue a [Política de Privacidade](https://policies.google.com/privacy) e os [Termos](https://policies.google.com/terms) do Google.
-- **Resend:** serviço que envia o código de verificação do cadastro. Recebe só o e-mail de destino e o conteúdo da mensagem.
+- **Gmail (Google) ou Resend:** serviços que enviam o código de verificação do cadastro, um por vez. Recebem só o e-mail de destino e o conteúdo da mensagem.
 - **Autoridades:** quando houver ordem judicial ou obrigação legal.
 
 ## 5. Transferência internacional
 
-Os servidores do Google Cloud usados pelo LimboOS, o Google reCAPTCHA e o Resend podem ficar fora do Brasil, inclusive nos Estados Unidos. A transferência segue o art. 33 da LGPD, apoiada nas cláusulas contratuais de proteção de dados oferecidas por esses serviços.
+Os servidores do Google Cloud usados pelo LimboOS, o Google reCAPTCHA, o Gmail e o Resend podem ficar fora do Brasil, inclusive nos Estados Unidos. A transferência segue o art. 33 da LGPD, apoiada nas cláusulas contratuais de proteção de dados oferecidas por esses serviços.
 
 ## 6. Por quanto tempo guardamos
 

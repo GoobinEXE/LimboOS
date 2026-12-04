@@ -76,6 +76,8 @@ const RecaptchaBox = forwardRef<RecaptchaHandle, { onToken: (token: string | nul
         widget.current = g.render(box.current, {
           sitekey: SITE_KEY,
           theme: 'dark',
+          // A caixa normal tem 304 px fixos e vazaria do cartão em telas estreitas.
+          size: box.current.clientWidth < 304 ? 'compact' : 'normal',
           callback: (token: string) => onTokenRef.current(token),
           'expired-callback': () => onTokenRef.current(null),
           'error-callback': () => onTokenRef.current(null),
@@ -93,7 +95,8 @@ const RecaptchaBox = forwardRef<RecaptchaHandle, { onToken: (token: string | nul
   return (
     <div className="space-y-2">
       <div
-        className="min-h-[78px]"
+        // O iframe do Google é claro: herdar o color-scheme escuro da página pinta uma borda branca nele.
+        className="min-h-[78px] [color-scheme:light]"
         ref={box}
         aria-label={t('auth.captcha.label')}
       />

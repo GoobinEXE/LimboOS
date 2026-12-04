@@ -45,7 +45,8 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
   /** Depois do formulário, o passo do código enviado ao e-mail. */
   const [step, setStep] = useState<'form' | 'code'>('form');
   const [sentTo, setSentTo] = useState('');
-  const [cooldown, setCooldown] = useState(0);
+  /** Horário em que outro código pode ser pedido; em horário, a contagem sobrevive ao app em segundo plano. */
+  const [resendAt, setResendAt] = useState(0);
 
   const evaluation = useMemo(() => evaluatePassword(password, [name, email]), [password, name, email]);
 
@@ -124,7 +125,7 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
       return;
     }
     setSentTo(email.trim().toLowerCase());
-    setCooldown(sent.cooldownSeconds);
+    setResendAt(Date.now() + sent.cooldownSeconds * 1000);
     setStep('code');
   };
 
@@ -167,8 +168,12 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
     setBusy(true);
     const sent = await requestSignupCode(sentTo, token);
     setBusy(false);
-    if (!sent.ok) return (sent as Extract<typeof sent, { ok: false }>).message;
-    setCooldown(sent.cooldownSeconds);
+    if (!sent.ok) {
+      const fail = sent as Extract<typeof sent, { ok: false }>;
+      if (fail.error === 'cooldown') setResendAt(Date.now() + (fail.retryAfterSeconds ?? 60) * 1000);
+      return fail.error === 'send_failed' ? t('auth.signupCode.resendFailed') : fail.message;
+    }
+    setResendAt(Date.now() + sent.cooldownSeconds * 1000);
     return null;
   };
 
@@ -179,8 +184,7 @@ export default function SignUpView({ busy, setBusy, onSuccess, onGoToSignIn }: S
       <SignupCodeStep
         email={sentTo}
         busy={busy}
-        cooldown={cooldown}
-        setCooldown={setCooldown}
+        resendAt={resendAt}
         onSubmit={createWithCode}
         onResend={resend}
         onBack={() => setStep('form')}
@@ -344,20 +348,36 @@ function DocLink({ onClick, read, children }: { onClick: () => void; read: boole
   );
 }
 
-/** Passo do código de 6 dígitos enviado ao e-mail, com reenvio protegido por reCAPTCHA. */
+/** Segundos até o horário dado, atualizados na tela. */
+function useSecondsUntil(deadline: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    setNow(Date.now());
+    if (deadline <= Date.now()) return;
+    const id = window.setInterval(() => {
+      setNow(Date.now());
+      if (Date.now() >= deadline) window.clearInterval(id);
+    }, 500);
+    return () => window.clearInterval(id);
+  }, [deadline]);
+  return Math.max(0, Math.ceil((deadline - now) / 1000));
+}
+
+/**
+ * Passo do código de 6 dígitos enviado ao e-mail. O reCAPTCHA aqui só libera o botão
+ * de reenvio: marcar a caixa não envia e-mail nem cria a conta.
+ */
 function SignupCodeStep({
   email,
   busy,
-  cooldown,
-  setCooldown,
+  resendAt,
   onSubmit,
   onResend,
   onBack,
 }: {
   email: string;
   busy: boolean;
-  cooldown: number;
-  setCooldown: React.Dispatch<React.SetStateAction<number>>;
+  resendAt: number;
   onSubmit: (code: string) => Promise<string | null>;
   onResend: (captchaToken: string) => Promise<string | null>;
   onBack: () => void;
@@ -367,6 +387,8 @@ function SignupCodeStep({
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [resending, setResending] = useState(false);
+  const [resendToken, setResendToken] = useState<string | null>(null);
+  const cooldown = useSecondsUntil(resendAt);
   const captcha = useRef<RecaptchaHandle>(null);
   const input = useRef<HTMLInputElement>(null);
 
@@ -374,11 +396,24 @@ function SignupCodeStep({
     input.current?.focus();
   }, []);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const id = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => window.clearTimeout(id);
-  }, [cooldown, setCooldown]);
+  const resend = async () => {
+    if (!resendToken || busy || cooldown > 0) return;
+    setResending(true);
+    setError(null);
+    setNotice(null);
+    const problem = await onResend(resendToken);
+    setResending(false);
+    // O token vale uma vez só: o próximo reenvio pede a caixa de novo.
+    captcha.current?.reset();
+    setResendToken(null);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setCode('');
+    setNotice(t('auth.signupCode.resent', { email }));
+    input.current?.focus();
+  };
 
   const submit = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -388,6 +423,7 @@ function SignupCodeStep({
       return;
     }
     setError(null);
+    setNotice(null);
     const problem = await onSubmit(code);
     if (problem) {
       setError(problem);
@@ -436,28 +472,23 @@ function SignupCodeStep({
         {t('auth.signupCode.create')}
       </SubmitButton>
 
-      <div className="rounded-card bg-surface-sunken/60 shadow-hairline px-4 py-3.5 space-y-3">
-        <p className="text-xs leading-relaxed text-ash-400">{t('auth.signupCode.resendHint')}</p>
-        <RecaptchaBox
-          ref={captcha}
-          onToken={async (token) => {
-            if (!token) return;
-            if (cooldown > 0) {
-              setError(t('auth.signupCode.wait', { seconds: cooldown }));
-              captcha.current?.reset();
-              return;
-            }
-            setResending(true);
-            setError(null);
-            setNotice(null);
-            const problem = await onResend(token);
-            setResending(false);
-            captcha.current?.reset();
-            if (problem) setError(problem);
-            else setNotice(t('auth.signupCode.resent', { email }));
-          }}
-        />
-        {cooldown > 0 && <p className="text-xs text-ash-500">{t('auth.signupCode.wait', { seconds: cooldown })}</p>}
+      <div className="space-y-3 pt-1">
+        <p className="text-sm leading-relaxed text-ash-400">
+          {t(cooldown > 0 ? 'auth.signupCode.resendWaitHint' : 'auth.signupCode.resendHint')}
+        </p>
+        {cooldown === 0 && <RecaptchaBox ref={captcha} onToken={setResendToken} />}
+        <button
+          type="button"
+          onClick={resend}
+          disabled={busy || cooldown > 0 || !resendToken}
+          className="w-full min-h-12 rounded-card bg-surface-sunken shadow-hairline px-4 text-sm font-semibold tabular-nums text-bone active:bg-surface-sunken/60 disabled:text-ash-500"
+        >
+          {resending
+            ? t('auth.signupCode.sending')
+            : cooldown > 0
+              ? t('auth.signupCode.resendIn', { time: `${Math.floor(cooldown / 60)}:${String(cooldown % 60).padStart(2, '0')}` })
+              : t('auth.signupCode.resend')}
+        </button>
       </div>
 
       <button type="button" onClick={onBack} disabled={busy} className="inline-flex items-center gap-2 text-sm text-ash-400 hover:text-bone disabled:opacity-50">

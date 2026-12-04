@@ -39,3 +39,6 @@ service-account.json
 # Análise de bundle (npm run analyze)
 stats.html
 dist-stats/
+
+# Pacotes gerados por scripts/release-ios.sh
+/release/

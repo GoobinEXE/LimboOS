@@ -290,7 +290,7 @@ export async function signInWithEmail(identifier: string, password: string): Pro
 
 export type SignupCodeResult =
   | { ok: true; cooldownSeconds: number }
-  | { ok: false; error: 'captcha' | 'cooldown' | 'too_many' | 'invalid_email' | 'not_configured' | 'network' | 'unknown'; message: string; retryAfterSeconds?: number };
+  | { ok: false; error: 'captcha' | 'cooldown' | 'too_many' | 'invalid_email' | 'not_configured' | 'send_failed' | 'network' | 'unknown'; message: string; retryAfterSeconds?: number };
 
 /**
  * Primeiro passo do cadastro: confere o reCAPTCHA no servidor e manda o código de 6
@@ -318,7 +318,7 @@ export async function requestSignupCode(email: string, captchaToken: string): Pr
     if (reason === 'email-not-configured' || reason === 'captcha-not-configured') {
       return { ok: false, error: 'not_configured', message: t('auth.signupCode.error.notConfigured') };
     }
-    if (reason === 'email-send-failed') return { ok: false, error: 'network', message: t('auth.signupCode.error.sendFailed') };
+    if (reason === 'email-send-failed') return { ok: false, error: 'send_failed', message: t('auth.signupCode.error.sendFailed') };
     const mapped = mapAuthError(err);
     if (mapped?.error === 'network') return { ok: false, error: 'network', message: mapped.message };
     return { ok: false, error: 'unknown', message: t('auth.error.unexpected', { code: (err as { code?: string }).code ?? 'signup-code' }) };

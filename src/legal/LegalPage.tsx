@@ -3,12 +3,15 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
 import { OracleMarkdownBody } from '../modules/oracle/renderMarkdown';
-import { getLegalDocument, LEGAL_PATHS, type LegalDocKind } from './legal';
+import { getLegalDocument, getSupportMarkdown, LEGAL_PATHS, type LegalDocKind } from './legal';
 
-/** Página pública de um documento legal (/termos, /privacidade), legível sem login. */
-export default function LegalPage({ kind }: { kind: LegalDocKind }) {
+/** Página pública (/termos, /privacidade, /suporte), legível sem login. */
+export default function LegalPage({ kind }: { kind: LegalDocKind | 'support' }) {
   const { t } = useTranslation('common');
-  const { markdown, version } = useMemo(() => getLegalDocument(kind), [kind]);
+  const { markdown, version } = useMemo(
+    () => (kind === 'support' ? { markdown: getSupportMarkdown(), version: null } : getLegalDocument(kind)),
+    [kind],
+  );
   const other: LegalDocKind = kind === 'terms' ? 'privacy' : 'terms';
 
   useEffect(() => {
@@ -34,7 +37,7 @@ export default function LegalPage({ kind }: { kind: LegalDocKind }) {
         </div>
       </header>
       <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12 pb-[max(3rem,env(safe-area-inset-bottom))]">
-        <p className="text-mono-ui text-[11px] text-ash-500 mb-6 tabular-nums">{t('legal.versionLabel', { version })}</p>
+        {version && <p className="text-mono-ui text-[11px] text-ash-500 mb-6 tabular-nums">{t('legal.versionLabel', { version })}</p>}
         <article className="space-y-4 text-[15px] leading-relaxed text-ash-200">
           <OracleMarkdownBody content={markdown} />
         </article>

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Play, Pause, RotateCcw, Menu, Monitor } from 'lucide-react';
-import AppleIcon from '../icons/AppleIcon';
+import DoceIcon from '../icons/DoceIcon';
 import { motion, AnimatePresence } from 'motion/react';
 import { analyticsTracker } from '../../services/AnalyticsTracker';
 import { activityLogger } from '../../services/ActivityLogger';
@@ -110,7 +110,7 @@ export default React.memo(function BottomControls({
                 onClick={() => { walkmanSfx.button(); onMacOpen?.(); setShowMenu(false); }}
                 className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-surface-container-high active:bg-surface-container-highest transition-colors duration-150 text-[10px] font-black tracking-widest text-ash-300"
               >
-                <div className="w-3.5 flex justify-center"><AppleIcon size={14} /></div> {t('walkman.macos')}
+                <div className="w-3.5 flex justify-center"><DoceIcon size={14} /></div> {t('walkman.macos')}
               </button>
             )}
           </motion.div>
@@ -166,7 +166,7 @@ export default React.memo(function BottomControls({
             <span className="text-crt text-[10px] font-black tracking-tighter drop-shadow-[0_0_5px_rgba(51,255,51,0.5)]">{t('walkman.mhDosShort')}</span>
           ) : macAccess ? (
             <span className="text-ash-300">
-              <AppleIcon size={iconSide} />
+              <DoceIcon size={iconSide} />
             </span>
           ) : (
             <span className="text-accent text-xs font-bold">{t('walkman.eq')}</span>

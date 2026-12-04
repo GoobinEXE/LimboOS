@@ -32,7 +32,7 @@ Podemos pedir a confirmação do e-mail para liberar ou manter recursos da conta
 - **Co-mestre:** ajuda o mestre nas campanhas a que foi convidado.
 - **Jogador:** entra na mesa por convite e acompanha o conteúdo liberado para o próprio agente.
 
-O acesso a uma mesa depende de convite. O mestre pode remover jogadores e co-mestres da pasta dele a qualquer momento.
+O acesso a uma mesa depende de convite. O mestre pode remover jogadores e co-mestres da pasta dele a qualquer momento, e o jogador pode sair de uma mesa quando quiser, em Perfil → Conta e segurança → Mesas e bloqueios.
 
 ## 5. Conteúdo enviado por mestres e jogadores
 
@@ -49,6 +49,8 @@ Não é permitido enviar ou usar o LimboOS para divulgar:
 - vírus, códigos maliciosos, páginas falsas de login ou qualquer tentativa de obter senhas e dados de outros usuários.
 
 Temas sombrios fazem parte de muitos RPGs. Eles são aceitos dentro da ficção, desde que respeitem os acordos de segurança da própria mesa e as proibições acima.
+
+Não toleramos esse conteúdo nem comportamento abusivo entre participantes. Você pode denunciar itens, conversas e mesas dentro do app, e também bloquear contatos e mesas. Analisamos cada denúncia em até 24 horas, removemos o que violar estes termos e podemos suspender ou excluir a conta responsável.
 
 ## 6. Uso aceitável do serviço
 

@@ -16,9 +16,10 @@ Dentro de cada mesa, o mestre decide que conteúdo cria e que anotações faz so
 |---|---|---|
 | Conta | e-mail, nome de exibição, identificador da conta, método de login, datas de criação e último acesso | você, Google ou Apple |
 | Aceites | versão dos termos e da política aceitas, data e hora do aceite, faixa etária (13 a 17 anos ou 18 ou mais) e, para menores de 18, a confirmação de autorização do responsável | você |
-| Jogo | agentes, codinomes, mesas e missões de que participa, intel e conquistas liberadas, mensagens lidas, respostas do Oráculo | você e o mestre |
+| Jogo | agentes, codinomes, mesas e missões de que participa, intel e conquistas liberadas, mensagens escritas e lidas no SMS do jogo, respostas do Oráculo | você e o mestre |
 | Anotações do mestre | notas e rótulos que o mestre escreve sobre o seu agente | o mestre |
 | Imagens | foto do dossiê do agente, quando você envia uma | você |
+| Denúncias e bloqueios | motivo, relato, trecho do conteúdo denunciado, conta que denunciou e conta denunciada; contatos e mesas que você bloqueou | você e o conteúdo da mesa |
 | Aparelho | token de notificação push, plataforma, idioma, versão do app | seu aparelho |
 | Uso | telas abertas, eventos de reprodução, erros e tempo de carregamento | coletados só depois do seu aceite no aviso de métricas |
 | Técnicos | endereço IP e registros de acesso mantidos pelos provedores de infraestrutura | coletados automaticamente |
@@ -38,19 +39,20 @@ Não pedimos documentos, dados bancários, localização precisa nem dados sens�
 | Enviar notificações push que você ativou | consentimento (inciso I), revogável nas preferências do app e do aparelho |
 | Medir uso e erros para corrigir falhas e melhorar telas | consentimento (inciso I), dado no aviso de métricas e revogável em Perfil → Conta e segurança → Métricas de uso |
 | Prevenir fraude, abuso e acesso indevido | legítimo interesse (inciso IX) |
+| Analisar denúncias, remover conteúdo proibido e proteger os participantes | legítimo interesse (inciso IX) e cumprimento dos Termos de Uso (inciso V) |
 | Guardar o registro do aceite dos termos e cumprir obrigações legais | cumprimento de obrigação legal (inciso II) e exercício regular de direitos (inciso VI) |
 
 Não vendemos dados pessoais e não os usamos para publicidade.
 
 ## 4. Com quem compartilhamos
 
-- **Participantes da mesa:** o mestre e os co-mestres veem o codinome, o progresso e os dados de jogo dos agentes da mesa deles. Outros jogadores da mesma mesa podem ver codinomes e itens compartilhados pela narrativa.
+- **Participantes da mesa:** o mestre e os co-mestres veem o codinome, o progresso e os dados de jogo dos agentes da mesa deles. Outros jogadores da mesma mesa podem ver codinomes, mensagens do SMS do esquadrão e itens compartilhados pela narrativa. Denúncias e bloqueios não aparecem para ninguém da mesa.
 - **Google (Firebase e Google Cloud):** hospedagem, autenticação, banco de dados, armazenamento de arquivos, funções de servidor e notificações push, como operador que segue nossas instruções.
 - **Google Analytics:** só se você aceitar o aviso de métricas, e nunca em contas de menores de 18 anos. Recebe o identificador da conta e o do agente, as telas abertas, eventos de reprodução e erros. Não recebe nome, codinome nem e-mail. Os Google Signals e a personalização de anúncios ficam desligados.
 - **Apple e Google, como provedores de login:** quando você escolhe entrar com eles.
 - **Have I Been Pwned (Pwned Passwords):** ao criar ou trocar a senha, o app calcula um resumo criptográfico (SHA-1) da senha no seu aparelho e envia só os 5 primeiros caracteres desse resumo, para conferir se a senha aparece em vazamentos conhecidos. A senha e o resumo completo nunca saem do aparelho, e a consulta não leva e-mail nem identificador da conta.
 - **Google reCAPTCHA:** na tela de cadastro, a caixa "Não sou um robô" envia ao Google dados técnicos do navegador e do aparelho (como endereço IP, tipo de navegador e interação com a página) para diferenciar pessoas de robôs e evitar contas falsas. O uso desses dados pelo Google segue a [Política de Privacidade](https://policies.google.com/privacy) e os [Termos](https://policies.google.com/terms) do Google.
-- **Gmail (Google) ou Resend:** serviços que enviam o código de verificação do cadastro, um por vez. Recebem só o e-mail de destino e o conteúdo da mensagem.
+- **Gmail (Google) ou Resend:** serviços que enviam o código de verificação do cadastro, um por vez. Recebem só o e-mail de destino e o conteúdo da mensagem. O aviso interno de uma denúncia, com o relato e o trecho denunciado, também passa por eles até a nossa equipe.
 - **Autoridades:** quando houver ordem judicial ou obrigação legal.
 
 ## 5. Transferência internacional
@@ -63,6 +65,7 @@ Os servidores do Google Cloud usados pelo LimboOS, o Google reCAPTCHA, o Gmail e
 - Conteúdo criado pelo mestre: enquanto a pasta existir ou até ser apagado por ele.
 - Métricas de uso: pelo prazo de retenção configurado no Google Analytics, de no máximo 14 meses, associadas a identificadores técnicos.
 - Registro de aceite dos termos: por até 5 anos após o encerramento da conta, para comprovar o consentimento.
+- Denúncias: por 1 ano a partir do envio. Se quem denunciou excluir a conta, o registro deixa de indicar essa pessoa.
 - Cópias de segurança: até 30 dias após a exclusão do dado de origem.
 
 ## 7. Seus direitos

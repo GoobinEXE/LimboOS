@@ -48,7 +48,7 @@ export const SUGGESTED_ACHIEVEMENTS: AchievementDef[] = [
       "type": "flag",
       "statKey": "win95Opened"
     },
-    "unlockCondition": "Inicializar o Windows 95 pelo terminal.",
+    "unlockCondition": "Inicializar o Doors 95 pelo terminal.",
     "category": "exploration",
     "tier": "common",
     "platforms": [
@@ -73,7 +73,7 @@ export const SUGGESTED_ACHIEVEMENTS: AchievementDef[] = [
         "macosOpened"
       ]
     },
-    "unlockCondition": "Visitar BIOS, Windows 95 e Mac OS pelo menos uma vez.",
+    "unlockCondition": "Visitar BIOS, Doors 95 e Doce OS pelo menos uma vez.",
     "category": "exploration",
     "tier": "rare",
     "platforms": [

@@ -83,8 +83,8 @@
       "legendaryUpper": "LEGENDARY"
     },
     "platform": {
-      "walkman": "Walkman",
-      "nokia": "Nokia",
+      "walkman": "Runman",
+      "nokia": "Nokaute",
       "global": "Agency"
     },
     "category": {
@@ -303,7 +303,8 @@
     "switchAccount": "Switch account",
     "accept": "Accept invite",
     "acceptFail": "Could not accept the invite. It may have expired or already been used.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "blocked": "You blocked this table. To join, go back to the start, open Account and security and unblock it in Tables and blocks."
   },
   "about": {
     "title": "About LimboOS",
@@ -459,6 +460,9 @@
       "saving": "Saving...",
       "decline": "Decline and sign out",
       "error": "Could not record your acceptance. Check your connection and try again."
+    },
+    "support": {
+      "title": "Support"
     }
   },
   "account": {

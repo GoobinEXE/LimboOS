@@ -56,7 +56,7 @@ export default function Windows95App({ uid, characterId, onClose }: Windows95App
   };
 
   const handleShutdown = async () => {
-    activityLogger.logAction('windows95', 'Solicitou desligamento do Windows 95');
+    activityLogger.logAction('windows95', 'Solicitou desligamento do Doors 95');
     await checkTerminalClosed(uid, characterId);
     onClose();
   };
@@ -157,7 +157,7 @@ export default function Windows95App({ uid, characterId, onClose }: Windows95App
           onClick={() => setStartMenuOpen(!startMenuOpen)}
           className={`win95-button ${isLandscape ? 'h-6 px-1.5 text-xs' : 'h-8 px-2 text-sm'} flex items-center gap-1 font-bold min-h-0 ${startMenuOpen ? 'bg-[#dfdfdf] shadow-[inset_1px_1px_#0a0a0a]' : ''}`}
         >
-          <span className={isLandscape ? 'text-sm' : 'text-lg'}>🪟</span> {tc('os.start')}
+          <span aria-hidden className="w-3 h-3 rotate-45 bg-[#000080] mx-0.5" /> {tc('os.start')}
         </button>
         
         <div className={`flex-1 flex gap-1 ${isLandscape ? 'h-6' : 'h-8'} overflow-hidden mx-1`}>
@@ -193,7 +193,7 @@ export default function Windows95App({ uid, characterId, onClose }: Windows95App
               className={`absolute ${isLandscape ? 'bottom-8' : 'bottom-10'} left-0 w-60 max-h-[calc(100dvh-2.5rem)] bg-[#c0c0c0] win95-border-out z-50 p-0.5 flex overflow-hidden`}
             >
               <div className="start-menu-sidebar shrink-0">
-                <span className="start-menu-text">Windows 95</span>
+                <span className="start-menu-text">{t('win95.osName')}</span>
               </div>
               <div className="flex-1 py-1 overflow-y-auto min-h-0">
                 <StartOption icon="💻" label={t('win95.programs')} subMenu />

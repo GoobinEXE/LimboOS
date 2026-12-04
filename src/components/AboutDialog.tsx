@@ -19,7 +19,7 @@ import {
   type LicenseEntry,
 } from '../lib/appInfo';
 import { EASE_OUT } from '../lib/motion';
-import { LEGAL_PATHS, PRIVACY_VERSION, TERMS_VERSION } from '../legal/legal';
+import { LEGAL_PATHS, PRIVACY_VERSION, SUPPORT_PATH, TERMS_VERSION } from '../legal/legal';
 import { copyText } from '../lib/clipboard';
 
 interface AboutDialogProps {
@@ -197,6 +197,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
               <LinkRow href={WEBSITE_URL} label={t('about.website')} hint={WEBSITE_URL.replace('https://', '')} />
               <LinkRow href={STUDIO_URL} label={t('about.studio')} hint={t('about.studioHint')} />
               <LinkRow href={`${SOURCE_URL}/blob/main/LICENSE`} label={t('about.source')} hint="GitHub" />
+              <LinkRow href={SUPPORT_PATH} label={t('legal.support.title')} />
               <LinkRow href={LEGAL_PATHS.terms} label={t('legal.terms.title')} hint={t('legal.versionLabel', { version: TERMS_VERSION })} />
               <LinkRow href={LEGAL_PATHS.privacy} label={t('legal.privacy.title')} hint={t('legal.versionLabel', { version: PRIVACY_VERSION })} />
               <button
@@ -279,7 +280,7 @@ function AboutPanel({ onClose }: { onClose: () => void }) {
   );
 }
 
-function LinkRow({ href, label, hint }: { href: string; label: string; hint: string }) {
+function LinkRow({ href, label, hint }: { href: string; label: string; hint?: string }) {
   return (
     <a
       href={href}

@@ -2,8 +2,8 @@ import React, { useEffect, useMemo, useRef, useState, useSyncExternalStore } fro
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import { useOverlay } from '../../lib/overlayStack';
-import { BarChart3, ChevronDown, Download, KeyRound, Lock, ShieldAlert, Trash2, Users, X } from 'lucide-react';
+import { isTopOverlay, useOverlay } from '../../lib/overlayStack';
+import { BarChart3, ChevronDown, Download, KeyRound, Lock, MessageSquareWarning, ShieldAlert, Trash2, Users, X } from 'lucide-react';
 import { EASE_OUT } from '../../lib/motion';
 import {
   changePassword,
@@ -23,6 +23,7 @@ import { countPasswordBreaches, evaluatePassword, PASSWORD_MAX_LENGTH, PASSWORD_
 import PasswordRequirements, { confirmProblem, passwordProblem } from './PasswordRequirements';
 import CreatePasswordForm from './CreatePasswordForm';
 import AccountMergePanel from './AccountMergePanel';
+import TablesAndBlocks from '../safety/TablesAndBlocks';
 
 interface AccountSecurityDialogProps {
   open: boolean;
@@ -31,7 +32,7 @@ interface AccountSecurityDialogProps {
   displayName?: string;
 }
 
-type SectionKey = 'password' | 'createPassword' | 'merge' | 'data' | 'metrics' | 'delete';
+type SectionKey = 'password' | 'createPassword' | 'merge' | 'tables' | 'data' | 'metrics' | 'delete';
 
 /**
  * Conta e segurança, aberta pelo perfil: trocar senha (ou criar uma, em conta só de
@@ -60,7 +61,7 @@ function SecurityPanel({ onClose, displayName }: { onClose: () => void; displayN
     previousFocus.current = document.activeElement as HTMLElement | null;
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !busy) {
+      if (event.key === 'Escape' && !busy && isTopOverlay('account-security')) {
         event.stopPropagation();
         onClose();
       }
@@ -171,6 +172,16 @@ function SecurityPanel({ onClose, displayName }: { onClose: () => void; displayN
                   />
                 </Section>
               )}
+
+              <Section
+                id="tables"
+                title={t('safety.manage.title')}
+                Icon={MessageSquareWarning}
+                open={openSection === 'tables'}
+                onToggle={() => toggle('tables')}
+              >
+                <TablesAndBlocks />
+              </Section>
 
               <Section
                 id="data"

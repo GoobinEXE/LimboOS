@@ -349,7 +349,7 @@
     "systems": "Systems",
     "mhDos": "MH-DOS v6.22",
     "mhDosShort": "MH-DOS",
-    "macos": "MACOS v7.1",
+    "macos": "SWEET OS v7.1",
     "eq": "EQ",
     "rewind": "Rewind tape",
     "play": "Play",
@@ -398,8 +398,8 @@
     },
     "mhDos": "MH-DOS",
     "mhDosFull": "MH-DOS v6.22",
-    "macos": "MACOS",
-    "macosFull": "MACOS v7.1",
+    "macos": "SWEET OS",
+    "macosFull": "SWEET OS v7.1",
     "sms": {
       "registerTitle": "NUMBER REGISTRATION",
       "registerBody": "YOU NEED A US PHONE NUMBER TO SEND MESSAGES IN THE GROUP.",
@@ -464,21 +464,21 @@
     "recoveredFallback": "RECOVERED"
   },
   "macos": {
-    "welcome": "Welcome to Macintosh",
-    "machine": "Byte Haven - MAC2",
+    "welcome": "Welcome to Sweetosh",
+    "machine": "Byte Haven - SWT2",
     "login": "Log In",
-    "about": "About This Macintosh...",
-    "system": "System 7.1",
+    "about": "About This Sweetosh...",
+    "system": "Sweet OS 7.1",
     "shutdown": "Shut Down...",
-    "closeAria": "Close Mac OS",
-    "hd": "Macintosh HD",
+    "closeAria": "Close Sweet OS",
+    "hd": "Sweetosh HD",
     "diskRepair": "DiskRepair Pro",
     "trash": "Trash",
     "controlPanel": "Control Panel",
     "systemStatus": "System Status",
     "speed": "Speed: 8MHz",
     "memory": "Memory: 4MB RAM",
-    "osLine": "OS: System 7.1",
+    "osLine": "OS: Sweet OS 7.1",
     "diskRepairTitle": "DiskRepair Pro 4.0",
     "insertDisk": "Insert Diskette [A:]",
     "rebuildSectors": "Rebuild Sectors",
@@ -489,7 +489,8 @@
     "corrupted": "CORRUPTED",
     "recovered": "RECOVERED",
     "isolating": "Isolating bad sectors...\nPlease wait.",
-    "restoredBanner": "✓ DISKETTE RECOVERED. Logical blocks restored."
+    "restoredBanner": "✓ DISKETTE RECOVERED. Logical blocks restored.",
+    "motto": "\"Sweet outside, sour inside.\""
   },
   "win95": {
     "myComputer": "My Computer",
@@ -506,7 +507,8 @@
     "driveC": "Local Disk (C:)",
     "driveD": "CD Drive (D:)",
     "driveA": "Floppy (A:)",
-    "recycleEmpty": "The Recycle Bin is empty."
+    "recycleEmpty": "The Recycle Bin is empty.",
+    "osName": "Doors 95"
   },
   "push": {
     "prompt": {
@@ -744,5 +746,62 @@
     "merge": {
       "title": "Merge another account"
     }
+  },
+  "safety": {
+    "title": {
+      "table": "Table options",
+      "contact": "Report contact",
+      "intel": "Report item"
+    },
+    "close": "Close",
+    "cancel": "Cancel",
+    "error": "That did not work. Try again.",
+    "report": {
+      "body": "Your report goes to the LimboOS team, who review it within 24 hours. The game master and the other players are not told.",
+      "reason": "Reason",
+      "choose": "Choose a reason",
+      "reasonRequired": "Choose a reason to send the report.",
+      "note": "What happened? (optional)",
+      "submit": "Send report",
+      "busy": "Sending...",
+      "done": "Report sent. We will review it within 24 hours.",
+      "tooMany": "You sent too many reports in a row. Wait a few minutes."
+    },
+    "reasons": {
+      "sexual": "Sexual content",
+      "violence": "Real violence or threats",
+      "harassment": "Harassment or stalking",
+      "hate": "Discrimination or hate",
+      "privacy": "Personal data exposed",
+      "copyright": "Copyright violation",
+      "scam": "Scam or password request",
+      "other": "Something else"
+    },
+    "blockContact": {
+      "body": "When you block this contact, their messages disappear for you. You can undo it in Account and security.",
+      "submit": "Block contact"
+    },
+    "leave": {
+      "submit": "Leave table",
+      "confirm": "You lose access to this table's missions and your agents in it are archived. To come back you need a new invite and start with a new agent."
+    },
+    "block": {
+      "submit": "Leave and block table",
+      "confirm": "You leave the table, your agents in it are archived and its invites stop working for you. The game master sees that you left, not that you blocked them."
+    },
+    "manage": {
+      "title": "Tables and blocks",
+      "noTables": "You are not playing at any table.",
+      "unnamed": "Unnamed table",
+      "options": "Options",
+      "optionsAria": "Report, leave or block {{name}}",
+      "blocked": "Blocked",
+      "table": "Table: {{name}}",
+      "contact": "Contact: {{name}}",
+      "unblock": "Unblock",
+      "unblockAria": "Unblock {{name}}"
+    },
+    "reportAction": "Report",
+    "reportAria": "Report {{name}}"
   }
 }

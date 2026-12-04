@@ -43,6 +43,7 @@ function AppRoutes() {
         <Route path="/oraculo/*" element={<OracleApp />} />
         <Route path="/termos" element={<LegalPage kind="terms" />} />
         <Route path="/privacidade" element={<LegalPage kind="privacy" />} />
+        <Route path="/suporte" element={<LegalPage kind="support" />} />
         <Route path="/conta/acao" element={<AuthActionApp />} />
       </Routes>
     </Suspense>

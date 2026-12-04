@@ -193,7 +193,7 @@ async function main() {
     title: 'Relatório RM-84: ocorrência na Rua Harlow', npc: 'Mai', chapter: 'Lado A', level: 3,
     description: 'Transcrição datilografada, carimbo da prefeitura.',
   }, {
-    textContent: 'OCORRÊNCIA 84/1999 — RUA HARLOW, 214\n\n00h01: queda de energia em todo o quarteirão.\n00h02: moradores relatam o mesmo som vindo de todos os rádios da rua, uma fita sendo rebobinada.\n00h03: energia volta. Relógios da rua marcam 23h58.\n\nObservação do plantonista: quatro adolescentes vistos de bicicleta saindo da rua. Um deles levava um walkman.',
+    textContent: 'OCORRÊNCIA 84/1999 — RUA HARLOW, 214\n\n00h01: queda de energia em todo o quarteirão.\n00h02: moradores relatam o mesmo som vindo de todos os rádios da rua, uma fita sendo rebobinada.\n00h03: energia volta. Relógios da rua marcam 23h58.\n\nObservação do plantonista: quatro adolescentes vistos de bicicleta saindo da rua. Um deles levava um toca-fitas.',
   });
   await asset('doc-bilhete-armario', LR, 'text', '', 'text/plain', {
     title: 'Bilhete no armário 113', chapter: 'Lado A', level: 1,
@@ -254,7 +254,7 @@ async function main() {
   await agent(raposa, 'raposa-lr', {
     codinome: 'Raposa', agentId: '0417', dangerLevel: 3, campaignId: LR, unlockedCampaigns: [LR, SB],
     phoneNumber: '(555) 014-2299',
-    notes: 'Guarda o walkman do irmão. Ainda não ouviu o lado B.',
+    notes: 'Guarda o toca-fitas do irmão. Ainda não ouviu o lado B.',
   }, [
     'fita-polarized-ensaio', 'fita-secretaria-joe', 'fita-radio-swallow', 'fita-sem-etiqueta',
     'foto-fenda-corredor', 'foto-bancada-joe', 'doc-relatorio-rm84', 'doc-bilhete-armario',

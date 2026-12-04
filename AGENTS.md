@@ -67,7 +67,7 @@ sms/                        # Diálogos de NPCs (conteúdo narrativo em Markdown
 | `/admin/*` | `admin/AdminApp.tsx` | Mestre / admin |
 | `/terminal/*` | `terminal/TerminalApp.tsx` | ARG / easter egg |
 | `/oraculo/*` | `oracle/OracleApp.tsx` | Jogadores (questionário cego de designação de fichas por `slotCode`) |
-| `/termos`, `/privacidade` | `legal/LegalPage.tsx` | Público (Termos de Uso e Política de Privacidade) |
+| `/termos`, `/privacidade`, `/suporte` | `legal/LegalPage.tsx` | Público (Termos de Uso, Política de Privacidade e Suporte) |
 | `/conta/acao` | `account/AuthActionApp.tsx` | Links de e-mail do Firebase Auth (redefinir senha, confirmar e-mail) |
 
 Todas são lazy-loaded em `App.tsx` com `Suspense` + `RetroLoading`.
@@ -105,6 +105,8 @@ Todas são lazy-loaded em `App.tsx` com `Suspense` + `RetroLoading`.
 - **Senha:** `passwordPolicy.ts` segue NIST SP 800-63B rev. 4: 12+ caracteres, até 128, sem regra de composição, bloqueio de senhas comuns, de nome/e-mail na senha e de senhas vazadas (Pwned Passwords por k-anonimato, com `api.pwnedpasswords.com` liberado na CSP do Hosting e do `vite.config.ts`). Erros de login e de recuperação não revelam se o e-mail tem conta.
 - **Idade:** o cadastro e a porteira de aceite pedem mês e ano de nascimento (`AgeFields`); `acceptLegalTerms` calcula a faixa com `backend/functions/legalAge.js` (espelho em `src/legal/age.ts`), recusa menores de 13, exige a autorização do responsável de 13 a 17 e grava só `legal.ageBracket`.
 - **Privacidade:** o Google Analytics só carrega com o aceite do aviso `AnalyticsConsentBanner` (`src/lib/analyticsConsent.ts`, por aparelho), nunca em conta `teen`, sem Google Signals e sem nome ou codinome nos eventos. Em Conta e segurança há "Baixar meus dados" (Function `exportMyData`, `backend/functions/dataExport.js`) e a chave de métricas. A exclusão (`account.js`) revoga o login Apple no cliente antes de chamar a Function (`src/lib/appleRevoke.ts`), anonimiza `playEvents`, `activityLog` e vagas do Oráculo nas pastas de outros mestres e pede ao GA4 a exclusão do uid (`analyticsDeletion.js`, só com `GA4_PROPERTY_ID` em `backend/functions/.env`).
+- **Denunciar, bloquear e sair da mesa:** `SafetyDialog` (`src/components/safety/`, `SafetyService`) abre no leitor de evidência, na conversa do SMS e em Conta e segurança → Mesas e bloqueios, que também aparece na seleção de agentes para contas sem agente. As Functions `reportContent`, `leaveTable` e `maintainReports` ficam em `backend/functions/safety.js`; a denúncia vai para `reports/{id}` (fechada ao cliente, 1 ano) e por e-mail para `REPORTS_TO`. Bloqueios em `users/{uid}/blocks`: `contact_*` o cliente cria, `table_*` só a Function, e `acceptInvite` recusa mesa bloqueada.
+- **Loja:** textos, respostas e capturas da App Store em `docs/app-store/`.
 - **Termos:** textos em `src/legal/*.md`, versões em `src/legal/legal.ts` e em `LEGAL_VERSIONS` de `backend/functions/index.js` (mudar uma versão obriga todos a aceitar de novo). O aceite só é gravado pela Function `acceptLegalTerms` em `users/{uid}.legal` e no histórico `users/{uid}/legalAcceptances`. `AccountGate` (montado em `App.tsx`) bloqueia quem está logado sem a versão atual (Google/Apple na primeira vez, conta antiga, termos novos) e mostra o aviso de e-mail não confirmado.
 
 ## Modelo Firestore (resumo)
@@ -113,6 +115,7 @@ O app é multi-tenant: cada mestre tem uma **pasta** (`workspaces/{uidDoDono}`) 
 
 ```
 users/{uid}                              → MasterAccount (conta pessoal, só a própria pessoa lê)
+  ├── blocks/{contact_*|table_*}         → contatos e mesas bloqueados pela pessoa
   ├── memberships/{wsId}                 → índice das pastas onde joga ou é co-mestre (escrito por Functions)
   └── characters/{characterId}           → CharacterData, com workspaceId da mesa
         ├── intel/{intelId}              → itens desbloqueados (só via Function unlockIntel)
@@ -131,6 +134,7 @@ workspaces/{wsId}                        → pasta (ownerUid, name); wsId = uid 
   ├── config/settings                    → preferências do dono (persistentItemIds)
   └── stats/*                            → agregados escritos por Functions
 invites/{hashDoToken}                    → convites de jogador ou co-mestre (só Functions leem)
+reports/{id}                             → denúncias (só Functions leem/escrevem)
 oracleCodes/{hashDoCodigo}               → índice global de códigos de vaga do Oráculo (só Functions leem/escrevem)
 ```
 
@@ -213,6 +217,7 @@ Nunca commite `.env` com credenciais reais.
 - **Lazy loading** — telas pesadas e mini-apps via `React.lazy`.
 - **Estilo visual** — bancada escura de 1999 (`DESIGN.md`): sem contorno de quatro lados em botões e blocos (separação por tom, relevo e `shadow-hairline`), sem slogans, subtítulos ou numeração de itens; fontes Space Grotesk, Inter e JetBrains Mono; accent `#FF8C00`. O walkman, a tela LCD do Nokia e os mini-apps de época mantêm seus contornos e texturas.
 - **Idioma** — UI, lore e comentários em **português (BR)**; identificadores de código em inglês. Todo texto fixo da interface fica em `src/i18n/locales/{pt-BR,en}` e passa por `t()`; no admin, constantes e código fora de componente usam `adminT` (`src/admin/lib/adminText.ts`).
+- **Marcas de paródia** — nenhum texto ou arte do app usa marca real de aparelho ou sistema (a App Store recusa). Walkman é Runman, Nokia é Nokaute, Sony é Soneca, Microsoft é Macrohard, Windows 95 é Doors 95, Macintosh é Docintosh (Doce OS; em inglês, Sweetosh e Sweet OS). Os identificadores de código (`walkman`, `nokia`, `win95`, `macos`) ficam como estão.
 - **Escopo mínimo** — altere só o necessário; não refatore áreas não relacionadas à tarefa.
 - **Testes** — o front não tem suíte; valide com `npm run lint`. Regras e Functions têm testes no emulador (`backend/rules-tests`).
 

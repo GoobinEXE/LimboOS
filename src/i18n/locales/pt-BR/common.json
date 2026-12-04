@@ -83,8 +83,8 @@
       "legendaryUpper": "LENDÁRIA"
     },
     "platform": {
-      "walkman": "Walkman",
-      "nokia": "Nokia",
+      "walkman": "Runman",
+      "nokia": "Nokaute",
       "global": "Agência"
     },
     "category": {
@@ -303,7 +303,8 @@
     "switchAccount": "Trocar de conta",
     "accept": "Aceitar convite",
     "acceptFail": "Não foi possível aceitar o convite. Ele pode ter vencido ou já ter sido usado.",
-    "retry": "Tentar novamente"
+    "retry": "Tentar novamente",
+    "blocked": "Você bloqueou esta mesa. Para entrar, volte ao início, abra Conta e segurança e desbloqueie em Mesas e bloqueios."
   },
   "about": {
     "title": "Sobre o LimboOS",
@@ -459,6 +460,9 @@
       "saving": "Salvando...",
       "decline": "Recusar e sair",
       "error": "Não foi possível registrar o aceite. Verifique a conexão e tente de novo."
+    },
+    "support": {
+      "title": "Suporte"
     }
   },
   "account": {

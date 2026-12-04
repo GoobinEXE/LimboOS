@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useSwipeable } from 'react-swipeable';
 import { useTranslation } from 'react-i18next';
@@ -7,8 +7,10 @@ import RetroLoading from '../../components/player/RetroLoading';
 import { isNative } from '../../lib/native/platform';
 import { useOnlineStatus } from '../../lib/connectivity';
 import { AudioIntel } from '../../services/IntelEngine';
+import type { SafetyTarget } from '../../services/SafetyService';
 
 const EvidenceReader = React.lazy(() => import('../../components/EvidenceReader'));
+const SafetyDialog = React.lazy(() => import('../../components/safety/SafetyDialog'));
 const PushPermissionPrompt = React.lazy(() => import('../../components/campaign/PushPermissionPrompt'));
 import NokiaSessionLayout from './NokiaSessionLayout';
 import PlayerScreenRouter from './PlayerScreenRouter';
@@ -43,6 +45,9 @@ export default function PlayerRootShell() {
   const online = useOnlineStatus();
   // Offline a faixa global já avisa; aqui só falha com rede (servidor fora do ar, recusa).
   const showSyncError = Boolean(syncError) && online && screen !== 'login';
+
+  const [reportTarget, setReportTarget] = useState<SafetyTarget | null>(null);
+  const wsId = playerData?.character.workspaceId;
 
   const closeEvidence = useCallback(() => {
     if (playback.activeEvidence) playback.setActiveEvidence(null);
@@ -127,10 +132,20 @@ export default function PlayerRootShell() {
             <EvidenceReader
               evidence={playback.activeEvidence}
               onClose={() => playback.setActiveEvidence(null)}
+              onReport={wsId ? () => {
+                const { id, title } = playback.activeEvidence!;
+                setReportTarget({ kind: 'intel', wsId, targetId: id, label: title });
+              } : undefined}
             />
           </React.Suspense>
         )}
       </AnimatePresence>
+
+      {reportTarget && (
+        <React.Suspense fallback={null}>
+          <SafetyDialog target={reportTarget} onClose={() => setReportTarget(null)} />
+        </React.Suspense>
+      )}
 
       {isNative() && playerData && screen === 'player' && (
         <React.Suspense fallback={null}>

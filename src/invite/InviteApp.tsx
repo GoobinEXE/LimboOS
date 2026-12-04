@@ -109,7 +109,8 @@ export default function InviteApp() {
       }
     } catch (err) {
       console.error('[InviteApp] acceptInvite failed:', err);
-      setError(t('invite.acceptFail'));
+      const blocked = (err as { details?: { reason?: string } })?.details?.reason === 'table-blocked';
+      setError(t(blocked ? 'invite.blocked' : 'invite.acceptFail'));
       setAccepting(false);
     }
   };

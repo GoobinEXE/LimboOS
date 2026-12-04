@@ -124,7 +124,7 @@
       "accounts": "Agentes & Contas",
       "accountsBlurb": "Contas mestras, personagens e dossiês",
       "access": "Acesso",
-      "accessBlurb": "Autorização persistente de hardware DOS/Mac"
+      "accessBlurb": "Autorização persistente de hardware DOS/Docintosh"
     }
   },
   "content": {
@@ -195,7 +195,7 @@
       "video": "Vídeo",
       "push": "Push",
       "dosAll": "DOS → todos",
-      "macAll": "Mac → todos",
+      "macAll": "Docintosh → todos",
       "targets": "{{n}} alvo(s): {{names}}",
       "awardTo": "Outorgar a {{n}}",
       "noAchievements": "Nenhuma conquista encontrada",
@@ -213,9 +213,9 @@
       "noOnline": "Nenhum agente online para entregar",
       "noCharacter": "Alvos sem personagem ativo",
       "dosOk": "DOS empurrado para {{target}}",
-      "macOk": "Mac empurrado para {{target}}",
+      "macOk": "Docintosh empurrado para {{target}}",
       "dosFail": "Falha ao empurrar DOS",
-      "macFail": "Falha ao empurrar Mac"
+      "macFail": "Falha ao empurrar Docintosh"
     },
     "quick": {
       "mesa": "Mesa",
@@ -239,7 +239,7 @@
       "awardAchievement": "Outorgar conquista",
       "sendSms": "Enviar SMS",
       "revokeDos": "Revogar DOS",
-      "revokeMac": "Revogar Mac"
+      "revokeMac": "Revogar Docintosh"
     }
   },
   "deliver": {
@@ -426,7 +426,7 @@
           "noDialogues": "NPCs sem diálogo ({{count}})",
           "partial": "Só NPCs globais ({{count}})",
           "missing": "Nenhum NPC",
-          "na": "SMS só chegam no Nokia"
+          "na": "SMS só chegam no Nokaute"
         },
         "squads": {
           "label": "Esquadrões",
@@ -452,9 +452,9 @@
         "intel": "Nenhuma intel vinculada. Crie uma aqui ou envie o arquivo em Conteúdo e escolha esta missão no editor.",
         "achievements": "Nenhuma conquista própria. As globais continuam valendo.",
         "npcs": "Nenhum NPC próprio. Crie um contato e escreva os diálogos que ele envia.",
-        "npcsWalkman": "Esta missão usa Walkman, que não recebe SMS. Troque o aparelho para Nokia em Dados se quiser torpedos."
+        "npcsWalkman": "Esta missão usa o Runman, que não recebe SMS. Troque o aparelho para Nokaute em Dados se quiser torpedos."
       },
-      "walkmanSmsNote": "Esta missão usa Walkman: os NPCs vinculados só enviam SMS em missões Nokia.",
+      "walkmanSmsNote": "Esta missão usa o Runman: os NPCs vinculados só enviam SMS em missões com o Nokaute.",
       "globalsNote": "+{{count}} globais também valem aqui",
       "more": "e mais {{count}}",
       "disabled": "Off",
@@ -788,7 +788,7 @@
       "accessControl": "Controle de Acesso",
       "resetCreds": "Redefinição de Credenciais de Campo",
       "reset": "Resetar",
-      "hardwareHint": "Autorização DOS/Mac persistente fica em Mesa → Acesso. Push durante a sessão fica no Ao Vivo.",
+      "hardwareHint": "Autorização DOS/Docintosh persistente fica em Mesa → Acesso. Push durante a sessão fica no Ao Vivo.",
       "hardwareLink": "Gerenciar em Acesso"
     },
     "createMasterTitle": "Nova Conexão Mestra",
@@ -952,33 +952,33 @@
       "all": "Todos",
       "online": "Online",
       "dos": "Acesso DOS",
-      "mac": "Acesso Mac",
+      "mac": "Acesso Docintosh",
       "none": "Sem acesso"
     },
     "revokeDos": "Revogar DOS filtrados",
-    "revokeMac": "Revogar Mac filtrados",
+    "revokeMac": "Revogar Docintosh filtrados",
     "selectFiltered": "Selecionar filtrados ({{n}})",
     "clearSelection": "Limpar seleção ({{n}})",
     "count": "{{n}} conta(s)",
     "empty": "Nenhuma conta neste filtro",
     "toast": {
       "revokeDosFail": "Falha ao revogar DOS",
-      "revokeMacFail": "Falha ao revogar Mac",
+      "revokeMacFail": "Falha ao revogar Docintosh",
       "dosRevoked": "DOS revogado: {{name}}",
-      "macRevoked": "Mac revogado: {{name}}",
+      "macRevoked": "Docintosh revogado: {{name}}",
       "dosRevokedMany": "DOS revogado em {{n}}",
-      "macRevokedMany": "Mac revogado em {{n}}",
+      "macRevokedMany": "Docintosh revogado em {{n}}",
       "dosGranted": "Acesso DOS liberado: {{name}}",
-      "macGranted": "Acesso Mac liberado: {{name}}",
+      "macGranted": "Acesso Docintosh liberado: {{name}}",
       "dosFail": "Falha ao alterar acesso DOS",
-      "macFail": "Falha ao alterar acesso Mac"
+      "macFail": "Falha ao alterar acesso Docintosh"
     },
     "selectAccount": "Selecionar conta",
     "pushDosPending": "Push DOS pendente",
-    "pushMacPending": "Push Mac pendente",
+    "pushMacPending": "Push Docintosh pendente",
     "noActiveAgent": "Sem personagem ativo",
     "pushDos": "Empurrar DOS",
-    "pushMac": "Empurrar Mac"
+    "pushMac": "Empurrar Docintosh"
   },
   "reports": {
     "panorama": "Panorama Operacional",
@@ -1186,8 +1186,8 @@
       "legendary": "Lendária"
     },
     "platform": {
-      "walkman": "Walkman",
-      "nokia": "Nokia",
+      "walkman": "Runman",
+      "nokia": "Nokaute",
       "global": "Agência"
     },
     "editor": {
@@ -1357,17 +1357,17 @@
     "feature": {
       "bios": "BIOS",
       "limbo": "Limbo",
-      "win95": "Windows 95",
+      "win95": "Doors 95",
       "terminal": "Terminal DOS",
-      "mac": "Mac OS",
+      "mac": "Doce OS",
       "diskRepair": "Reparo de disco"
     },
     "featureHint": {
       "bios": "Tela de boot e diagnóstico.",
       "limbo": "Fórum LIMBO_01 e a tomada militar.",
-      "win95": "Área de trabalho Windows 95.",
+      "win95": "Área de trabalho Doors 95.",
       "terminal": "Atalho do DOS no aparelho do jogador.",
-      "mac": "Área de trabalho System 7.5.",
+      "mac": "Área de trabalho Doce OS.",
       "diskRepair": "Reparo do disquete corrompido."
     }
   },

@@ -124,7 +124,7 @@
       "accounts": "Agents & Accounts",
       "accountsBlurb": "Master accounts, characters and dossiers",
       "access": "Access",
-      "accessBlurb": "Persistent DOS/Mac hardware authorization"
+      "accessBlurb": "Persistent DOS/Sweetosh hardware authorization"
     }
   },
   "content": {
@@ -195,7 +195,7 @@
       "video": "Video",
       "push": "Push",
       "dosAll": "DOS → all",
-      "macAll": "Mac → all",
+      "macAll": "Sweetosh → all",
       "targets": "{{n}} target(s): {{names}}",
       "awardTo": "Award to {{n}}",
       "noAchievements": "No achievements found",
@@ -213,9 +213,9 @@
       "noOnline": "No online agents to deliver to",
       "noCharacter": "Targets without active character",
       "dosOk": "DOS pushed to {{target}}",
-      "macOk": "Mac pushed to {{target}}",
+      "macOk": "Sweetosh pushed to {{target}}",
       "dosFail": "Failed to push DOS",
-      "macFail": "Failed to push Mac"
+      "macFail": "Failed to push Sweetosh"
     },
     "quick": {
       "mesa": "Table",
@@ -239,7 +239,7 @@
       "awardAchievement": "Award achievement",
       "sendSms": "Send SMS",
       "revokeDos": "Revoke DOS",
-      "revokeMac": "Revoke Mac"
+      "revokeMac": "Revoke Sweetosh"
     }
   },
   "deliver": {
@@ -426,7 +426,7 @@
           "noDialogues": "NPCs without dialogue ({{count}})",
           "partial": "Global NPCs only ({{count}})",
           "missing": "No NPCs",
-          "na": "SMS only reach the Nokia"
+          "na": "SMS only reach the Nokaute"
         },
         "squads": {
           "label": "Squads",
@@ -452,9 +452,9 @@
         "intel": "No intel linked. Create one here, or upload the file in Content and pick this mission in the editor.",
         "achievements": "No achievements of its own. Global ones still apply.",
         "npcs": "No NPCs of its own. Create a contact and write the dialogues it sends.",
-        "npcsWalkman": "This mission uses the Walkman, which receives no SMS. Switch the device to Nokia in Data to use texts."
+        "npcsWalkman": "This mission uses the Runman, which receives no SMS. Switch the device to Nokaute in Data to use texts."
       },
-      "walkmanSmsNote": "This mission uses the Walkman: linked NPCs only send SMS in Nokia missions.",
+      "walkmanSmsNote": "This mission uses the Runman: linked NPCs only send SMS in Nokaute missions.",
       "globalsNote": "+{{count}} global also apply here",
       "more": "and {{count}} more",
       "disabled": "Off",
@@ -788,7 +788,7 @@
       "accessControl": "Access Control",
       "resetCreds": "Field Credential Reset",
       "reset": "Reset",
-      "hardwareHint": "Persistent DOS/Mac authorization lives in Players → Access. In-session push lives in Live.",
+      "hardwareHint": "Persistent DOS/Sweetosh authorization lives in Players → Access. In-session push lives in Live.",
       "hardwareLink": "Manage in Access"
     },
     "createMasterTitle": "New Master Connection",
@@ -952,33 +952,33 @@
       "all": "All",
       "online": "Online",
       "dos": "DOS Access",
-      "mac": "Mac Access",
+      "mac": "Sweetosh Access",
       "none": "No access"
     },
     "revokeDos": "Revoke filtered DOS",
-    "revokeMac": "Revoke filtered Mac",
+    "revokeMac": "Revoke filtered Sweetosh",
     "selectFiltered": "Select filtered ({{n}})",
     "clearSelection": "Clear selection ({{n}})",
     "count": "{{n}} account(s)",
     "empty": "No accounts in this filter",
     "toast": {
       "revokeDosFail": "Failed to revoke DOS",
-      "revokeMacFail": "Failed to revoke Mac",
+      "revokeMacFail": "Failed to revoke Sweetosh",
       "dosRevoked": "DOS revoked: {{name}}",
-      "macRevoked": "Mac revoked: {{name}}",
+      "macRevoked": "Sweetosh revoked: {{name}}",
       "dosRevokedMany": "DOS revoked on {{n}}",
-      "macRevokedMany": "Mac revoked on {{n}}",
+      "macRevokedMany": "Sweetosh revoked on {{n}}",
       "dosGranted": "DOS access granted: {{name}}",
-      "macGranted": "Mac access granted: {{name}}",
+      "macGranted": "Sweetosh access granted: {{name}}",
       "dosFail": "Failed to change DOS access",
-      "macFail": "Failed to change Mac access"
+      "macFail": "Failed to change Sweetosh access"
     },
     "selectAccount": "Select account",
     "pushDosPending": "DOS push pending",
-    "pushMacPending": "Mac push pending",
+    "pushMacPending": "Sweetosh push pending",
     "noActiveAgent": "No active character",
     "pushDos": "Push DOS",
-    "pushMac": "Push Mac"
+    "pushMac": "Push Sweetosh"
   },
   "reports": {
     "panorama": "Operational Overview",
@@ -1186,8 +1186,8 @@
       "legendary": "Legendary"
     },
     "platform": {
-      "walkman": "Walkman",
-      "nokia": "Nokia",
+      "walkman": "Runman",
+      "nokia": "Nokaute",
       "global": "Agency"
     },
     "editor": {
@@ -1357,17 +1357,17 @@
     "feature": {
       "bios": "BIOS",
       "limbo": "Limbo",
-      "win95": "Windows 95",
+      "win95": "Doors 95",
       "terminal": "DOS terminal",
-      "mac": "Mac OS",
+      "mac": "Sweet OS",
       "diskRepair": "Disk repair"
     },
     "featureHint": {
       "bios": "Boot and diagnostics screen.",
       "limbo": "LIMBO_01 forum and the military seizure.",
-      "win95": "Windows 95 desktop.",
+      "win95": "Doors 95 desktop.",
       "terminal": "DOS shortcut on the player's device.",
-      "mac": "System 7.5 desktop.",
+      "mac": "Sweet OS desktop.",
       "diskRepair": "Repair of the corrupted floppy."
     }
   },

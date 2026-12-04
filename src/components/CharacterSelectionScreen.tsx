@@ -4,11 +4,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { EASE_OUT, dialogPop, overlayFade, staggerDelay } from '../lib/motion';
 import { useTranslation } from 'react-i18next';
 import { useOverlay } from '../lib/overlayStack';
-import { UserPlus, Shield, User, ChevronRight, AlertCircle, Skull, Search, LogOut, MonitorCog, Sparkles } from 'lucide-react';
+import { UserPlus, Shield, User, ChevronRight, AlertCircle, Skull, Search, LogOut, MonitorCog, Sparkles, UserCog } from 'lucide-react';
 import { fetchCharacters, createCharacter, fetchPlayerMemberships, updateOwnDisplayName } from '../store/firestore';
 import { parseInviteToken } from '../invite/inviteToken';
 import type { CharacterData, MasterAccount } from '../types/player';
 import RetroLoading from './player/RetroLoading';
+import AccountSecurityDialog from './auth/AccountSecurityDialog';
 import RetroSpinner from './player/RetroSpinner';
 
 interface CharacterSelectionScreenProps {
@@ -29,6 +30,8 @@ export default function CharacterSelectionScreen({ account, onSelect, onLogout, 
   const [creating, setCreating] = useState(false);
   useOverlay(isCreating, () => !creating && setIsCreating(false), { id: 'create-agent' });
   const [selectedCharId, setSelectedCharId] = useState<string | null>(null);
+  // Conta sem agente não chega ao perfil: desbloquear mesa, baixar dados e excluir conta ficam aqui também.
+  const [accountOpen, setAccountOpen] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   // Mesas onde a conta joga: cada agente pertence a uma (workspaceId)
   const [mesas, setMesas] = useState<{ wsId: string; workspaceName: string }[]>([]);
@@ -132,6 +135,9 @@ export default function CharacterSelectionScreen({ account, onSelect, onLogout, 
                 <MonitorCog size={16} />
               </button>
             )}
+            <button type="button" onClick={() => setAccountOpen(true)} className="bg-surface-raised hover:bg-accent/10 text-ash-300 hover:text-accent w-10 h-10 rounded-control flex items-center justify-center transition-colors duration-(--duration-fast) active:translate-y-px" title={t('accountSecurity.title')} aria-label={t('accountSecurity.title')}>
+              <UserCog size={16} />
+            </button>
             <button onClick={onLogout} className="bg-error/10 hover:bg-error/20 text-error w-10 h-10 rounded-control flex items-center justify-center transition-colors duration-(--duration-fast) active:translate-y-px" title={t('character.logoutTitle')} aria-label={t('character.logoutTitle')}>
               <LogOut size={16} />
             </button>
@@ -238,6 +244,8 @@ export default function CharacterSelectionScreen({ account, onSelect, onLogout, 
         <div>
         </div>
       </motion.div>
+
+      <AccountSecurityDialog open={accountOpen} onClose={() => setAccountOpen(false)} displayName={account.displayName || account.masterName} />
 
       {/* Create New Character Modal */}
       <AnimatePresence>

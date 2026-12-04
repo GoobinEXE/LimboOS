@@ -68,9 +68,9 @@ export function useHardwareAccessActions() {
       if (uids.length === 0) return;
       const key = busyKey('mac', 'push', uids.length === 1 ? uids[0] : undefined);
       await withBusy(key, async () => {
-        activityLogger.logTrace('force_mac_step', `Empurrando Mac para ${uids.length} conta(s)...`);
+        activityLogger.logTrace('force_mac_step', `Empurrando Docintosh para ${uids.length} conta(s)...`);
         await setMacStateForUsers(uids, true, true);
-        activityLogger.logAdmin('mestre', 'force_mac', `Empurrou Mac para: ${label}`, { uids });
+        activityLogger.logAdmin('mestre', 'force_mac', `Empurrou Docintosh para: ${label}`, { uids });
       });
     },
     [withBusy]
@@ -104,7 +104,7 @@ export function useHardwareAccessActions() {
         activityLogger.logAdmin(
           'mestre',
           grant ? 'grant_mac' : 'revoke_mac',
-          `${grant ? 'Liberou' : 'Revogou'} acesso Mac: ${label}`,
+          `${grant ? 'Liberou' : 'Revogou'} acesso Docintosh: ${label}`,
           { uids }
         );
       });

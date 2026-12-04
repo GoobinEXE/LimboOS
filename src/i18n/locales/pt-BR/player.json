@@ -349,7 +349,7 @@
     "systems": "Sistemas",
     "mhDos": "MH-DOS v6.22",
     "mhDosShort": "MH-DOS",
-    "macos": "MACOS v7.1",
+    "macos": "DOCE OS v7.1",
     "eq": "EQ",
     "rewind": "Retroceder fita",
     "play": "Tocar",
@@ -398,8 +398,8 @@
     },
     "mhDos": "MH-DOS",
     "mhDosFull": "MH-DOS v6.22",
-    "macos": "MACOS",
-    "macosFull": "MACOS v7.1",
+    "macos": "DOCE OS",
+    "macosFull": "DOCE OS v7.1",
     "sms": {
       "registerTitle": "REGISTRO DE NÚMERO",
       "registerBody": "VOCÊ PRECISA DE UM NÚMERO DE TELEFONE US PARA ENVIAR MENSAGENS NO GRUPO.",
@@ -464,21 +464,21 @@
     "recoveredFallback": "RECUPERADO"
   },
   "macos": {
-    "welcome": "Bem-vindo ao Macintosh",
-    "machine": "Byte Haven - MAC2",
+    "welcome": "Bem-vindo ao Docintosh",
+    "machine": "Byte Haven - DOC2",
     "login": "Entrar",
-    "about": "Sobre este Macintosh...",
-    "system": "System 7.1",
+    "about": "Sobre este Docintosh...",
+    "system": "Doce OS 7.1",
     "shutdown": "Desligar...",
-    "closeAria": "Fechar Mac OS",
-    "hd": "Macintosh HD",
+    "closeAria": "Fechar Doce OS",
+    "hd": "Docintosh HD",
     "diskRepair": "DiskRepair Pro",
     "trash": "Lixo",
     "controlPanel": "Painel de Controle",
     "systemStatus": "Status do Sistema",
     "speed": "Velocidade: 8MHz",
     "memory": "Memória: 4MB RAM",
-    "osLine": "SO: System 7.1",
+    "osLine": "SO: Doce OS 7.1",
     "diskRepairTitle": "DiskRepair Pro 4.0",
     "insertDisk": "Inserir Disquete [A:]",
     "rebuildSectors": "Reconstruir Setores",
@@ -489,7 +489,8 @@
     "corrupted": "CORROMPIDO",
     "recovered": "RECUPERADO",
     "isolating": "Isolando setores defeituosos...\nPor favor, aguarde.",
-    "restoredBanner": "✓ DISQUETE DESCORROMPIDO. Blocos lógicos restaurados."
+    "restoredBanner": "✓ DISQUETE DESCORROMPIDO. Blocos lógicos restaurados.",
+    "motto": "\"Doce por fora, azedo por dentro.\""
   },
   "win95": {
     "myComputer": "Meu Computador",
@@ -506,7 +507,8 @@
     "driveC": "Disco Local (C:)",
     "driveD": "Drive CD (D:)",
     "driveA": "Disquete (A:)",
-    "recycleEmpty": "A Lixeira está vazia."
+    "recycleEmpty": "A Lixeira está vazia.",
+    "osName": "Doors 95"
   },
   "push": {
     "prompt": {
@@ -744,5 +746,62 @@
     "merge": {
       "title": "Juntar outra conta"
     }
+  },
+  "safety": {
+    "title": {
+      "table": "Opções da mesa",
+      "contact": "Denunciar contato",
+      "intel": "Denunciar item"
+    },
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "error": "Não foi possível concluir. Tente de novo.",
+    "report": {
+      "body": "A denúncia vai para a equipe do LimboOS, que analisa em até 24 horas. O mestre e os outros jogadores não ficam sabendo.",
+      "reason": "Motivo",
+      "choose": "Escolha um motivo",
+      "reasonRequired": "Escolha um motivo para enviar.",
+      "note": "O que aconteceu? (opcional)",
+      "submit": "Enviar denúncia",
+      "busy": "Enviando...",
+      "done": "Denúncia enviada. Vamos analisar em até 24 horas.",
+      "tooMany": "Você enviou muitas denúncias seguidas. Aguarde alguns minutos."
+    },
+    "reasons": {
+      "sexual": "Conteúdo sexual",
+      "violence": "Violência ou ameaça real",
+      "harassment": "Assédio ou perseguição",
+      "hate": "Discriminação ou ódio",
+      "privacy": "Dados pessoais expostos",
+      "copyright": "Violação de direitos autorais",
+      "scam": "Golpe ou pedido de senha",
+      "other": "Outro motivo"
+    },
+    "blockContact": {
+      "body": "Ao bloquear, as mensagens deste contato somem para você. Dá para desfazer em Conta e segurança.",
+      "submit": "Bloquear contato"
+    },
+    "leave": {
+      "submit": "Sair da mesa",
+      "confirm": "Você perde o acesso às missões desta mesa e os seus agentes nela são arquivados. Para voltar, precisa de um convite novo e começa com outro agente."
+    },
+    "block": {
+      "submit": "Sair e bloquear a mesa",
+      "confirm": "Você sai da mesa, os seus agentes nela são arquivados e os convites dela deixam de funcionar para você. O mestre vê que você saiu, mas não que bloqueou."
+    },
+    "manage": {
+      "title": "Mesas e bloqueios",
+      "noTables": "Você não joga em nenhuma mesa.",
+      "unnamed": "Mesa sem nome",
+      "options": "Opções",
+      "optionsAria": "Denunciar, sair ou bloquear {{name}}",
+      "blocked": "Bloqueados",
+      "table": "Mesa: {{name}}",
+      "contact": "Contato: {{name}}",
+      "unblock": "Desbloquear",
+      "unblockAria": "Desbloquear {{name}}"
+    },
+    "reportAction": "Denunciar",
+    "reportAria": "Denunciar {{name}}"
   }
 }

@@ -34,7 +34,7 @@ function applyOneShotForce(
       return 'bios';
     }
     if (prev === 'macos') return prev;
-    activityLogger.logSystem('sync', 'MacOS forçado pelo servidor', {
+    activityLogger.logSystem('sync', 'Doce OS forçado pelo servidor', {
       triggeredBy: 'forceMacOpen',
       characterId,
     });

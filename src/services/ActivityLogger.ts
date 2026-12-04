@@ -113,8 +113,8 @@ class ActivityLogger {
         'bios':       'Terminal BIOS',
         'limbo':      'Limbo (Firewall)',
         'diskRepair': 'Reparador de Disco',
-        'macos':      'System 7.5',
-        'windows95':  'Windows 95',
+        'macos':      'Doce OS',
+        'windows95':  'Doors 95',
         'login':      'Acesso',
         'campaignSelection': 'Seleção de Instância',
       };

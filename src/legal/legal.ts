@@ -1,5 +1,6 @@
 import termsSource from './termos-de-uso.md?raw';
 import privacySource from './politica-de-privacidade.md?raw';
+import supportSource from './suporte.md?raw';
 import { COPYRIGHT_HOLDER, WEBSITE_URL } from '../lib/appInfo';
 
 /**
@@ -7,9 +8,9 @@ import { COPYRIGHT_HOLDER, WEBSITE_URL } from '../lib/appInfo';
  * novo no próximo acesso (LegalConsentGate). A Function acceptLegalTerms só aceita
  * as versões listadas em backend/functions/index.js (LEGAL_VERSIONS): atualize as duas.
  */
-export const TERMS_VERSION = '2026-11-28.2';
-export const PRIVACY_VERSION = '2026-11-28.2';
-export const LEGAL_EFFECTIVE_DATE = '28 de novembro de 2026';
+export const TERMS_VERSION = '2026-12-04.1';
+export const PRIVACY_VERSION = '2026-12-04.1';
+export const LEGAL_EFFECTIVE_DATE = '4 de dezembro de 2026';
 
 /** Canal de privacidade, denúncias e exclusão de conta (mesmo e-mail de suporte do Firebase Auth). */
 export const LEGAL_CONTACT_EMAIL = 'marcelop.smile@gmail.com';
@@ -50,6 +51,13 @@ export interface LegalAcceptance {
   /** Faixa etária calculada pelo servidor no aceite (a data de nascimento não é gravada). */
   ageBracket?: 'teen' | 'adult';
   guardianConsent?: boolean;
+}
+
+/** Página pública de suporte (/suporte), exigida pela ficha da App Store. */
+export const SUPPORT_PATH = '/suporte';
+
+export function getSupportMarkdown(): string {
+  return fill(supportSource, '');
 }
 
 export function hasCurrentConsent(legal: LegalAcceptance | null | undefined): boolean {

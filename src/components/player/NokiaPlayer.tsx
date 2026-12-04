@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import SafetyDialog from '../safety/SafetyDialog';
+import { safetyService, type SafetyTarget } from '../../services/SafetyService';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE_OUT } from '../../lib/motion';
@@ -264,6 +266,19 @@ export default function NokiaPlayer({
 
   const resolvedCharacterId = characterIdProp || activeCharacter?.id;
 
+  // Contatos bloqueados somem da caixa de entrada só para esta conta.
+  const [blockedContacts, setBlockedContacts] = useState<ReadonlySet<string>>(() => new Set());
+  const [safetyTarget, setSafetyTarget] = useState<SafetyTarget | null>(null);
+  useEffect(
+    () => safetyService.subscribeBlocks((blocks) => {
+      setBlockedContacts(new Set(blocks.filter((b) => b.kind === 'contact').map((b) => b.targetId)));
+    }),
+    [uid],
+  );
+  useEffect(() => {
+    if (activeConversationId && blockedContacts.has(activeConversationId)) setActiveConversationId(null);
+  }, [activeConversationId, blockedContacts]);
+
   // Group messages into conversations (mesma lógica do mobile: inbox unificado de todos os grupos)
   const conversations = useMemo(() => {
     if (!activeCharacter || !resolvedCharacterId) return [];
@@ -298,6 +313,7 @@ export default function NokiaPlayer({
       } else {
         contactId = msg.senderId;
       }
+      if (blockedContacts.has(contactId)) return;
 
       if (!convMap.has(contactId)) {
         convMap.set(contactId, {
@@ -336,7 +352,7 @@ export default function NokiaPlayer({
       const dateB = b.lastMessage.createdAt?.toDate() || new Date(0);
       return dateB.getTime() - dateA.getTime();
     });
-  }, [groupMessages, activeCharacter, resolvedCharacterId, t]);
+  }, [groupMessages, activeCharacter, resolvedCharacterId, blockedContacts, t]);
 
   // Subscribe to character's groups
   useEffect(() => {
@@ -1131,6 +1147,26 @@ export default function NokiaPlayer({
                             <span className="font-black text-[10px] uppercase truncate">
                               {conversations.find(c => c.contactId === activeConversationId)?.contactName || t('nokia.unknownContact')}
                             </span>
+                            {activeCharacter.workspaceId && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  const conv = conversations.find(c => c.contactId === activeConversationId);
+                                  if (!conv || !activeCharacter.workspaceId) return;
+                                  setSafetyTarget({
+                                    kind: 'contact',
+                                    wsId: activeCharacter.workspaceId,
+                                    groupId: conv.groupId,
+                                    targetId: conv.contactId,
+                                    label: conv.contactName,
+                                    characterId: resolvedCharacterId,
+                                  });
+                                }}
+                                className="ml-auto shrink-0 border border-lcd-ink px-1.5 py-0.5 pointer-coarse:min-h-9 font-black text-[9px] hover:bg-lcd-ink hover:text-lcd-paper active:scale-95 uppercase transition"
+                              >
+                                {t('safety.reportAction')}
+                              </button>
+                            )}
                           </div>
 
                           {/* Messages list */}
@@ -1277,6 +1313,7 @@ export default function NokiaPlayer({
           </div>
         )}
       </div>
+      <SafetyDialog target={safetyTarget} onClose={() => setSafetyTarget(null)} />
     </div>
   );
 }

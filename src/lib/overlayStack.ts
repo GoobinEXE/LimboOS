@@ -51,6 +51,11 @@ export function openOverlay(options: OpenOverlayOptions): () => void {
   };
 }
 
+/** O overlay com este id está no topo? Serve para o Esc não fechar o diálogo de baixo junto. */
+export function isTopOverlay(id: string): boolean {
+  return stack[stack.length - 1]?.id === id;
+}
+
 /**
  * Pede ao overlay do topo que feche. Devolve `true` se havia um (o gesto foi consumido,
  * mesmo que o overlay recuse fechar, como um editor com rascunho pedindo confirmação).

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE_OUT } from '../lib/motion';
-import AppleIcon from './icons/AppleIcon';
+import DoceIcon from './icons/DoceIcon';
 import { checkMacClosed, firestoreUnlockIntel } from '../store/firestore';
 import { analyticsTracker } from '../services/AnalyticsTracker';
 import { activityLogger } from '../services/ActivityLogger';
@@ -96,7 +96,7 @@ export default function MacOsApp({ uid, characterId, onClose }: MacOsAppProps) {
   const [phase, setPhase] = useState<'login' | 'desktop'>('login');
   const [currentTime, setCurrentTime] = useState(new Date());
   const [activeWindow, setActiveWindow] = useState<ActiveWindow>(null);
-  const [appleMenuOpen, setAppleMenuOpen] = useState(false);
+  const [systemMenuOpen, setSystemMenuOpen] = useState(false);
   const [repairStep, setRepairStep] = useState<RepairStep>('idle');
   const [repairProgress, setRepairProgress] = useState(0);
   const [scrambleText, setScrambleText] = useState('');
@@ -107,18 +107,18 @@ export default function MacOsApp({ uid, characterId, onClose }: MacOsAppProps) {
   }, []);
 
   const handleDesktopClick = useCallback(() => {
-    setAppleMenuOpen(false);
+    setSystemMenuOpen(false);
   }, []);
 
   const handleClose = useCallback(async () => {
-    activityLogger.logAction('macos', 'Solicitou desligamento do MacOS');
+    activityLogger.logAction('macos', 'Solicitou desligamento do Doce OS');
     await checkMacClosed(uid, characterId);
     onClose();
   }, [uid, characterId, onClose]);
 
   const handleLogin = useCallback(() => {
     haptic('medium');
-    activityLogger.logAction('macos', 'Entrou no Desktop MacOS');
+    activityLogger.logAction('macos', 'Entrou no Desktop Doce OS');
     setPhase('desktop');
   }, [uid]);
 
@@ -176,14 +176,14 @@ export default function MacOsApp({ uid, characterId, onClose }: MacOsAppProps) {
         <div className="flex items-center gap-0 relative min-w-0">
     
           <div
-            className={`flex items-center px-2 py-px cursor-pointer transition-colors ${appleMenuOpen ? 'bg-black text-white' : ''}`}
-            onClick={(e) => { e.stopPropagation(); setAppleMenuOpen(prev => !prev); }}
+            className={`flex items-center px-2 py-px cursor-pointer transition-colors ${systemMenuOpen ? 'bg-black text-white' : ''}`}
+            onClick={(e) => { e.stopPropagation(); setSystemMenuOpen(prev => !prev); }}
           >
-            <span className="text-sm"><AppleIcon /></span>
+            <span className="text-sm"><DoceIcon /></span>
           </div>
     
           <AnimatePresence>
-            {appleMenuOpen && (
+            {systemMenuOpen && (
               <motion.div
                 initial={{ opacity: 0, y: -4 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -246,7 +246,7 @@ export default function MacOsApp({ uid, characterId, onClose }: MacOsAppProps) {
               <div className="w-full max-w-70 bg-[#eee] border-2 border-black p-4 flex flex-col items-center gap-4 text-center"
                 style={{ boxShadow: '2px 2px 0 rgba(0,0,0,1)' }}
               >
-                <div className="text-5xl text-black py-2"><AppleIcon size={48} /></div>
+                <div className="text-5xl text-black py-2"><DoceIcon size={48} /></div>
                 <h2 className="font-bold text-lg tracking-tight">{t('macos.welcome')}</h2>
                 <div
                   className="w-full h-8 border border-black flex items-center justify-center text-xs font-black tracking-widest uppercase"
@@ -312,7 +312,7 @@ export default function MacOsApp({ uid, characterId, onClose }: MacOsAppProps) {
                         <p>{t('macos.memory')}</p>
                         <p>{t('macos.osLine')}</p>
                         <hr className="my-2 border-black border-dashed" />
-                        <p className="italic">"The computer for the rest of us."</p>
+                        <p className="italic">{t('macos.motto')}</p>
                       </div>
                     </motion.div>
                   )}

@@ -10,6 +10,8 @@ import IntelTypeIcon from './player/IntelTypeIcon';
 interface EvidenceReaderProps {
   evidence: IntelBase;
   onClose: () => void;
+  /** Abre a denúncia do item; a prévia do console não passa. */
+  onReport?: () => void;
 }
 
 /**
@@ -176,7 +178,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
  * - VIDEO  → Overlay de vídeo (upload / YouTube) para deck desktop e evidências
  * - META   → Exibe ícone e descrição de conquista/flag
  */
-export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProps) {
+export default function EvidenceReader({ evidence, onClose, onReport }: EvidenceReaderProps) {
   const { t } = useTranslation('player');
   useOverlay(true, onClose, { id: 'evidence-reader', allowZoom: true });
   const isVisual = evidence instanceof VisualIntel;
@@ -386,6 +388,16 @@ export default function EvidenceReader({ evidence, onClose }: EvidenceReaderProp
               {details.body}
             </div>
           )
+        )}
+        {onReport && (
+          <button
+            type="button"
+            onClick={onReport}
+            aria-label={t('safety.reportAria', { name: evidence.title })}
+            className="mt-6 mb-2 mx-auto block min-h-11 px-4 bg-transparent text-[10px] uppercase tracking-[0.1em] underline underline-offset-4 opacity-70 hover:opacity-100 focus-visible:outline-1 focus-visible:outline-current transition-opacity duration-150 cursor-pointer"
+          >
+            {t('safety.reportAction')}
+          </button>
         )}
       </div>
       {/* Footer with enriched metadata */}

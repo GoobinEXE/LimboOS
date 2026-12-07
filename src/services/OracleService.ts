@@ -287,6 +287,23 @@ class OracleService {
     await callFunction('oracleResetSlot', { wsId, sessionId, slotCode });
   }
 
+  async disqualifySlot(
+    sessionId: string,
+    slotCode: string,
+    reason?: string,
+  ): Promise<{ success: boolean; characterArchived: boolean }> {
+    const { wsId } = requireTenantScope();
+    return callFunction('oracleDisqualifySlot', { wsId, sessionId, slotCode, reason: reason || '' });
+  }
+
+  async reinstateSlot(
+    sessionId: string,
+    slotCode: string,
+  ): Promise<{ success: boolean; status: string }> {
+    const { wsId } = requireTenantScope();
+    return callFunction('oracleReinstateSlot', { wsId, sessionId, slotCode });
+  }
+
   async addSlot(sessionId: string, label?: string): Promise<{ success: boolean; slotCode: string }> {
     const { wsId } = requireTenantScope();
     return callFunction('oracleAddSlot', { wsId, sessionId, label });

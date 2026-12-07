@@ -1518,7 +1518,8 @@
     "status": {
       "pending": "Pending",
       "submitted": "Waiting",
-      "revealed": "Assigned"
+      "revealed": "Assigned",
+      "disqualified": "Disqualified"
     },
     "sessions": {
       "new": "New Session",
@@ -1566,7 +1567,7 @@
       "copyLink": "Link",
       "details": "View details",
       "resetTitle": "Reset slot",
-      "resetBody": "Clear responses for {{code}} and return the slot to pending?",
+      "resetBody": "Return {{code}} to pending? The current answers are kept in the slot history.",
       "resetAction": "Reset",
       "matrixTitle": "Affinity Matrix (4 decimal places)",
       "colSlot": "Slot / Player",
@@ -1574,7 +1575,30 @@
       "auditTitle": "Audit Log & Tie-Breaks",
       "selectedWordsOrder": "Selected words (in order)",
       "scoresRanking": "Affinity ranking",
-      "intakeDataTitle": "Identification"
+      "intakeDataTitle": "Identification",
+      "disqualifiedUnit": "disqualified",
+      "answers": "Answers",
+      "disqualifyAction": "Disqualify",
+      "disqualifyTitle": "Disqualify {{name}}",
+      "disqualifyBody": "Code {{code}} stops working and the assigned sheet goes back to the free sheets. The agent created by this slot is archived. Every answer is kept and you can reinstate the slot later.",
+      "disqualifyReason": "Reason (only the GM sees it)",
+      "disqualifyReasonPlaceholder": "E.g. answered as a joke, will not play",
+      "disqualifyConfirm": "Confirm disqualification",
+      "reinstateAction": "Reinstate",
+      "reinstateTitle": "Reinstate slot",
+      "reinstateBody": "Bring {{code}} back to the table? If the session was already resolved, the slot gets its previous sheet or another free one.",
+      "disqualifiedBanner": "Disqualified on {{date}}",
+      "disqualifiedReasonLabel": "Reason",
+      "disqualifiedPrevSheet": "Sheet it had: {{sheet}}",
+      "characterArchived": "Agent archived in the player account.",
+      "choicesTitle": "Multiple-choice answers",
+      "noAnswer": "No answer",
+      "flavorTitle": "Customization written by the player",
+      "previousAttemptsTitle": "Earlier answers ({{count}})",
+      "previousAttemptLabel": "Attempt saved on {{date}}",
+      "createdCharacter": "Agent created: {{name}}",
+      "submittedAt": "Sent on {{date}}",
+      "noAnswersYet": "This slot has not been answered yet."
     },
     "templates": {
       "lead": "Build 100% modular templates for any RPG: flexible number of sheets (text, Markdown, PDF, or blocks), decimal-weighted questions, and keywords.",
@@ -1742,7 +1766,9 @@
       "templateSaved": "Template saved to workspace.",
       "saveFail": "Failed to save template.",
       "templateDeleted": "Template deleted.",
-      "deleteFail": "Failed to delete template."
+      "deleteFail": "Failed to delete template.",
+      "slotDisqualified": "Slot {{code}} disqualified.",
+      "slotReinstated": "Slot {{code}} reinstated."
     },
     "panel": {
       "imported": "Template imported ({{sheets}} sheets, {{questions}} questions, {{words}} words). Review and save.",

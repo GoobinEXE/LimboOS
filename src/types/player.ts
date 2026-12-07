@@ -14,6 +14,7 @@ export interface NotificationPrefs {
   achievements?: boolean;
   gm?: boolean;
   reminders?: boolean;
+  oracle?: boolean;
 }
 
 export interface MasterAccount {

@@ -527,7 +527,8 @@
       "on": "ON",
       "off": "MUTED",
       "enable": "Allow notifications",
-      "denied": "Notifications are blocked on this device. Allow them in system settings."
+      "denied": "Notifications are blocked on this device. Allow them in system settings.",
+      "oracle": "Oracle result"
     }
   },
   "sync": {

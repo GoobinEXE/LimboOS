@@ -527,7 +527,8 @@
       "on": "LIGADO",
       "off": "MUDO",
       "enable": "Autorizar notificações",
-      "denied": "Notificações bloqueadas neste aparelho. Libere nos ajustes do sistema."
+      "denied": "Notificações bloqueadas neste aparelho. Libere nos ajustes do sistema.",
+      "oracle": "Resultado do Oráculo"
     }
   },
   "sync": {

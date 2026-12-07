@@ -49,6 +49,13 @@ const config: CapacitorConfig = {
       // Lista vazia: com o app aberto o aviso vira toast do jogo, sem banner do sistema.
       presentationOptions: [],
     },
+    LocalNotifications: {
+      // Só é usada com o app aberto numa tela sem avisos próprios (PushService); ali o
+      // aviso precisa aparecer como banner do sistema.
+      presentationOptions: ['banner', 'list', 'sound'],
+      smallIcon: 'ic_stat_limbo',
+      iconColor: '#FF8C00',
+    },
     FirebaseAuthentication: {
       // O SDK web continua sendo a fonte da sessão; o plugin só obtém a credencial.
       skipNativeAuth: true,

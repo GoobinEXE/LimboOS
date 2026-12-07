@@ -11,6 +11,7 @@ import {
 } from '../../../modules/oracle';
 import { oracleService, oracleSlotUrl } from '../../../services/OracleService';
 import type { OracleSession, OracleSlot } from '../../../types/oracle';
+import OracleSlotAnswers from './OracleSlotAnswers';
 import type { Campaign } from '../../../data/campaigns';
 import { dialogPop, overlayFade } from '../../lib/motion';
 import { useModal } from '../ConfirmModal';
@@ -30,6 +31,7 @@ const STATUS_STYLE: Record<OracleSlot['status'], string> = {
   pending: 'bg-surface-container-lowest text-ash-400',
   submitted: 'bg-amber-500/15 text-amber-300',
   revealed: 'bg-phosphor-500/15 text-phosphor-300',
+  disqualified: 'bg-red-500/15 text-red-300',
 };
 
 export default function OracleSessionConsole({
@@ -44,11 +46,18 @@ export default function OracleSessionConsole({
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [qrSlotCode, setQrSlotCode] = useState<string | null>(null);
   const [detailSlotCode, setDetailSlotCode] = useState<string | null>(null);
+  const [disqualifyOpen, setDisqualifyOpen] = useState(false);
+  const [disqualifyReason, setDisqualifyReason] = useState('');
 
   useEffect(() => {
     setQrSlotCode(null);
     setDetailSlotCode(null);
   }, [session.id]);
+
+  useEffect(() => {
+    setDisqualifyOpen(false);
+    setDisqualifyReason('');
+  }, [detailSlotCode]);
 
   const qrSlot = qrSlotCode ? session.slots?.[qrSlotCode] || null : null;
   const detailSlot = detailSlotCode ? session.slots?.[detailSlotCode] || null : null;
@@ -62,21 +71,19 @@ export default function OracleSessionConsole({
       ),
     [session.slots],
   );
-  const wordById = useMemo(
-    () => new Map((template.syncWords || []).map((w) => [w.id, w])),
-    [template.syncWords],
-  );
   const sheetById = useMemo(
     () => new Map(sheets.map((s) => [s.id, s])),
     [sheets],
   );
 
+  const activeSlots = slots.filter((s) => s.status !== 'disqualified');
+  const disqualifiedCount = slots.length - activeSlots.length;
   const submittedCount = slots.filter((s) => s.status === 'submitted').length;
   const completedCount = slots.filter(
     (s) => s.status === 'submitted' || s.status === 'revealed',
   ).length;
   const canResolve = session.mode === 'batch' && !session.resolved && submittedCount > 0;
-  const canAddSlot = !session.resolved && slots.length < sheets.length;
+  const canAddSlot = !session.resolved && activeSlots.length < sheets.length;
   const campaignName = session.campaignId
     ? campaigns.find((c) => c.id === session.campaignId)?.name || session.campaignId
     : t('oracle.creator.noCampaign');
@@ -91,7 +98,7 @@ export default function OracleSessionConsole({
   };
 
   const handleResolve = async () => {
-    const pendingCount = slots.length - completedCount;
+    const pendingCount = activeSlots.length - completedCount;
     if (pendingCount > 0) {
       const ok = await showConfirm(
         t('oracle.console.resolvePartialTitle'),
@@ -139,6 +146,44 @@ export default function OracleSessionConsole({
     } finally {
       setBusyAction(null);
     }
+  };
+
+  const handleDisqualify = async (slot: OracleSlot) => {
+    setBusyAction(`disqualify:${slot.slotCode}`);
+    try {
+      await oracleService.disqualifySlot(session.id, slot.slotCode, disqualifyReason.trim());
+      toast.success(t('oracle.toast.slotDisqualified', { code: slot.slotCode }));
+      setDisqualifyOpen(false);
+      setDisqualifyReason('');
+    } catch (err: unknown) {
+      toast.error((err as { message?: string })?.message || t('oracle.toast.actionFail'));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleReinstate = async (slot: OracleSlot) => {
+    const ok = await showConfirm(
+      t('oracle.console.reinstateTitle'),
+      t('oracle.console.reinstateBody', { code: slot.slotCode }),
+      t('oracle.console.reinstateAction'),
+    );
+    if (!ok) return;
+    setBusyAction(`reinstate:${slot.slotCode}`);
+    try {
+      await oracleService.reinstateSlot(session.id, slot.slotCode);
+      toast.success(t('oracle.toast.slotReinstated', { code: slot.slotCode }));
+    } catch (err: unknown) {
+      toast.error((err as { message?: string })?.message || t('oracle.toast.actionFail'));
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const openDisqualify = (slot: OracleSlot) => {
+    setDetailSlotCode(slot.slotCode);
+    // o efeito de troca de vaga zera o formulário; abre depois dele
+    window.setTimeout(() => setDisqualifyOpen(true), 0);
   };
 
   const handleDeleteSession = async () => {
@@ -192,7 +237,7 @@ export default function OracleSessionConsole({
     downloadMarkdownFile(`${slot.slotCode}-${sheet.id}.md`, md);
   };
 
-  const matrixSlots = slots.filter((s) => Boolean(s.scores));
+  const matrixSlots = activeSlots.filter((s) => Boolean(s.scores));
 
   return (
     <div className="space-y-6">
@@ -215,8 +260,13 @@ export default function OracleSessionConsole({
               {session.title}
             </h3>
             <p className="text-xs font-mono text-ash-400">
-              {template.rpgSystem} · {completedCount}/{slots.length} {t('oracle.console.submittedUnit')} ·{' '}
+              {template.rpgSystem} · {completedCount}/{activeSlots.length} {t('oracle.console.submittedUnit')} ·{' '}
               {session.availablePool.length} {t('oracle.console.freeSheetsUnit')}
+              {disqualifiedCount > 0 && (
+                <span className="text-red-300">
+                  {' '}· {disqualifiedCount} {t('oracle.console.disqualifiedUnit')}
+                </span>
+              )}
             </p>
           </div>
 
@@ -324,13 +374,18 @@ export default function OracleSessionConsole({
             const assignedSheet = slot.assignedSheetId
               ? sheetById.get(slot.assignedSheetId)
               : undefined;
+            const isDisqualified = slot.status === 'disqualified';
             const canReset =
               slot.status !== 'pending' && !(session.mode === 'batch' && session.resolved);
+            const hasHistory = Boolean(slot.previousAttempts?.length);
+            const canViewAnswers = Boolean(slot.submittedAt || slot.intakeData || hasHistory);
 
             return (
               <div
                 key={slot.slotCode}
-                className="bg-surface-container-low rounded-panel p-4 flex flex-col justify-between gap-3 shadow-hairline"
+                className={`bg-surface-container-low rounded-panel p-4 flex flex-col justify-between gap-3 shadow-hairline ${
+                  isDisqualified ? 'opacity-70' : ''
+                }`}
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
@@ -352,6 +407,12 @@ export default function OracleSessionConsole({
                       <div className="text-[11px] text-ash-400 truncate">{identity.secondary}</div>
                     )}
                   </div>
+
+                  {isDisqualified && slot.disqualification?.reason && (
+                    <p className="text-[11px] text-red-300/90 line-clamp-2">
+                      {slot.disqualification.reason}
+                    </p>
+                  )}
 
                   {assignedSheet && (
                     <div className="bg-surface-sunken rounded-card px-3 py-2 flex items-center justify-between gap-2">
@@ -393,30 +454,53 @@ export default function OracleSessionConsole({
                     >
                       <MIcon name="qr_code" className="text-sm" />
                     </button>
-                    {slot.scores && (
+                    {canViewAnswers && (
                       <button
                         type="button"
                         onClick={() => setDetailSlotCode(slot.slotCode)}
-                        className="lmb-btn lmb-btn-ghost lmb-btn-icon h-7 w-7"
+                        className="lmb-btn lmb-btn-ghost h-7 px-2 text-[11px]"
                         title={t('oracle.console.details')}
-                        aria-label={t('oracle.console.details')}
                       >
                         <MIcon name="visibility" className="text-sm" />
+                        <span>{t('oracle.console.answers')}</span>
                       </button>
                     )}
                   </div>
 
-                  {canReset && (
-                    <button
-                      type="button"
-                      disabled={busyAction === `reset:${slot.slotCode}`}
-                      onClick={() => void handleResetSlot(slot)}
-                      className="lmb-btn lmb-btn-ghost h-7 px-2 text-[11px] text-amber-300"
-                    >
-                      <MIcon name="restart_alt" className="text-sm" />
-                      <span>{t('oracle.console.resetAction')}</span>
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {canReset && (
+                      <button
+                        type="button"
+                        disabled={busyAction === `reset:${slot.slotCode}`}
+                        onClick={() => void handleResetSlot(slot)}
+                        className="lmb-btn lmb-btn-ghost lmb-btn-icon h-7 w-7 text-amber-300"
+                        title={t('oracle.console.resetAction')}
+                        aria-label={t('oracle.console.resetAction')}
+                      >
+                        <MIcon name="restart_alt" className="text-sm" />
+                      </button>
+                    )}
+                    {isDisqualified ? (
+                      <button
+                        type="button"
+                        disabled={busyAction === `reinstate:${slot.slotCode}`}
+                        onClick={() => void handleReinstate(slot)}
+                        className="lmb-btn lmb-btn-ghost h-7 px-2 text-[11px] text-phosphor-300"
+                      >
+                        <MIcon name="undo" className="text-sm" />
+                        <span>{t('oracle.console.reinstateAction')}</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openDisqualify(slot)}
+                        className="lmb-btn lmb-btn-ghost h-7 px-2 text-[11px] text-red-400 hover:text-red-300"
+                      >
+                        <MIcon name="person_off" className="text-sm" />
+                        <span>{t('oracle.console.disqualifyAction')}</span>
+                      </button>
+                    )}
+                  </div>
                 </div>
               </div>
             );
@@ -631,77 +715,121 @@ export default function OracleSessionConsole({
                   </div>
                 </div>
 
-                {/* Palavras escolhidas em ordem */}
-                {detailSlot.selectedWordIds?.length > 0 && (
-                  <div className="space-y-2">
-                    <span className="lmb-eyebrow block">{t('oracle.console.selectedWordsOrder')}</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {detailSlot.selectedWordIds.map((wid, idx) => {
-                        const w = wordById.get(wid);
-                        const s = w ? sheetById.get(w.sheetId) : undefined;
-                        return (
-                          <span
-                            key={wid}
-                            className="px-2.5 py-1 rounded-inset bg-surface-sunken font-mono text-xs text-bone inline-flex items-center gap-1.5"
-                          >
-                            <span className="text-accent font-bold">#{idx + 1}</span>
-                            <span>{w?.label || wid}</span>
-                            {s && <span className="text-[10px] text-ash-400">({s.name})</span>}
+                {detailSlot.disqualification && (
+                  <div className="bg-red-500/10 rounded-card p-3.5 space-y-1 text-xs">
+                    <div className="font-display font-bold uppercase tracking-wider text-[11px] text-red-300">
+                      {t('oracle.console.disqualifiedBanner', {
+                        date: new Date(detailSlot.disqualification.at).toLocaleString(i18n.language),
+                      })}
+                    </div>
+                    {detailSlot.disqualification.reason && (
+                      <p className="text-ash-200 whitespace-pre-wrap">
+                        <span className="text-ash-500">{t('oracle.console.disqualifiedReasonLabel')}: </span>
+                        {detailSlot.disqualification.reason}
+                      </p>
+                    )}
+                    {detailSlot.disqualification.previousSheetId && (
+                      <p className="text-ash-400">
+                        {t('oracle.console.disqualifiedPrevSheet', {
+                          sheet:
+                            sheetById.get(detailSlot.disqualification.previousSheetId)?.name ||
+                            detailSlot.disqualification.previousSheetId,
+                        })}
+                      </p>
+                    )}
+                    {detailSlot.disqualification.characterArchived && (
+                      <p className="text-ash-400">{t('oracle.console.characterArchived')}</p>
+                    )}
+                  </div>
+                )}
+
+                {disqualifyOpen && detailSlot.status !== 'disqualified' && (
+                  <div className="bg-red-500/10 rounded-card p-4 space-y-3">
+                    <div className="font-display font-bold uppercase tracking-wider text-sm text-red-300">
+                      {t('oracle.console.disqualifyTitle', {
+                        name: resolveSlotDisplayName(
+                          detailSlot.intakeData,
+                          template.intakeFields,
+                          detailSlot.label,
+                          detailSlot.slotCode,
+                        ).primary,
+                      })}
+                    </div>
+                    <p className="text-xs text-ash-300">
+                      {t('oracle.console.disqualifyBody', { code: detailSlot.slotCode })}
+                    </p>
+                    <label className="block space-y-1.5">
+                      <span className="lmb-eyebrow block">{t('oracle.console.disqualifyReason')}</span>
+                      <textarea
+                        value={disqualifyReason}
+                        onChange={(e) => setDisqualifyReason(e.target.value)}
+                        maxLength={500}
+                        rows={2}
+                        placeholder={t('oracle.console.disqualifyReasonPlaceholder')}
+                        className="lmb-field w-full px-3 py-2.5 text-xs text-bone rounded-sm outline-none resize-y"
+                      />
+                    </label>
+                    <div className="flex justify-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setDisqualifyOpen(false)}
+                        className="lmb-btn h-9 px-4"
+                      >
+                        {t('common:cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busyAction === `disqualify:${detailSlot.slotCode}`}
+                        onClick={() => void handleDisqualify(detailSlot)}
+                        className="lmb-btn lmb-btn-danger h-9 px-4"
+                      >
+                        {busyAction === `disqualify:${detailSlot.slotCode}` ? (
+                          <RetroSpinner size="sm" />
+                        ) : (
+                          t('oracle.console.disqualifyConfirm')
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                <OracleSlotAnswers attempt={detailSlot} template={template} />
+
+                {detailSlot.previousAttempts && detailSlot.previousAttempts.length > 0 && (
+                  <div className="space-y-2 pt-3 border-t border-border-subtle">
+                    <span className="lmb-eyebrow block">
+                      {t('oracle.console.previousAttemptsTitle', {
+                        count: detailSlot.previousAttempts.length,
+                      })}
+                    </span>
+                    {[...detailSlot.previousAttempts].reverse().map((attempt, idx) => (
+                      <details key={`${attempt.archivedAt}-${idx}`} className="bg-surface-sunken rounded-card">
+                        <summary className="cursor-pointer px-3.5 py-2.5 text-xs font-mono text-ash-300 flex flex-wrap items-center gap-2">
+                          <span>
+                            {t('oracle.console.previousAttemptLabel', {
+                              date: attempt.archivedAt
+                                ? new Date(attempt.archivedAt).toLocaleString(i18n.language)
+                                : '—',
+                            })}
                           </span>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Ranking detalhado com 4 casas decimais */}
-                {detailSlot.scores && (
-                  <div className="space-y-2">
-                    <span className="lmb-eyebrow block">{t('oracle.console.scoresRanking')}</span>
-                    <div className="space-y-1.5">
-                      {(detailSlot.ranking || Object.keys(detailSlot.scores)).map((sid, idx) => {
-                        const s = sheetById.get(sid);
-                        const pos = detailSlot.wordPositions?.[sid] || [];
-                        const isAssigned = detailSlot.assignedSheetId === sid;
-                        return (
-                          <div
-                            key={sid}
-                            className={`rounded-card px-3.5 py-2 flex items-center justify-between gap-3 text-xs font-mono ${
-                              isAssigned ? 'bg-phosphor-500/15 text-bone' : 'bg-surface-sunken text-ash-300'
-                            }`}
+                          <span
+                            className={`px-1.5 py-0.5 rounded-inset text-[10px] font-display font-bold uppercase ${STATUS_STYLE[attempt.status] || ''}`}
                           >
-                            <span className="truncate">
-                              {idx + 1}. {s?.name || sid}
-                              {pos.length > 0 ? ` · #${pos.join(',#')}` : ''}
-                            </span>
-                            <span className={isAssigned ? 'text-phosphor-300 font-bold' : ''}>
-                              {formatScore4(detailSlot.scores?.[sid])}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* Campos de identificação preenchidos */}
-                {detailSlot.intakeData && Object.keys(detailSlot.intakeData).length > 0 && (
-                  <div className="space-y-2">
-                    <span className="lmb-eyebrow block">{t('oracle.console.intakeDataTitle')}</span>
-                    <dl className="divide-y divide-border-subtle bg-surface-sunken rounded-card p-3.5 text-xs">
-                      {template.intakeFields.map((f) => {
-                        const val = detailSlot.intakeData?.[f.id];
-                        if (!val) return null;
-                        return (
-                          <div key={f.id} className="py-1.5 first:pt-0 last:pb-0">
-                            <dt className="text-[10px] uppercase text-ash-500 font-display font-bold">
-                              {f.label}
-                            </dt>
-                            <dd className="text-ash-200 whitespace-pre-wrap">{val}</dd>
-                          </div>
-                        );
-                      })}
-                    </dl>
+                            {t(`oracle.status.${attempt.status}`)}
+                          </span>
+                          {attempt.intakeData &&
+                            resolveSlotDisplayName(attempt.intakeData, template.intakeFields, null, '').primary}
+                        </summary>
+                        <div className="px-3.5 pb-3.5 pt-1 space-y-3">
+                          {attempt.disqualification?.reason && (
+                            <p className="text-xs text-red-300/90">
+                              {t('oracle.console.disqualifiedReasonLabel')}: {attempt.disqualification.reason}
+                            </p>
+                          )}
+                          <OracleSlotAnswers attempt={attempt} template={template} />
+                        </div>
+                      </details>
+                    ))}
                   </div>
                 )}
               </motion.div>

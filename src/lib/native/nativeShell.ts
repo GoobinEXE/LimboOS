@@ -52,6 +52,12 @@ export function initNativeShell(): void {
     .then(({ initDeepLinks }) => initDeepLinks())
     .catch((err) => console.warn('[Native] links:', err));
 
+  // Push escuta desde o boot: o toque numa notificação pode abrir o Oráculo, que não
+  // monta o terminal do jogador.
+  void import('../../services/PushService')
+    .then(({ pushService }) => pushService.init())
+    .catch((err) => console.warn('[Native] push:', err));
+
   void import('./externalLinks')
     .then(({ initExternalLinks }) => initExternalLinks())
     .catch((err) => console.warn('[Native] links externos:', err));

@@ -10,6 +10,8 @@ const STATUS_STYLE: Record<PublicOracleSlotSummary['status'], { label: string; c
   pending: { label: 'DISPONÍVEL', cls: 'bg-surface-panel text-ash-400' },
   submitted: { label: 'TRAVADO', cls: 'bg-amber-500/15 text-amber-300' },
   revealed: { label: 'REVELADO', cls: 'bg-phosphor-500/15 text-phosphor-300' },
+  // A Function tira vagas desqualificadas do painel público; fica só para o tipo.
+  disqualified: { label: 'ENCERRADO', cls: 'bg-red-500/15 text-red-300' },
 };
 
 export default function OracleTableProgressCard({ rows, compact = false }: OracleTableProgressCardProps) {

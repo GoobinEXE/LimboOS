@@ -3,6 +3,7 @@ import type { Notification } from '@capacitor-firebase/messaging';
 import { auth, db } from '../lib/firebase';
 import { getPlatform, isNative } from '../lib/native/platform';
 import type { NotificationPrefs } from '../types/player';
+import { openInternalPath } from '../lib/native/deepLinks';
 
 export type PushPermission = 'granted' | 'denied' | 'prompt' | 'unsupported';
 
@@ -11,10 +12,24 @@ export interface PushTapData {
   wsId?: string;
   screen?: string;
   category?: string;
+  /** 'player' quando o próprio jogador causou a entrega (desbloqueio, conquista). */
+  source?: string;
+  /** Vaga do Oráculo cujo resultado saiu (screen 'oracle'). */
+  slotCode?: string;
+}
+
+export interface ForegroundNotification {
+  title: string;
+  body: string;
+  data: PushTapData;
 }
 
 type TapListener = (data: PushTapData) => void;
-type ForegroundListener = (notification: { title: string; body: string }) => void;
+/**
+ * Tela que mostra avisos próprios. Devolve false quando o aviso não é com ela; aí o
+ * próximo ouvinte tenta e, se ninguém tratar, sai a notificação do sistema.
+ */
+type ForegroundListener = (notification: ForegroundNotification) => boolean | void;
 type MessagingModule = typeof import('@capacitor-firebase/messaging');
 
 const ASK_LATER_KEY = 'limboos.push.askAfter';
@@ -37,8 +52,9 @@ class PushService {
   private activeCharacterId: string | null = null;
   private listenersReady = false;
   private tapListener: TapListener | null = null;
-  private foregroundListener: ForegroundListener | null = null;
+  private foregroundListeners: ForegroundListener[] = [];
   private pendingTap: PushTapData | null = null;
+  private localIdSeq = Math.floor(Math.random() * 1_000_000);
 
   public static getInstance(): PushService {
     if (!PushService.instance) PushService.instance = new PushService();
@@ -80,6 +96,12 @@ class PushService {
     }, { merge: true });
   }
 
+  /** Liga os ouvintes no boot do app nativo, antes de qualquer tela e sem conta. */
+  public init(): void {
+    if (!isNative()) return;
+    void this.setupListeners().catch((err) => console.warn('[Push] init:', err));
+  }
+
   private async setupListeners(): Promise<void> {
     if (this.listenersReady) return;
     this.listenersReady = true;
@@ -107,18 +129,60 @@ class PushService {
       this.emitTap((notification.data ?? {}) as PushTapData);
     });
 
+    // Aviso que virou notificação local (app aberto numa tela sem avisos próprios).
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    await LocalNotifications.addListener('localNotificationActionPerformed', ({ notification }) => {
+      this.emitTap((notification.extra ?? {}) as PushTapData);
+    });
+
     const { App } = await import('@capacitor/app');
     await App.addListener('appStateChange', ({ isActive }) => {
       if (isActive) void this.clearBadge();
     });
   }
 
+  /**
+   * Com o app em primeiro plano o sistema não mostra banner (presentationOptions vazio).
+   * A tela aberta trata o aviso do jeito dela; se nenhuma tratar (Oráculo de outra vaga,
+   * admin, termos), o aviso sai como notificação do sistema.
+   */
   private emitForeground(notification: Notification): void {
     if (!notification.title && !notification.body) return;
-    this.foregroundListener?.({ title: notification.title ?? '', body: notification.body ?? '' });
+    const payload: ForegroundNotification = {
+      title: notification.title ?? '',
+      body: notification.body ?? '',
+      data: (notification.data ?? {}) as PushTapData,
+    };
+    for (const listener of [...this.foregroundListeners].reverse()) {
+      if (listener(payload) !== false) return;
+    }
+    void this.showSystemNotification(payload).catch((err) => console.warn('[Push] local:', err));
+  }
+
+  private async showSystemNotification({ title, body, data }: ForegroundNotification): Promise<void> {
+    const { LocalNotifications } = await import('@capacitor/local-notifications');
+    const { display } = await LocalNotifications.checkPermissions();
+    if (display !== 'granted') return;
+    this.localIdSeq = (this.localIdSeq + 1) % 2_000_000_000;
+    await LocalNotifications.schedule({
+      notifications: [{
+        id: this.localIdSeq,
+        title,
+        body,
+        extra: data,
+        channelId: ANDROID_CHANNEL_ID,
+        smallIcon: 'ic_stat_limbo',
+        iconColor: '#FF8C00',
+      }],
+    });
   }
 
   private emitTap(data: PushTapData): void {
+    // O resultado do Oráculo abre a própria rota, fora do terminal do jogador.
+    if (data.screen === 'oracle' && data.slotCode) {
+      openInternalPath(`/oraculo/${encodeURIComponent(data.slotCode)}`);
+      return;
+    }
     if (this.tapListener) this.tapListener(data);
     else this.pendingTap = data;
   }
@@ -137,9 +201,9 @@ class PushService {
   }
 
   public onForeground(listener: ForegroundListener): () => void {
-    this.foregroundListener = listener;
+    this.foregroundListeners.push(listener);
     return () => {
-      if (this.foregroundListener === listener) this.foregroundListener = null;
+      this.foregroundListeners = this.foregroundListeners.filter((l) => l !== listener);
     };
   }
 

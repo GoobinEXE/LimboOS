@@ -1518,7 +1518,8 @@
     "status": {
       "pending": "Pendente",
       "submitted": "Aguardando",
-      "revealed": "Designada"
+      "revealed": "Designada",
+      "disqualified": "Desqualificada"
     },
     "sessions": {
       "new": "Nova Sessão",
@@ -1566,7 +1567,7 @@
       "copyLink": "Link",
       "details": "Ver detalhes",
       "resetTitle": "Resetar vaga",
-      "resetBody": "Limpar respostas de {{code}} e devolver a vaga para pendente?",
+      "resetBody": "Devolver {{code}} para pendente? As respostas atuais ficam guardadas no histórico da vaga.",
       "resetAction": "Resetar",
       "matrixTitle": "Matriz de Afinidade (4 casas decimais)",
       "colSlot": "Vaga / Jogador",
@@ -1574,7 +1575,30 @@
       "auditTitle": "Log Auditável & Desempates",
       "selectedWordsOrder": "Palavras selecionadas (em ordem)",
       "scoresRanking": "Ranking de afinidade",
-      "intakeDataTitle": "Identificação"
+      "intakeDataTitle": "Identificação",
+      "disqualifiedUnit": "desqualificada(s)",
+      "answers": "Respostas",
+      "disqualifyAction": "Desqualificar",
+      "disqualifyTitle": "Desqualificar {{name}}",
+      "disqualifyBody": "O código {{code}} para de funcionar e a ficha designada volta para as fichas livres. O agente criado por esta vaga é arquivado. Todas as respostas ficam guardadas e você pode readmitir a vaga depois.",
+      "disqualifyReason": "Motivo (só o mestre vê)",
+      "disqualifyReasonPlaceholder": "Ex.: respondeu de brincadeira, não vai jogar",
+      "disqualifyConfirm": "Confirmar desqualificação",
+      "reinstateAction": "Readmitir",
+      "reinstateTitle": "Readmitir vaga",
+      "reinstateBody": "Devolver {{code}} à mesa? Se a sessão já foi designada, a vaga recebe a ficha anterior ou outra que esteja livre.",
+      "disqualifiedBanner": "Desqualificada em {{date}}",
+      "disqualifiedReasonLabel": "Motivo",
+      "disqualifiedPrevSheet": "Ficha que tinha: {{sheet}}",
+      "characterArchived": "Agente arquivado na conta do jogador.",
+      "choicesTitle": "Respostas de múltipla escolha",
+      "noAnswer": "Sem resposta",
+      "flavorTitle": "Personalização escrita pelo jogador",
+      "previousAttemptsTitle": "Respostas anteriores ({{count}})",
+      "previousAttemptLabel": "Tentativa guardada em {{date}}",
+      "createdCharacter": "Agente criado: {{name}}",
+      "submittedAt": "Enviado em {{date}}",
+      "noAnswersYet": "Esta vaga ainda não foi respondida."
     },
     "templates": {
       "lead": "Monte modelos 100% modulares para qualquer RPG: número livre de fichas (texto, Markdown, PDF ou blocos), perguntas com pesos decimais e palavras-chave.",
@@ -1742,7 +1766,9 @@
       "templateSaved": "Modelo salvo na pasta.",
       "saveFail": "Erro ao salvar modelo.",
       "templateDeleted": "Modelo excluído.",
-      "deleteFail": "Erro ao excluir modelo."
+      "deleteFail": "Erro ao excluir modelo.",
+      "slotDisqualified": "Vaga {{code}} desqualificada.",
+      "slotReinstated": "Vaga {{code}} readmitida."
     },
     "panel": {
       "imported": "Modelo importado ({{sheets}} fichas, {{questions}} perg., {{words}} pal.). Revise e salve.",

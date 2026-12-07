@@ -35,8 +35,11 @@ export function usePushNotifications(options: UsePushNotificationsOptions): void
 
   useEffect(() => {
     if (!isNative()) return;
-    return pushService.onForeground(({ title, body }) => {
+    return pushService.onForeground(({ title, body, data }) => {
+      // Desbloqueio ou conquista do próprio jogador: o jogo já mostrou o aviso dele.
+      if (data.source === 'player') return true;
       optionsRef.current.addToast({ type: 'tape', title, subtitle: body, icon: '📡' });
+      return true;
     });
   }, []);
 

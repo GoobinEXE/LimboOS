@@ -4,7 +4,7 @@ import { isNative } from '../../lib/native/platform';
 import { pushService, type PushPermission } from '../../services/PushService';
 import type { NotificationPrefs } from '../../types/player';
 
-const CATEGORIES: (keyof NotificationPrefs)[] = ['intel', 'sms', 'achievements', 'gm', 'reminders'];
+const CATEGORIES: (keyof NotificationPrefs)[] = ['intel', 'sms', 'achievements', 'oracle', 'gm', 'reminders'];
 
 /** Canais de notificação da conta. Só existe no app nativo. */
 export default function NotificationPrefsSection() {

@@ -370,7 +370,8 @@
       "notFound": "Code not found. Double-check with your GM.",
       "expired": "This code has expired. Ask your GM for a new slot.",
       "tooManyAttempts": "Too many invalid codes in a row. Wait a few minutes and try again.",
-      "backToApp": "Back to sign in"
+      "backToApp": "Back to sign in",
+      "disqualified": "Your GM closed this slot. Talk to them if you think this is a mistake."
     },
     "flow": {
       "intakeTitle": "Identification",
@@ -424,6 +425,17 @@
       "network": "No connection to the server. Check your network and try again.",
       "unexpected": "Failed to read slot code. Try again.",
       "submitFail": "Could not submit answers. Try again."
+    },
+    "answers": {
+      "title": "Your answers",
+      "words": "Chosen words (in order)",
+      "none": "No answer"
+    },
+    "notify": {
+      "ask": "Want a notification when the result is out, even with the app closed?",
+      "enable": "Notify me",
+      "on": "You will get a notification on this phone when your sheet is assigned.",
+      "denied": "Notifications are blocked on this device. Allow them in system settings to hear about the result."
     }
   },
   "legal": {

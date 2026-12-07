@@ -6,6 +6,8 @@ import { auth } from '../lib/firebase';
 import { logout } from '../store/profile';
 import { normalizeOracleCode, oracleService } from '../services/OracleService';
 import { isNetworkError } from '../lib/connectivity';
+import { isNative } from '../lib/native/platform';
+import { pushService } from '../services/PushService';
 import type { PublicOracleSlotResponse } from '../types/oracle';
 import LoginScreen from '../components/LoginScreen';
 import RetroLoading from '../components/player/RetroLoading';
@@ -141,7 +143,15 @@ export default function OracleApp() {
 
         if (!res.found) {
           setSlot(null);
-          setAccessError(t(res.reason === 'expired' ? 'oracle.access.expired' : 'oracle.access.notFound'));
+          setAccessError(
+            t(
+              res.reason === 'expired'
+                ? 'oracle.access.expired'
+                : res.reason === 'disqualified'
+                  ? 'oracle.access.disqualified'
+                  : 'oracle.access.notFound',
+            ),
+          );
         } else {
           setSlot(res);
           if (res.status === 'pending') {
@@ -176,6 +186,24 @@ export default function OracleApp() {
     if (!user) return;
     void loadSlot(paramCode);
   }, [user, paramCode, loadSlot]);
+
+  // App nativo: registra o aparelho da conta para o aviso do resultado.
+  useEffect(() => {
+    if (!isNative() || !user) return;
+    void pushService.attach(user.uid).catch((err) => console.warn('[Oracle] push:', err));
+  }, [user]);
+
+  // Aviso desta vaga com o app aberto aqui: a própria tela atualiza e mostra a ficha.
+  // Qualquer outro aviso não tem onde aparecer nesta tela e vira notificação do sistema.
+  const currentCode = slot?.slotCode || '';
+  useEffect(() => {
+    if (!isNative() || !currentCode) return;
+    return pushService.onForeground(({ data }) => {
+      if (data.category !== 'oracle' || data.slotCode !== currentCode) return false;
+      void loadSlot(currentCode, true);
+      return true;
+    });
+  }, [currentCode, loadSlot]);
 
   useEffect(() => {
     if (slot?.status !== 'pending' || !slot.slotCode) return;

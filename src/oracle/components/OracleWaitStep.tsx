@@ -8,6 +8,8 @@ import { resolveSlotDisplayName } from '../../modules/oracle';
 import type { PublicOracleSlotResponse } from '../../types/oracle';
 import RetroSpinner from '../../components/player/RetroSpinner';
 import OracleTableProgressCard from './OracleTableProgressCard';
+import OracleNotifyCard from './OracleNotifyCard';
+import OracleOwnAnswersCard from './OracleOwnAnswersCard';
 
 interface OracleWaitStepProps {
   slot: PublicOracleSlotResponse;
@@ -111,6 +113,8 @@ export default function OracleWaitStep({
         </div>
       )}
 
+      <OracleNotifyCard />
+
       <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-border-subtle">
         <button
           type="button"
@@ -131,6 +135,8 @@ export default function OracleWaitStep({
         </button>
       </div>
       </div>
+
+      <OracleOwnAnswersCard slot={slot} />
 
       <OracleTableProgressCard rows={slot.tableProgress} compact />
     </motion.div>

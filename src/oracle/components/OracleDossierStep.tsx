@@ -28,6 +28,7 @@ import type { OracleAbility, PublicOracleSlotResponse } from '../../types/oracle
 import RetroSpinner from '../../components/player/RetroSpinner';
 import OracleTableProgressCard from './OracleTableProgressCard';
 import { copyText } from '../../lib/clipboard';
+import OracleOwnAnswersCard from './OracleOwnAnswersCard';
 
 interface OracleDossierStepProps {
   slot: PublicOracleSlotResponse;
@@ -422,6 +423,8 @@ export default function OracleDossierStep({
           )}
         </section>
       )}
+
+      <OracleOwnAnswersCard slot={slot} />
 
       {/* Campos de personalização definidos no modelo (só renderiza se houver flavorFields) */}
       {hasFlavorFields && (

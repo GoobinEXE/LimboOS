@@ -1,5 +1,5 @@
 export type AllocationMode = 'batch' | 'instant';
-export type SlotStatus = 'pending' | 'submitted' | 'revealed';
+export type SlotStatus = 'pending' | 'submitted' | 'revealed' | 'disqualified';
 export type SheetContentFormat = 'markdown' | 'plain';
 export type TieBreakResolutionKind = 'word_order' | 'crypto_random';
 
@@ -177,17 +177,61 @@ export interface OracleAuditEntry {
     | 'batch_resolved'
     | 'tie_break'
     | 'slot_reset'
-    | 'slot_added';
+    | 'slot_added'
+    | 'slot_disqualified'
+    | 'slot_reinstated';
   slotCode?: string;
   actorUid?: string;
   message: string;
   details?: OracleTieBreakAudit | null;
 }
 
+export interface OracleDisqualification {
+  at: string;
+  byUid: string;
+  reason: string | null;
+  previousStatus: SlotStatus;
+  previousSheetId: string | null;
+  previousAffinityScore?: number | null;
+  previousIsUnexpected?: boolean;
+  characterArchived?: boolean;
+  /** Preenchidos quando a vaga foi readmitida (histórico). */
+  reinstatedAt?: string;
+  reinstatedBy?: string;
+}
+
+/** Respostas de uma vaga guardadas antes de um reset. */
+export interface OracleSlotAttempt {
+  status: SlotStatus;
+  linkedUid?: string | null;
+  createdCharacterId?: string | null;
+  createdCharacterName?: string | null;
+  intakeData?: Record<string, string> | null;
+  answers?: Record<string, string> | null;
+  selectedWordIds?: string[];
+  scores?: Record<string, number> | null;
+  ranking?: string[] | null;
+  wordPositions?: Record<string, number[]> | null;
+  assignedSheetId?: string | null;
+  affinityScore?: number | null;
+  isUnexpectedAssignment?: boolean;
+  customFlavor?: Record<string, string>;
+  submittedAt?: string | null;
+  disqualification?: OracleDisqualification | null;
+  archivedAt?: string;
+  archivedBy?: string;
+  archivedReason?: string;
+}
+
 export interface OracleSlot {
   slotCode: string;
   label?: string | null;
   status: SlotStatus;
+  /** Presente enquanto a vaga está desqualificada (respostas continuam na vaga). */
+  disqualification?: OracleDisqualification | null;
+  disqualificationHistory?: OracleDisqualification[];
+  /** Respostas anteriores a um reset, da mais antiga para a mais nova. */
+  previousAttempts?: OracleSlotAttempt[];
   locked: boolean;
   linkedUid?: string | null;
   createdCharacterId?: string | null;
@@ -261,8 +305,8 @@ export interface PublicOracleSlotSummary {
 
 export interface PublicOracleSlotResponse {
   found: boolean;
-  /** 'expired' quando a vaga está pendente numa sessão vencida. */
-  reason?: 'expired';
+  /** 'expired' quando a vaga está pendente numa sessão vencida; 'disqualified' quando o mestre encerrou a vaga. */
+  reason?: 'expired' | 'disqualified';
   slotCode?: string;
   slotLabel?: string | null;
   sessionTitle?: string;
@@ -294,4 +338,7 @@ export interface PublicOracleSlotResponse {
   isUnexpectedAssignment?: boolean;
   customFlavor?: Record<string, string>;
   matchedPairs?: string[];
+  /** Respostas do próprio jogador (vaga enviada ou revelada), sem gabarito. */
+  myAnswers?: { questionId: string; prompt: string; answer: string }[];
+  mySelectedWords?: string[];
 }

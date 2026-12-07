@@ -370,7 +370,8 @@
       "notFound": "Código não localizado. Confira com o mestre se foi digitado corretamente.",
       "expired": "Este código venceu. Peça ao mestre uma vaga nova.",
       "tooManyAttempts": "Muitos códigos inválidos seguidos. Aguarde alguns minutos e tente de novo.",
-      "backToApp": "Voltar ao login"
+      "backToApp": "Voltar ao login",
+      "disqualified": "Esta vaga foi encerrada pelo mestre. Fale com ele se achar que é engano."
     },
     "flow": {
       "intakeTitle": "Identificação",
@@ -424,6 +425,17 @@
       "network": "Sem sinal com o servidor. Verifique a rede e tente de novo.",
       "unexpected": "Falha ao consultar o código. Tente novamente.",
       "submitFail": "Não foi possível enviar as respostas. Tente novamente."
+    },
+    "answers": {
+      "title": "Suas respostas",
+      "words": "Palavras escolhidas (em ordem)",
+      "none": "Sem resposta"
+    },
+    "notify": {
+      "ask": "Quer ser avisado quando o resultado sair, mesmo com o app fechado?",
+      "enable": "Avisar",
+      "on": "Você recebe um aviso no celular quando a ficha for designada.",
+      "denied": "Notificações bloqueadas neste aparelho. Libere nos ajustes do sistema para receber o aviso do resultado."
     }
   },
   "legal": {

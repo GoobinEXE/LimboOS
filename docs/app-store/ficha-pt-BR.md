@@ -74,15 +74,16 @@ Responda "Sim" para coleta de dados e "Não" para rastreamento em todos os itens
 | Fotos ou vídeos, dados de áudio | Funcionalidade do app (foto do agente e mídia enviada pelo mestre) |
 | Conteúdo de jogo e outros conteúdos do usuário | Funcionalidade do app |
 | Suporte ao cliente | Funcionalidade do app (denúncias) |
-| Interação com o produto e outros dados de diagnóstico | Análise, só com o aceite da pessoa |
+| Interação com o produto, dados de desempenho e outros dados de diagnóstico | Análise, só com o aceite da pessoa |
 
 ## Classificação etária
 
-Respostas sugeridas, para conferência de quem publica:
+Respostas salvas no App Store Connect, com a idade elevada para 13+ porque os Termos exigem isso:
 
 - Conteúdo gerado por usuários: **sim**. O mestre envia o material e os jogadores trocam mensagens.
 - Mensagens ou chat: **sim**, entre participantes da mesma mesa.
 - Temas de terror ou medo: **sim, infrequente ou leve**, por causa das histórias de suspense.
+- Violência de fantasia e armas: **sim, infrequente ou leve**, por causa das fichas do Oráculo.
 - Violência realista, conteúdo sexual, drogas, apostas e compras: **não** no conteúdo que acompanha o app.
 - Acesso irrestrito à internet e publicidade: **não**.
 
@@ -110,6 +111,12 @@ Account icon on the agent selection screen > "Excluir conta".
 The app has no purchases and no ads. The camera is used only to scan QR codes that unlock clues.
 ```
 
-## Capturas de tela
+## Imagens
 
-As imagens de `capturas/` têm 1320 × 2868 pixels, o tamanho do iPhone de 6,9 polegadas. Envie na ordem dos números. Elas mostram uma mesa de demonstração, sem dados de pessoas reais.
+| Arquivo | Uso | Tamanho |
+|---|---|---|
+| `capturas/01` a `06` | Capturas do iPhone de 6,9 polegadas, nesta ordem | 1320 × 2868 |
+| `cabecalho.png` | Cabeçalho da página do produto | 5244 × 2950 |
+| `busca.png` | Resultado da busca | 3840 × 2560 |
+
+`arte/gerar.mjs` monta todas a partir das telas reais em `arte/telas`, que vêm da mesa de demonstração e não mostram dados de pessoas reais.

@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "com.darkroom.limboos",
       "sha256_cert_fingerprints": [
-        "1C:90:DF:BD:81:F0:EB:94:F6:91:4A:24:5B:07:D2:92:28:C3:CF:70:CA:8D:AC:9E:3C:2A:9E:BF:27:E4:12:69"
+        "1C:90:DF:BD:81:F0:EB:94:F6:91:4A:24:5B:07:D2:92:28:C3:CF:70:CA:8D:AC:9E:3C:2A:9E:BF:27:E4:12:69",
+        "13:42:4E:1F:4B:B2:B0:40:BD:87:93:82:57:09:0B:00:9A:21:DB:8E:CF:38:D1:92:DA:BB:02:4B:57:47:35:2C"
       ]
     }
   }

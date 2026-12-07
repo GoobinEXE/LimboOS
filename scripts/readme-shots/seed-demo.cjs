@@ -193,7 +193,7 @@ async function main() {
     title: 'Relatório RM-84: ocorrência na Rua Harlow', npc: 'Mai', chapter: 'Lado A', level: 3,
     description: 'Transcrição datilografada, carimbo da prefeitura.',
   }, {
-    textContent: 'OCORRÊNCIA 84/1999 — RUA HARLOW, 214\n\n00h01: queda de energia em todo o quarteirão.\n00h02: moradores relatam o mesmo som vindo de todos os rádios da rua, uma fita sendo rebobinada.\n00h03: energia volta. Relógios da rua marcam 23h58.\n\nObservação do plantonista: quatro adolescentes vistos de bicicleta saindo da rua. Um deles levava um toca-fitas.',
+    textContent: 'OCORRÊNCIA 84/1999 — RUA HARLOW, 214\n\n00h01: queda de energia em todo o quarteirão.\n00h02: moradores relatam o mesmo som vindo de todos os rádios da rua, uma fita sendo rebobinada.\n00h03: energia volta. Relógios da rua marcam 23h58.\n\nObservação do plantonista: quatro adolescentes vistos de bicicleta saindo da rua. Um deles levava um toca-fitas.\n\nOs quatro responderam às perguntas separados. Deram a mesma versão, palavra por palavra, inclusive as pausas.\n\nA fita recolhida no local tem 60 minutos. O lado B dura 61.\n\nNenhum dos quatro consta no registro escolar de 1999.',
   });
   await asset('doc-bilhete-armario', LR, 'text', '', 'text/plain', {
     title: 'Bilhete no armário 113', chapter: 'Lado A', level: 1,

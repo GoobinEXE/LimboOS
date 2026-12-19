@@ -45,8 +45,8 @@
 
 ### Bloco Rápido de Combate (d616)
 * **Ataque Telecinético (`Logic`):** `3d6 + 7` *(Alcance padrão de Telekinesis: **5 × Rank = 20 espaços / 30 metros**)*
-* **Dano Base (`Logic`):** `(dM × 7) + 7` *(em *Ruínas Místicas* no Ato 3, ganha **+1 no multiplicador** em ataques telecinéticos)*
-* **Testes Técnicos / Selos do Contêiner (`Logic`):** `3d6 + 10` *(+7 Logic +3 Brilliance 3)*
+* **Dano Base (`Logic`):** `(dM × 7) + 7` *(em ambientes de forte anomalia energética ou mística, o mestre pode aplicar **+1 no multiplicador** em ataques telecinéticos)*
+* **Testes Técnicos / Ciência e Hackeamento (`Logic`):** `3d6 + 10` *(+7 Logic +3 Brilliance 3)*
 * **Defesa Efetiva em Corpo a Corpo:** **13** *(via `Evasion`, usa `Agility Defense` contra ataques `Melee`)*.
 
 ### Traits & Tags
@@ -54,7 +54,7 @@
 * **Traits/Tags da Ocupação:** *(preencher conforme ocupação civil confirmada na Fase 1)*
 * **4 Traits Bônus (Rank 4):**
   1. **Eidetic Memory** — Memória fotográfica perfeita para dados, códigos, rostos e padrões.
-  2. **Inventor** — Capacidade de analisar, improvisar e operar tecnologia complexa (sistemas da Roxxon e Oscorp).
+  2. **Inventor** — Capacidade de analisar, improvisar e operar tecnologia complexa (como sistemas da I.M.A., Indústrias Stark ou tecnologia militar avançada).
   3. **Scientific Expertise** — Concede **Edge** em testes científicos e tecnológicos.
   4. **Battle Ready** — Soma **+30** ao Focus máximo (120 → 150) para sustentar táticas e poderes telecinéticos.
 * **Tags Narrativas:** `Heroic`, `Mysterious-Dream` *(definir `Secret Identity` ou `Public Identity`)*
@@ -76,7 +76,7 @@
 * **Pré-requisitos:** `Brilliance 1` (nenhum); `Brilliance 2` (`Brilliance 1`, Rank 2); `Brilliance 3` (`Brilliance 2`, Rank 3).
 * **Efeito (Regra Oficial):**
   * **Multiplicador de Dano:** Soma **+1 por nível** ao multiplicador de dano em ataques baseados em `Logic` (**+3 no total**, elevando de ×4 para **×7**).
-  * **Testes Não-Combate:** Soma **+1 por nível** em todos os testes de `Logic` fora de combate (ciência, hackeamento, dedução e abertura dos selos do contêiner = **+10** total).
+  * **Testes Não-Combate:** Soma **+1 por nível** em todos os testes de `Logic` fora de combate (ciência, hackeamento, dedução e desativação de sistemas de segurança = **+10** total).
 
 #### 4. Inspiração (`Inspiration`)
 * **Ação:** Standard | **Custo:** 0 Focus | **Duração:** 1 rodada (até o início do próximo turno do personagem) | **Alcance:** Aliado que consiga ouvi-lo
@@ -100,12 +100,12 @@
 #### 7. Concentrar Fogo (`Focus Fire`)
 * **Ação:** Standard | **Custo:** 0 Focus *(conforme livro base)* | **Duração:** Instantânea / até o próximo ataque dos aliados | **Alcance:** Aliados ao alcance da voz
 * **Pré-requisitos:** `Battle Plan`, Rank 3.
-* **Efeito (Regra Oficial):** Aponta uma vulnerabilidade crítica em um único inimigo (ideal contra chefes como Kindred ou Duende Vermelho). Até **4 aliados** (`Vigilance 4`) ganham **Edge em ataques direcionados contra aquele alvo específico**.
+* **Efeito (Regra Oficial):** Aponta uma vulnerabilidade crítica em um único inimigo (ideal contra ameaças de alto nível como Fanático ou Kang). Até **4 aliados** (`Vigilance 4`) ganham **Edge em ataques direcionados contra aquele alvo específico**.
 
 #### 8. Mudança de Planos (`Change of Plans`)
 * **Ação:** Reaction | **Gatilho (`Trigger`):** Um aliado sofre **Trouble** em um teste de ação | **Custo:** 5 Focus | **Duração:** Instantânea
 * **Pré-requisitos:** `Inspiration`, Rank 2.
-* **Efeito (Regra Oficial):** Intervém com uma correção tática imediata. O aliado alvo ganha **Edge** naquele teste específico, anulando automaticamente uma instância de **Trouble** (crucial contra efeitos de gravidade ou emboscadas).
+* **Efeito (Regra Oficial):** Intervém com uma correção tática imediata. O aliado alvo ganha **Edge** naquele teste específico, anulando automaticamente uma instância de **Trouble** (crucial contra penalidades ambientais, interferências psíquicas ou emboscadas).
 
 #### 9. Continue se Movendo (`Keep Moving`)
 * **Ação:** Reaction | **Gatilho (`Trigger`):** Um aliado em linha de visão e alcance de voz fica **Demoralized** ou **Stunned** | **Custo:** 5 Focus | **Duração:** Instantânea
@@ -135,7 +135,7 @@
 #### 13. Manipulação Telecinética (`Telekinetic Manipulation`)
 * **Ação:** Standard | **Custo:** 0 Focus | **Duração:** Concentração | **Alcance:** 20 espaços (30 m)
 * **Pré-requisitos:** Nenhum.
-* **Efeito (Regra Oficial):** Permite erguer, girar, puxar, empurrar e operar objetos à distância com precisão fina usando a mente — inclusive acionar painéis, puxar alavancas ou auxiliar na abertura dos selos do contêiner sem precisar se aproximar fisicamente.
+* **Efeito (Regra Oficial):** Permite erguer, girar, puxar, empurrar e operar objetos à distância com precisão fina usando a mente — inclusive acionar painéis, puxar alavancas ou desarmar travas de segurança sem precisar se aproximar fisicamente.
 
 #### 14. Ataque Telecinético (`Telekinetic Attack`)
 * **Ação:** Standard | **Custo:** 5 Focus | **Duração:** Instantânea *(conforme errata oficial)* | **Alcance:** Linha de visão até 20 espaços (30 m)
@@ -152,7 +152,7 @@
 #### 16. Barreira Telecinética (`Telekinetic Barrier`)
 * **Ação:** Standard | **Custo:** 10 Focus | **Duração:** Concentração | **Alcance:** Projeção até 20 espaços (30 m)
 * **Pré-requisitos:** `Telekinetic Grab`, Rank 2.
-* **Efeito (Regra Oficial):** Ergue uma parede sólida de força telecinética com dimensões de até **2 espaços × Rank = 8 × 8 espaços (12 m × 12 m)** na horizontal ou vertical. Ao conjurá-la em espaços ocupados por criaturas, faz um teste de `Logic` contra a **Agility Defense** de quem estiver ali para empurrá-los com segurança para um dos lados. A barreira bloqueia passagem e ataques até ser destruída ou a concentração cessar — ideal para isolar [[Brie (Ser Nexus)]] ou bloquear enxames.
+* **Efeito (Regra Oficial):** Ergue uma parede sólida de força telecinética com dimensões de até **2 espaços × Rank = 8 × 8 espaços (12 m × 12 m)** na horizontal ou vertical. Ao conjurá-la em espaços ocupados por criaturas, faz um teste de `Logic` contra a **Agility Defense** de quem estiver ali para empurrá-los com segurança para um dos lados. A barreira bloqueia passagem e ataques até ser destruída ou a concentração cessar — ideal para proteger aliados vulneráveis ou bloquear avanços inimigos.
 
 #### 17. Proteção Telecinética (`Telekinetic Protection 1`)
 * **Ação:** Standard ou **Reaction** | **Gatilho (se Reaction):** O personagem é atacado ou colocado em perigo | **Custo:** 5 Focus | **Duração:** Concentração | **Alcance:** Pessoal

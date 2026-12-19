@@ -46,7 +46,7 @@
 ### Bloco Rápido de Combate (d616)
 * **Iniciativa:** `3d6 + 7` *(com **Edge** + age na rodada bônus/surpresa graças a `Danger Sense`)*
 * **Ataque Bio-Neural (`Agility`):** `3d6 + 4` | **Dano:** `(dM × 5) + 4` *(alcance 5 espaços; **Stun** no Sucesso Fantástico)*
-* **Testes de Percepção / Rastreamento / Fuga Final (`Vigilance`):** `3d6 + 7` *(com **Double Edge** de `Heightened Senses 2`)*
+* **Testes de Percepção / Rastreamento / Fuga (`Vigilance`):** `3d6 + 7` *(com **Double Edge** de `Heightened Senses 2`)*
 * **Defesa Efetiva em Corpo a Corpo:** **14+** *(via `Evasion`, usa `Agility Defense` contra ataques `Melee`, e atacantes sofrem **Trouble** em ataques contra sua `Agility` devido ao `Sentido de Perigo Bio-Sensorial`)*.
 
 ### Traits & Tags
@@ -106,7 +106,7 @@
 #### 7. Detectar Super-Humanos (`Detect Supers`)
 * **Ação:** Standard | **Custo:** 0 Focus | **Duração:** Concentração | **Alcance:** Até **5 milhas (~8 km)** *(ou 25 milhas se limitado a uma única origem)*
 * **Pré-requisitos:** Nenhum.
-* **Efeito (Regra Oficial):** Sente a assinatura biológica/energética de qualquer indivíduo com superpoderes dentro do raio de alcance, informando **quantos são, distância aproximada e direção** — mesmo através de paredes blindadas ou contêineres (perfeito para localizar [[Brie (Ser Nexus)]], Kindred e o Duende Vermelho).
+* **Efeito (Regra Oficial):** Sente a assinatura biológica/energética de qualquer indivíduo com superpoderes dentro do raio de alcance, informando **quantos são, distância aproximada e direção** — mesmo através de paredes blindadas ou estruturas fechadas (por exemplo, localizar heróis e vilões ocultos como Mística, Ultron ou agentes infiltrados).
 
 #### 8. Intuição (`Intuition`)
 * **Ação:** Standard | **Custo:** 5 Focus | **Duração:** Instantânea
@@ -141,7 +141,7 @@
 #### 13. Aderência em Superfícies *(Ref. Core Rulebook: `Wallcrawling`)*
 * **Tipo / Ação:** Passivo | **Custo:** 0 Focus | **Duração:** Permanente
 * **Pré-requisitos:** Nenhum.
-* **Efeito (Regra Oficial):** A alteração genética nas extremidades do personagem (micro-aderência eletrostática ou biológica, à escolha do jogador) permite escalar paredes verticais, fachadas lisas e tetos na **mesma velocidade de corrida (5 espaços)** sem jamais perder o apoio em condições normais — anulando quedas quando a gravidade gira 90° no campo de batalha.
+* **Efeito (Regra Oficial):** A alteração genética nas extremidades do personagem (micro-aderência eletrostática ou biológica, à escolha do jogador) permite escalar paredes verticais, fachadas lisas e tetos na **mesma velocidade de corrida (5 espaços)** sem jamais perder o apoio em condições normais — garantindo mobilidade tridimensional mesmo em terrenos instáveis ou combates verticais.
 
 #### 14–15. Salto Acrobático (`Jump 1` e `Jump 2`)
 * **Tipo / Ação:** Passivo / Movimento | **Custo:** 0 Focus | **Duração:** Permanente

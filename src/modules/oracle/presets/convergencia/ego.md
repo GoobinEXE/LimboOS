@@ -44,7 +44,7 @@
 
 ### Bloco Rápido de Combate (d616)
 * **Ataque de Ilusão e Telepatia (`Ego`):** `3d6 + 7` *(Regra de mesa: como sua telepatia nasce da energia caótica mística da fumaça e não de cálculo analítico, todos os testes do conjunto `Telepathy` usam **`Ego` (+7)** no lugar de `Logic`, preservando a defesa-alvo oficial de cada poder).*
-* **Dano Base (`Ego`):** `(dM × 7) + 7` *(em *Ruínas Místicas* no Ato 3, o mestre pode aplicar **+1 no multiplicador** pela ressonância da energia mística da névoa).*
+* **Dano Base (`Ego`):** `(dM × 7) + 7` *(em ambientes de forte ressonância mística, o mestre pode aplicar **+1 no multiplicador** pela sintonia da energia da névoa).*
 
 ### Traits & Tags
 * **Tags da Origem (Mutant):** `X-Gene`, `Hounded` *(opcional: `Krakoan`)*
@@ -73,7 +73,7 @@
 * **Pré-requisitos:** `Uncanny 1` (nenhum); `Uncanny 2` (`Uncanny 1`, Rank 2); `Uncanny 3` (`Uncanny 2`, Rank 3).
 * **Efeito (Regra Oficial):**
   * **Multiplicador de Dano:** Soma **+1 por nível** ao multiplicador de dano em ataques de `Ego` (**+3 no total**, elevando de ×4 para **×7**).
-  * **Testes Não-Combate:** Soma **+1 por nível** em testes de `Ego` que não sejam ataques (persuasão, engodo, testes de vontade e selos do contêiner = **+10** total).
+  * **Testes Não-Combate:** Soma **+1 por nível** em testes de `Ego` que não sejam ataques (persuasão, engodo, testes de vontade e resistências místicas = **+10** total).
 
 #### 4. Inspiração (`Inspiration`)
 * **Ação:** Standard | **Custo:** 0 Focus | **Duração:** 1 rodada (até o início do próximo turno do personagem) | **Alcance:** Aliado que consiga ouvi-lo
@@ -117,7 +117,7 @@
 #### 11. Estender Invisibilidade (`Extend Invisibility`)
 * **Ação:** Standard | **Custo:** 10 Focus | **Duração:** Concentração
 * **Pré-requisitos:** `Invisibility`, Rank 4.
-* **Efeito (Regra Oficial):** Estende o manto de névoa invisível para cobrir outra pessoa ou objeto — podendo ocultar algo até **1 tamanho maior por Rank** (no Rank 4, até um veículo ou contêiner grande, além de esconder aliados ou [[Brie (Ser Nexus)]]).
+* **Efeito (Regra Oficial):** Estende o manto de névoa invisível para cobrir outra pessoa ou objeto — podendo ocultar algo até **1 tamanho maior por Rank** (no Rank 4, até um veículo ou estrutura grande, além de esconder aliados ou alvos prioritários).
 
 #### 12. Névoa Silenciadora (`Deafen`)
 * **Ação:** Standard | **Custo:** 5 Focus | **Duração:** Instantânea (efeito dura 1 turno)
@@ -159,7 +159,7 @@
 * **Ação:** Standard | **Custo:** 0 Focus | **Duração:** Instantânea (cumprimento em 1 ação)
 * **Pré-requisitos:** `Telepathic Link`.
 * **Efeito (Regra Oficial):** Através do transe aromático da névoa em um alvo sob `Telepathic Link`, impõe uma ordem direta de uma frase curta. Rola `Ego` *(regra base: Logic)* contra a **Logic Defense** do alvo:
-  * **Sucesso:** O alvo obedece à ordem usando sua próxima ação (ex.: "Largue a arma", "Afaste-se do contêiner", "Caia no chão").
+  * **Sucesso:** O alvo obedece à ordem usando sua próxima ação (ex.: "Largue a arma", "Afaste-se da porta", "Caia no chão").
   * **Restrições Oficiais:** Ordens para ferir terceiros impõem **Trouble** no teste; ordens para causar dano a si mesmo impõem **Double Trouble**.
 
 #### 18. Percepção Extrassensorial (`ESP`)

@@ -90,7 +90,7 @@
 #### 6. Finta de Combate (`Combat Trickery`)
 * **Ação:** Reaction | **Gatilho (`Trigger`):** O personagem realiza um ataque | **Custo:** 5 Focus | **Duração:** Instantânea
 * **Pré-requisitos:** Rank 2.
-* **Efeito (Regra Oficial):** **Uma vez por batalha**, contra um alvo de Rank igual ou superior ao seu (como Kindred ou Duende Vermelho, ambos Rank 5), o personagem executa uma manobra desconcertante que força um resultado automático de **`1` no Dado Marvel (`dM`)** — garantindo um **Sucesso Fantástico** imune a *trouble* naquela rolagem.
+* **Efeito (Regra Oficial):** **Uma vez por batalha**, contra um alvo de Rank igual ou superior ao seu (como Ultron ou Magneto), o personagem executa uma manobra desconcertante que força um resultado automático de **`1` no Dado Marvel (`dM`)** — garantindo um **Sucesso Fantástico** imune a *trouble* naquela rolagem.
 
 ---
 
@@ -174,4 +174,4 @@
 #### 18. Teleporte Conjunto (`Teleport Together`)
 * **Ação:** Standard, Movement ou **Reaction** | **Gatilho (se Reaction):** O alvo está agarrado/tocado pelo personagem | **Custo:** 10 Focus | **Duração:** Instantânea
 * **Pré-requisitos:** `Teleport 1`, Rank 3.
-* **Efeito (Regra Oficial):** Permite carregar outra pessoa junto consigo ao se teleportar para um espaço livre visível ou conhecido (dentro do alcance de `Teleport 1/2`), ideal para resgatar aliados em risco ou extrair [[Brie (Ser Nexus)]] da zona de combate em um único salto.
+* **Efeito (Regra Oficial):** Permite carregar outra pessoa junto consigo ao se teleportar para um espaço livre visível ou conhecido (dentro do alcance de `Teleport 1/2`), ideal para resgatar aliados em risco ou extrair um civil ou alvo prioritário da zona de combate em um único salto.

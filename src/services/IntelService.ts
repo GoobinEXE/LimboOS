@@ -15,6 +15,7 @@ import { functionScopeArgs, getTenantScope, subscribeScoped, wsDoc } from '../li
 import { callFunction } from '../lib/functions';
 import { mediaService } from './MediaService';
 import { normalizeQrPayload } from '../lib/qrCode';
+import { isPdfUrl } from '../lib/pdfUrl';
 import {
   fetchAudioTapeById,
   fetchAudioTapesByIds,
@@ -116,6 +117,8 @@ class IntelService {
         title: raw.metadata?.title || raw.filename || '',
         description: raw.metadata?.description || raw.description || '',
         textContent: raw.textContent || raw.metadata?.textContent || '',
+        // Só PDF: um item que já foi áudio ou imagem guarda a URL antiga no documento
+        ...(isPdfUrl(raw.url) ? { mediaUrl: raw.url } : {}),
         metadata: {
           npc: raw.metadata?.npc || '',
           artist: raw.metadata?.artist || '',

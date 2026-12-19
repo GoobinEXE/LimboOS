@@ -561,5 +561,24 @@
       "news": "LimboOS · News"
     },
     "privacy": "Notices are deleted after 180 days. Adjust each notification type in the agent dossier, under Notifications; news only arrives if you turn it on."
+  },
+  "imageViewer": {
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "fail": "The image did not open."
+  },
+  "pdfViewer": {
+    "label": "PDF: {{title}}",
+    "loading": "Opening the PDF",
+    "progress": "Opening the PDF: {{percent}}%",
+    "pages_one": "PDF, {{count}} page",
+    "pages_other": "PDF, {{count}} pages",
+    "position": "{{page}} of {{total}}",
+    "zoomPage": "Enlarge page {{page}}",
+    "fail": "The PDF did not open here.",
+    "pageFail": "This page did not open.",
+    "retry": "Try again",
+    "openTab": "Open in new tab",
+    "openBrowser": "Open in browser"
   }
 }

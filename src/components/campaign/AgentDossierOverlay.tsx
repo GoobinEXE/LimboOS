@@ -13,6 +13,7 @@ import { getCampaignById } from '../../data/campaigns';
 import type { AccessLevel } from '../../types/intel';
 import { IntelManager, IntelBase, VisualIntel, TextIntel } from '../../services/IntelEngine';
 import RetroSpinner from '../player/RetroSpinner';
+import PdfDocument from '../media/PdfDocument';
 import { extractSpotifyEmbedUrl, isValidSpotifyPlaylistInput } from '../../lib/spotify';
 import IntelTypeIcon from '../player/IntelTypeIcon';
 import { SectionLabel, Stat } from './AgentReadouts';
@@ -107,6 +108,8 @@ export const AgentDossierOverlay = ({ onClose, playerData, intelManager, onUpdat
 
   const levelItems = intelManager?.getByLevel(activeLevel) ?? [];
   const isOpenable = (item: IntelBase) => item instanceof VisualIntel || item instanceof TextIntel;
+  const selectedPdf = selectedIntel instanceof TextIntel ? selectedIntel.pdfUrl : null;
+  const selectedText = selectedIntel instanceof TextIntel ? selectedIntel.content : selectedIntel?.description;
 
   const handleSaveName = () => {
     const trimmed = editName.trim();
@@ -547,7 +550,11 @@ export const AgentDossierOverlay = ({ onClose, playerData, intelManager, onUpdat
                 ) : (
                   <div className="p-4">
                     <div className="rounded-inset bg-surface-sunken p-4 text-mono-ui text-xs text-primary/80 max-h-[50vh] overflow-y-auto custom-scrollbar leading-relaxed">
-                      <p className="whitespace-pre-wrap">{selectedIntel instanceof TextIntel ? selectedIntel.content : selectedIntel.description}</p>
+                      {/* Com PDF, a descrição já está no rodapé do cartão */}
+                      {selectedPdf && selectedText === selectedIntel.description ? null : (
+                        <p className="whitespace-pre-wrap">{selectedText}</p>
+                      )}
+                      {selectedPdf && <PdfDocument url={selectedPdf} title={selectedIntel.title} />}
                     </div>
                   </div>
                 )}

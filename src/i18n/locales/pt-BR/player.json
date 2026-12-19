@@ -290,7 +290,12 @@
     "level": "Nível: {{level}}",
     "npc": "NPC: {{npc}}",
     "checksumOk": "Checksum: OK",
-    "crcError": "ERRO CRC — CHECKSUM INVÁLIDO — SETORES DANIFICADOS"
+    "crcError": "ERRO CRC — CHECKSUM INVÁLIDO — SETORES DANIFICADOS",
+    "zoom": "Ampliar",
+    "zoomAria": "Ampliar imagem: {{title}}",
+    "zoomClose": "Fechar imagem",
+    "zoomPrev": "Anterior",
+    "zoomNext": "Próxima"
   },
   "toast": {
     "playbackFail": "Falha na Reprodução",

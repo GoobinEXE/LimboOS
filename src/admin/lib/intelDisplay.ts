@@ -134,7 +134,7 @@ export function matchesIntelStatusFilter(
   if (filter === 'catalogued') return getIntelCatalogStatus(item, asset) === 'catalogued';
   if (filter === 'orphan') return getIntelCatalogStatus(item, asset) === 'orphan';
   if (filter === 'text_meta') {
-    return (item.type === 'TEXT' || item.type === 'META') && !item.mediaUrl;
+    return item.type === 'TEXT' || (item.type === 'META' && !item.mediaUrl);
   }
   return true;
 }

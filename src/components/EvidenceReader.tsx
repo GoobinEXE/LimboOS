@@ -1,11 +1,14 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Maximize2 } from 'lucide-react';
 import { EASE_ENTER, EASE_EXIT } from '../lib/motion';
 import { IntelBase, VisualIntel, TextIntel, AudioIntel, MetaIntel, VideoIntel } from '../services/IntelEngine';
 import { analyticsTracker } from '../services/AnalyticsTracker';
 import { useOverlay } from '../lib/overlayStack';
 import IntelTypeIcon from './player/IntelTypeIcon';
+import ImageZoomOverlay from './player/ImageZoomOverlay';
+import PdfDocument from './media/PdfDocument';
 
 interface EvidenceReaderProps {
   evidence: IntelBase;
@@ -172,7 +175,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
  * EvidenceReader — Visualizador unificado para todos os tipos de IntelItem.
  * 
  * Suporta:
- * - TEXT   → Renderiza textContent em estilo terminal verde
+ * - TEXT   → Renderiza textContent em estilo terminal verde e, quando há arquivo, as páginas do PDF
  * - VISUAL → Exibe imagem com descrição em estilo ciano
  * - AUDIO  → Exibe player de áudio embutido (caso acessado fora do deck)
  * - VIDEO  → Overlay de vídeo (upload / YouTube) para deck desktop e evidências
@@ -180,6 +183,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
  */
 export default function EvidenceReader({ evidence, onClose, onReport }: EvidenceReaderProps) {
   const { t } = useTranslation('player');
+  const [zoomOpen, setZoomOpen] = useState(false);
   useOverlay(true, onClose, { id: 'evidence-reader', allowZoom: true });
   const isVisual = evidence instanceof VisualIntel;
   const isText = evidence instanceof TextIntel;
@@ -192,6 +196,9 @@ export default function EvidenceReader({ evidence, onClose, onReport }: Evidence
       analyticsTracker.markFlag('archiveOpened');
     }
   }, [isAudio, evidence.id]);
+
+  // Outro item no mesmo leitor (vídeo transmitido, por exemplo) começa sem a imagem ampliada.
+  useEffect(() => setZoomOpen(false), [evidence.id]);
   
   const levelLabel = evidence.getFormattedLevel();
   const details = evidence.getDetails();
@@ -327,11 +334,25 @@ export default function EvidenceReader({ evidence, onClose, onReport }: Evidence
                 playsInline
               />
             ) : (
-              <img
-                src={details.url}
-                alt={evidence.title}
-                className="w-full max-h-[50vh] lg:max-h-[68vh] object-contain rounded-lg"
-              />
+              <button
+                type="button"
+                onClick={() => setZoomOpen(true)}
+                aria-label={t('evidence.zoomAria', { title: evidence.title })}
+                className="relative block w-full cursor-zoom-in focus-visible:outline-1 focus-visible:outline-current"
+              >
+                <img
+                  src={details.url}
+                  alt=""
+                  className="w-full max-h-[50vh] lg:max-h-[68vh] object-contain rounded-lg"
+                />
+                <span
+                  aria-hidden
+                  className="absolute bottom-2 right-2 flex items-center gap-1.5 bg-black/75 px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-[0.1em]"
+                >
+                  <Maximize2 size={12} />
+                  {t('evidence.zoom')}
+                </span>
+              </button>
             )}
             {evidence.description && (
               <div className={`w-full text-sm leading-relaxed whitespace-pre-wrap ${scheme.selBg} ${scheme.selText} text-tube-300/90`}>
@@ -381,13 +402,24 @@ export default function EvidenceReader({ evidence, onClose, onReport }: Evidence
           </div>
         ) : (
           /* TEXT: Terminal-style text content — with corrupted rendering for damaged files */
-          isCorrupted ? (
-            <CorruptedTextRenderer text={details.body || ''} />
-          ) : (
-            <div className={`text-sm leading-relaxed whitespace-pre-wrap py-4 ${scheme.selBg} ${scheme.selText}`}>
-              {details.body}
-            </div>
-          )
+          <>
+            {/* Com arquivo, o texto vem antes: no fim de um PDF longo ninguém o acharia */}
+            {details.pdfUrl && evidence.description && evidence.description !== details.body && (
+              <div className={`text-sm leading-relaxed whitespace-pre-wrap pt-4 ${scheme.selBg} ${scheme.selText}`}>
+                {evidence.description}
+              </div>
+            )}
+            {isCorrupted ? (
+              <CorruptedTextRenderer text={details.body || ''} />
+            ) : (
+              details.body && (
+                <div className={`text-sm leading-relaxed whitespace-pre-wrap py-4 ${scheme.selBg} ${scheme.selText}`}>
+                  {details.body}
+                </div>
+              )
+            )}
+            {details.pdfUrl && <PdfDocument url={details.pdfUrl} title={evidence.title} />}
+          </>
         )}
         {onReport && (
           <button
@@ -406,6 +438,11 @@ export default function EvidenceReader({ evidence, onClose, onReport }: Evidence
         <span className="whitespace-nowrap">{t('evidence.level', { level: levelLabel })}</span>
         <span className="truncate text-right">{details.npc ? t('evidence.npc', { npc: details.npc }) : t('evidence.checksumOk')}</span>
       </div>
+      <AnimatePresence>
+        {zoomOpen && isVisual && details.url && !details.isVideo && (
+          <ImageZoomOverlay src={details.url} title={evidence.title} onClose={() => setZoomOpen(false)} />
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

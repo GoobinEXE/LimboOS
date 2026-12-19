@@ -43,7 +43,7 @@ export interface IntelItem {
 
   // --- Dados específicos por tipo (opcionais) ---
 
-  /** URL de mídia (áudio ou imagem) */
+  /** URL de mídia (áudio, imagem, vídeo ou, num item TEXT, o PDF) */
   mediaUrl?: string;
 
   /** Conteúdo textual (disquete, documento) */

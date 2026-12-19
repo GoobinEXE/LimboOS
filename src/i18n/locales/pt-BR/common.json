@@ -561,5 +561,24 @@
       "news": "LimboOS · Novidades"
     },
     "privacy": "Avisos somem sozinhos em 180 dias. Notificações de cada tipo se ajustam no dossiê do agente, em Notificações; novidades só chegam se você ligar."
+  },
+  "imageViewer": {
+    "zoomIn": "Aproximar",
+    "zoomOut": "Afastar",
+    "fail": "A imagem não abriu."
+  },
+  "pdfViewer": {
+    "label": "PDF: {{title}}",
+    "loading": "Abrindo o PDF",
+    "progress": "Abrindo o PDF: {{percent}}%",
+    "pages_one": "PDF, {{count}} página",
+    "pages_other": "PDF, {{count}} páginas",
+    "position": "{{page}} de {{total}}",
+    "zoomPage": "Ampliar página {{page}}",
+    "fail": "O PDF não abriu aqui.",
+    "pageFail": "Esta página não abriu.",
+    "retry": "Tentar de novo",
+    "openTab": "Abrir em nova aba",
+    "openBrowser": "Abrir no navegador"
   }
 }

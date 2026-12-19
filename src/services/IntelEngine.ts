@@ -1,5 +1,6 @@
 import type { IntelItem, IntelType, AccessLevel, VisualCategory, VideoFormat } from '../types/intel';
 import { extractYoutubeId, isYoutubeUrl } from '../lib/youtube';
+import { isPdfUrl } from '../lib/pdfUrl';
 
 /**
  * ARCHITECTURE: UNIFIED INTEL ENGINE (OOP)
@@ -105,10 +106,13 @@ export class VisualIntel extends IntelBase {
 // 4. Concrete Strategy: Text Intel (Documents)
 export class TextIntel extends IntelBase {
   public readonly content: string;
+  /** PDF enviado pela biblioteca; `null` quando o documento é só texto. */
+  public readonly pdfUrl: string | null;
 
   constructor(item: IntelItem) {
     super(item);
     this.content = item.textContent || item.description;
+    this.pdfUrl = isPdfUrl(item.mediaUrl) ? item.mediaUrl : null;
   }
 
   public isCorrupted(): boolean {
@@ -118,6 +122,7 @@ export class TextIntel extends IntelBase {
   public getDetails() {
     return {
       body: this.content,
+      pdfUrl: this.pdfUrl,
       isCorrupted: this.isCorrupted(),
       npc: this.metadata.npc || 'Terminal'
     };

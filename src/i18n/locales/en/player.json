@@ -290,7 +290,12 @@
     "level": "Level: {{level}}",
     "npc": "NPC: {{npc}}",
     "checksumOk": "Checksum: OK",
-    "crcError": "CRC ERROR — INVALID CHECKSUM — DAMAGED SECTORS"
+    "crcError": "CRC ERROR — INVALID CHECKSUM — DAMAGED SECTORS",
+    "zoom": "Enlarge",
+    "zoomAria": "Enlarge image: {{title}}",
+    "zoomClose": "Close image",
+    "zoomPrev": "Previous",
+    "zoomNext": "Next"
   },
   "toast": {
     "playbackFail": "Playback Failed",

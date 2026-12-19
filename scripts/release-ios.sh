@@ -21,9 +21,9 @@ done
 fail() { echo "✗ $1" >&2; exit 1; }
 
 # Fora da main ou com mudança pendente não dá para saber o que foi enviado.
+bash scripts/require-main.sh || exit 1
+
 problems=()
-[[ "$(git branch --show-current)" == "main" ]] || problems+=("a branch atual não é a main")
-[[ -z "$(git status --porcelain --untracked-files=no --ignore-submodules=dirty)" ]] || problems+=("há mudanças sem commit")
 grep -qE '^VITE_RECAPTCHA_SITE_KEY=.+' .env || problems+=("falta VITE_RECAPTCHA_SITE_KEY no .env: sem ela ninguém cria conta no app")
 [[ -f ios/App/App/GoogleService-Info.plist ]] || problems+=("falta ios/App/App/GoogleService-Info.plist")
 ! grep -qE '^VITE_USE_EMULATORS=.?true' .env || problems+=("o .env aponta para os emuladores")

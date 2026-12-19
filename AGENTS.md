@@ -179,11 +179,12 @@ npm run dev          # Dev server (Vite)
 npm run build        # Build de produção → backend/dist
 npm run preview      # Preview do build
 npm run lint         # Type-check (tsc --noEmit) — não há ESLint separado
-npm run deploy       # Build + Firebase Hosting (main)
+npm run deploy       # Build + Firebase Hosting (alvo main)
 npm run native:sync  # Build + cap sync (copia o web para ios/ e android/)
 npm run native:ios   # native:sync + abre o Xcode
 npm run native:android # native:sync + abre o Android Studio (Gradle exige JDK 21)
-scripts/release-ios.sh # .ipa assinado em release/ios; com --upload envia ao App Store Connect (só da main, limpa)
+scripts/release-ios.sh # .ipa assinado em release/ios; com --upload envia ao App Store Connect
+scripts/release-android.sh # .aab assinado em release/android
 
 # Backend (Java e firebase-tools instalados)
 cd backend/rules-tests && npm test                # regras Firestore + Storage no emulador
@@ -196,6 +197,8 @@ Teste ponta a ponta local: suba os emuladores (portas em `backend/firebase.json`
 Migração das coleções globais para a pasta do mestre original: `backend/scripts/migrate-to-workspaces.cjs` (simula por padrão; grava só com `--apply`; idempotente; não move agente que já tem `workspaceId` de outra pasta). Contra produção, só o usuário roda, depois de exportar o Firestore.
 
 Após alterações de código, rode `npm run lint` no escopo alterado (ou no projeto inteiro).
+
+**Uma branch só:** app, backend e `mobile` trabalham e publicam só da `main`. `scripts/require-main.sh` cancela `npm run deploy`, `npm run deploy:full` e os dois `scripts/release-*.sh` fora da `main`, com mudança sem commit, com a `main` diferente da do GitHub ou com o ponteiro do backend fora do commit atual dele; `backend/scripts/require-main.sh` faz o mesmo antes de `firebase deploy` de Functions e Hosting (predeploy em `backend/firebase.json`).
 
 ## App nativo (Capacitor)
 

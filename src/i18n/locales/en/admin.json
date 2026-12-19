@@ -150,7 +150,9 @@
       "log": "Log",
       "logBlurb": "Full record of events and actions",
       "accounts": "Accounts",
-      "accountsBlurb": "Platform administration: suspend accounts and reset passwords"
+      "accountsBlurb": "Platform administration: suspend accounts and reset passwords",
+      "comms": "Communication",
+      "commsBlurb": "Android app version and notices to accounts"
     }
   },
   "live": {
@@ -1783,6 +1785,92 @@
       "name": "New mission name *",
       "namePlaceholder": "E.g.: Macabre Convergence",
       "createHint": "The mission is created automatically in your workspace, and every player who answers this Oracle gets a character with access to it already unlocked."
+    }
+  },
+  "comms": {
+    "release": {
+      "title": "Android app version",
+      "body": "The app reads this version and warns anyone on a lower build. Publish the APK on the site (npm run limboos:release in prism-site), then fetch it here.",
+      "current": "Published: {{version}} · build {{build}} · {{size}}",
+      "min": "Minimum accepted build: {{build}}",
+      "synced": "fetched {{date}}",
+      "none": "No version published to the app.",
+      "sync": "Fetch version from site",
+      "notify": "Notify outdated"
+    },
+    "compose": {
+      "title": "New notice",
+      "body": "The notice lands in the account inbox and, with push on, as a notification. To reach a table, use the game master send in Live."
+    },
+    "audience": {
+      "label": "Audience",
+      "all": "All accounts",
+      "allHint": "Active platform accounts.",
+      "account": "One account",
+      "accountHint": "Search by name or email.",
+      "outdated": "Outdated Android",
+      "outdatedHint": "Android devices below the published build with push allowed."
+    },
+    "category": {
+      "label": "Type",
+      "updates": "Update",
+      "updatesHint": "New app version.",
+      "service": "Service",
+      "serviceHint": "Maintenance, security, terms changes.",
+      "news": "News",
+      "newsHint": "Broadcast only, only to people who turned news on, never to ages 13 to 17."
+    },
+    "account": {
+      "label": "Account",
+      "search": "Name or email (2+ letters)",
+      "selected": "Selected: {{name}}"
+    },
+    "field": {
+      "title": "Title",
+      "body": "Message",
+      "link": "Link (optional)",
+      "linkHint": "App path (/suporte) or a LimboOS address: limboos.web.app, the download page or the releases repository.",
+      "push": "Also send as a push notification"
+    },
+    "preview": "Preview reach",
+    "send": "Send notice",
+    "previewResult": "{{accounts}} accounts in audience · {{inbox}} get it in the inbox · {{push}} by push · {{excluded}} left out by the rules",
+    "confirm": "Send this notice to {{count}} accounts? This cannot be undone.",
+    "rules": {
+      "title": "What the system blocks",
+      "news": "News only goes out as a broadcast and only to people who turned the category on (off by default).",
+      "teen": "Accounts aged 13 to 17 never get news.",
+      "suspended": "Suspended accounts get nothing.",
+      "link": "Links only to LimboOS addresses; plain text, no personal data in the notification.",
+      "limit": "Up to 3 broadcasts and 30 single-account notices per day.",
+      "retention": "Notices leave inboxes after 180 days; this log after 1 year.",
+      "tables": "The platform admin does not message tables or read their content; that belongs to the game master."
+    },
+    "log": {
+      "title": "Sent",
+      "empty": "No notices sent.",
+      "counts": "inbox {{inbox}} · push {{sent}} · failed {{failed}}"
+    },
+    "updateTemplate": {
+      "title": "LimboOS {{version}} is available",
+      "body": "Download the new version and install it over the current app. Your progress stays in your account."
+    },
+    "toast": {
+      "fail": "Could not finish.",
+      "releaseNew": "New version published to the app.",
+      "releaseSame": "The app already had this version.",
+      "sent": "Notice sent: {{inbox}} in inbox, {{sent}} by push."
+    },
+    "error": {
+      "not-published": "This version APK is not published on the site yet.",
+      "bad-release": "The site latest.json is invalid.",
+      "fetch-failed": "Could not read the site latest.json.",
+      "older-build": "The site has a lower build than the app.",
+      "no-release": "Fetch the version before notifying outdated devices.",
+      "news-broadcast-only": "News only goes out as a broadcast.",
+      "outdated-updates-only": "This audience only gets update notices.",
+      "link-not-allowed": "Link outside LimboOS addresses.",
+      "daily-limit": "Daily notice limit reached."
     }
   }
 }

@@ -8,10 +8,11 @@ import ReportsPanel, {
 } from './ReportsPanel';
 import SystemLogPanel from './SystemLogPanel';
 import PlatformAccountsPanel from './PlatformAccountsPanel';
+import PlatformCommsPanel from './PlatformCommsPanel';
 import { useAdminScope } from '../context/AdminScopeContext';
 import AdminSubTabs from './AdminSubTabs';
 import AdminSectionPanels from './AdminSectionPanels';
-import { SYSTEM_SECTIONS, adminPath, type RouteOf, type SystemSectionId } from '../lib/adminNavigation';
+import { PLATFORM_SYSTEM_SECTIONS, SYSTEM_SECTIONS, adminPath, type RouteOf, type SystemSectionId } from '../lib/adminNavigation';
 import { useAdminNavigate } from '../hooks/useAdminRoute';
 
 interface OperationsPanelProps {
@@ -23,15 +24,16 @@ interface OperationsPanelProps {
 }
 
 /**
- * Sistema: Relatórios (panorama e BI) e Log completo.
+ * Sistema: Relatórios (panorama e BI), Log completo e, para o admin da plataforma,
+ * Contas e Comunicação (versão do app e avisos).
  */
 export default function OperationsPanel({ route, agents, campaigns, health, engagement }: OperationsPanelProps) {
   const { t } = useTranslation('admin');
   const nav = useAdminNavigate();
 
   const { isPlatformAdmin } = useAdminScope();
-  // Contas é administração da plataforma: só aparece com o claim platformAdmin.
-  const sections = SYSTEM_SECTIONS.filter((s) => s.id !== 'contas' || isPlatformAdmin);
+  // Contas e Comunicação são da plataforma: só aparecem com o claim platformAdmin.
+  const sections = SYSTEM_SECTIONS.filter((s) => !PLATFORM_SYSTEM_SECTIONS.has(s.id) || isPlatformAdmin);
   const tabs = sections.map((s) => ({ id: s.id, label: t(s.labelKey), icon: s.icon }));
   const current = sections.find((s) => s.id === route.section) ?? sections[0];
   const activeSection = current.id;
@@ -66,6 +68,8 @@ export default function OperationsPanel({ route, agents, campaigns, health, enga
             <ReportsPanel agents={agents} campaigns={campaigns} health={health} engagement={engagement} />
           ) : section === 'contas' ? (
             isPlatformAdmin ? <PlatformAccountsPanel /> : null
+          ) : section === 'comunicacao' ? (
+            isPlatformAdmin ? <PlatformCommsPanel /> : null
           ) : (
             <SystemLogPanel />
           )

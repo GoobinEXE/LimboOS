@@ -16,6 +16,8 @@ export interface PushTapData {
   source?: string;
   /** Vaga do Oráculo cujo resultado saiu (screen 'oracle'). */
   slotCode?: string;
+  /** Aviso da caixa (screen 'notices' ou 'update'). */
+  noticeId?: string;
 }
 
 export interface ForegroundNotification {
@@ -39,6 +41,10 @@ export const PUSH_MOMENT_EVENT = 'limboos:push-moment';
 const DETACH_TIMEOUT_MS = 1500;
 /** Mesmo id de backend/functions/push.js. */
 const ANDROID_CHANNEL_ID = 'limboos_transmissoes';
+/** Avisos do app (atualização, serviço, novidades), separados para silenciar à parte. */
+const ANDROID_SYSTEM_CHANNEL_ID = 'limboos_sistema';
+export const OPEN_NOTICES_EVENT = 'limboos:open-notices';
+export const OPEN_UPDATE_EVENT = 'limboos:open-update';
 
 /**
  * Push no app nativo. No navegador todo método é inerte e o plugin nem é baixado.
@@ -87,6 +93,7 @@ class PushService {
       token,
       platform: getPlatform(),
       appVersion: info.version,
+      appBuild: info.build,
       locale: navigator.language,
       activeCharacterId: this.activeCharacterId,
       enabled: true,
@@ -114,6 +121,12 @@ class PushService {
         description: 'Entregas e mensagens do mestre',
         importance: Importance.High,
       }).catch((err) => console.warn('[Push] canal Android:', err));
+      await FirebaseMessaging.createChannel({
+        id: ANDROID_SYSTEM_CHANNEL_ID,
+        name: 'Avisos do LimboOS',
+        description: 'Atualizações do app e avisos de serviço',
+        importance: Importance.Default,
+      }).catch((err) => console.warn('[Push] canal de avisos:', err));
     }
 
     // O Android emite token mesmo sem a permissão: só registra quem autorizou.
@@ -181,6 +194,11 @@ class PushService {
     // O resultado do Oráculo abre a própria rota, fora do terminal do jogador.
     if (data.screen === 'oracle' && data.slotCode) {
       openInternalPath(`/oraculo/${encodeURIComponent(data.slotCode)}`);
+      return;
+    }
+    // Avisos do app abrem por cima de qualquer tela (GlobalShell).
+    if (data.screen === 'update' || data.screen === 'notices') {
+      window.dispatchEvent(new CustomEvent(data.screen === 'update' ? OPEN_UPDATE_EVENT : OPEN_NOTICES_EVENT));
       return;
     }
     if (this.tapListener) this.tapListener(data);

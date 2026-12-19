@@ -7,6 +7,8 @@ import ErrorBoundary from './components/ErrorBoundary';
 import OfflineBanner from './components/OfflineBanner';
 import UpdateNotice from './components/UpdateNotice';
 import AnalyticsConsentBanner from './components/AnalyticsConsentBanner';
+import AppUpdateGate from './components/notices/AppUpdateGate';
+import NoticeCenter from './components/notices/NoticeCenter';
 import { DEFAULT_TRANSITION } from './lib/motion';
 import { useOverlayStack } from './lib/overlayStack';
 import { isZoomLockedPath, setZoomLocked } from './lib/viewportZoom';
@@ -70,6 +72,8 @@ function GlobalShell() {
     <>
       <OfflineBanner announceRestored={!playerRoute} />
       <UpdateNotice />
+      <AppUpdateGate />
+      <NoticeCenter />
       <AnalyticsConsentBanner />
       <Suspense fallback={null}>
         <AccountGate />

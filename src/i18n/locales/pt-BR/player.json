@@ -149,7 +149,9 @@
     "switchAgentSub": "Assumir nova identidade de campo",
     "logout": "Desconectar Link",
     "logoutSub": "Encerrar sessão no terminal atual",
-    "grid": "Grid: RM-NODE-ALPHA"
+    "grid": "Grid: RM-NODE-ALPHA",
+    "notices": "Avisos",
+    "noticesUnread": "Avisos ({{count}})"
   },
   "metadata": {
     "title": "Metadados do Agente",
@@ -528,7 +530,11 @@
       "off": "MUDO",
       "enable": "Autorizar notificações",
       "denied": "Notificações bloqueadas neste aparelho. Libere nos ajustes do sistema.",
-      "oracle": "Resultado do Oráculo"
+      "oracle": "Resultado do Oráculo",
+      "updates": "Atualizações do app",
+      "service": "Avisos de serviço",
+      "news": "Novidades do LimboOS",
+      "newsNote": "Novidades começam desligadas e só chegam com a sua autorização. Contas de 13 a 17 anos não recebem novidades."
     }
   },
   "sync": {

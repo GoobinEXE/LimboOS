@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useOverlay } from '../../lib/overlayStack';
 import { motion } from 'motion/react';
 import { FADE, SPRING_DRAWER } from '../../lib/motion';
-import { LogOut, User, X, ShieldAlert, Users, ChevronRight, type LucideIcon } from 'lucide-react';
+import { LogOut, User, X, ShieldAlert, Users, ChevronRight, Bell, type LucideIcon } from 'lucide-react';
+import { NOTICES_UNREAD_EVENT, openNoticeInbox, unreadNoticeCount } from '../notices/NoticeCenter';
 
 interface SecurityMenuProps {
   onClose: () => void;
@@ -56,6 +57,12 @@ const ActionBtn = ({ onClick, icon: Icon, title, tone = 'accent' }: ActionBtnPro
 export const SecurityMenu = ({ onClose, onLogout, onShowProfile, onChangeCharacter }: SecurityMenuProps) => {
   const { t } = useTranslation(['player', 'common']);
   useOverlay(true, onClose, { id: 'security-menu' });
+  const [unread, setUnread] = useState(unreadNoticeCount);
+  useEffect(() => {
+    const onCount = (e: Event) => setUnread(Number((e as CustomEvent<number>).detail) || 0);
+    window.addEventListener(NOTICES_UNREAD_EVENT, onCount);
+    return () => window.removeEventListener(NOTICES_UNREAD_EVENT, onCount);
+  }, []);
   useEffect(() => {
     const handleEsc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     window.addEventListener('keydown', handleEsc);
@@ -112,6 +119,11 @@ export const SecurityMenu = ({ onClose, onLogout, onShowProfile, onChangeCharact
       <div className="flex-1 px-6 sm:px-8 py-6 space-y-3 relative z-20 overflow-y-auto custom-scrollbar">
         <ActionBtn onClick={onShowProfile} icon={User} title={t('security.dossier')} />
         <ActionBtn onClick={onChangeCharacter} icon={Users} title={t('security.switchAgent')} />
+        <ActionBtn
+          onClick={() => { onClose(); openNoticeInbox(); }}
+          icon={Bell}
+          title={unread > 0 ? t('security.noticesUnread', { count: unread }) : t('security.notices')}
+        />
         <ActionBtn onClick={onLogout} icon={LogOut} title={t('security.logout')} tone="danger" />
       </div>
 

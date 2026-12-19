@@ -149,7 +149,9 @@
     "switchAgentSub": "Assume new field identity",
     "logout": "Disconnect Link",
     "logoutSub": "End session on current terminal",
-    "grid": "Grid: RM-NODE-ALPHA"
+    "grid": "Grid: RM-NODE-ALPHA",
+    "notices": "Notices",
+    "noticesUnread": "Notices ({{count}})"
   },
   "metadata": {
     "title": "Agent Metadata",
@@ -528,7 +530,11 @@
       "off": "MUTED",
       "enable": "Allow notifications",
       "denied": "Notifications are blocked on this device. Allow them in system settings.",
-      "oracle": "Oracle result"
+      "oracle": "Oracle result",
+      "updates": "App updates",
+      "service": "Service notices",
+      "news": "LimboOS news",
+      "newsNote": "News starts off and only arrives with your permission. Accounts aged 13 to 17 never get news."
     }
   },
   "sync": {

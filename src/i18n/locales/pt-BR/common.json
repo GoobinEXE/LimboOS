@@ -530,5 +530,36 @@
     "underage": "O LimboOS é para quem tem {{age}} anos ou mais. Não é possível continuar.",
     "guardianLabel": "Tenho menos de 18 anos e minha mãe, meu pai ou responsável legal autorizou o uso do LimboOS.",
     "guardianRequired": "Confirme a autorização do responsável para continuar."
+  },
+  "appUpdate": {
+    "title": "Atualização disponível",
+    "requiredTitle": "Atualização obrigatória",
+    "meta": "Versão {{version}} · build {{build}} · {{size}}",
+    "body": "Há uma versão nova do LimboOS para Android. Baixe o arquivo e instale por cima do app atual.",
+    "requiredBody": "Esta versão do app parou de ser compatível com o servidor. Instale a versão nova para continuar.",
+    "overInstall": "Instale por cima, sem desinstalar. Seu progresso fica na conta. Se o Android pedir, autorize a instalação pelo navegador.",
+    "download": "Baixar atualização",
+    "howTo": "Como instalar",
+    "later": "Lembrar em 3 dias",
+    "banner": "LimboOS {{version}} disponível.",
+    "see": "Ver"
+  },
+  "notices": {
+    "title": "Avisos",
+    "empty": "Nenhum aviso.",
+    "open": "Abrir",
+    "ok": "Visto",
+    "delete": "Apagar aviso",
+    "unread": "Não lido",
+    "more_one": "+{{count}} aviso",
+    "more_other": "+{{count}} avisos",
+    "fromGm": "Mestre · {{name}}",
+    "table": "sua mesa",
+    "category": {
+      "updates": "LimboOS · Atualização",
+      "service": "LimboOS · Serviço",
+      "news": "LimboOS · Novidades"
+    },
+    "privacy": "Avisos somem sozinhos em 180 dias. Notificações de cada tipo se ajustam no dossiê do agente, em Notificações; novidades só chegam se você ligar."
   }
 }

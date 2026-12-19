@@ -10,6 +10,17 @@ import { WEBSITE_URL } from '../appInfo';
  * (SFSafariViewController / Custom Tabs), com caminhos relativos apontando para o
  * site publicado. Links internos sem `_blank` seguem pelo roteador.
  */
+/** Abre um endereço fora do app: navegador do sistema no nativo, aba nova na web. */
+export async function openExternalUrl(url: string): Promise<void> {
+  const { isNative } = await import('./platform');
+  if (!isNative()) {
+    window.open(url, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  const { Browser } = await import('@capacitor/browser');
+  await Browser.open({ url, presentationStyle: 'popover', toolbarColor: '#090A0C' });
+}
+
 export function initExternalLinks(): void {
   document.addEventListener(
     'click',

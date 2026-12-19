@@ -150,7 +150,9 @@
       "log": "Log",
       "logBlurb": "Registro completo de eventos e ações",
       "accounts": "Contas",
-      "accountsBlurb": "Administração da plataforma: suspender contas e trocar senhas"
+      "accountsBlurb": "Administração da plataforma: suspender contas e trocar senhas",
+      "comms": "Comunicação",
+      "commsBlurb": "Versão do app Android e avisos para as contas"
     }
   },
   "live": {
@@ -1783,6 +1785,92 @@
       "name": "Nome da nova missão *",
       "namePlaceholder": "Ex.: Convergência Macabra",
       "createHint": "A missão será criada automaticamente na sua pasta e todo jogador que responder este Oráculo terá o personagem criado já com acesso liberado a ela."
+    }
+  },
+  "comms": {
+    "release": {
+      "title": "Versão do app Android",
+      "body": "O app lê esta versão e avisa quem estiver com build menor. Publique o APK no site (npm run limboos:release no prism-site) e depois busque aqui.",
+      "current": "Publicada: {{version}} · build {{build}} · {{size}}",
+      "min": "Build mínimo aceito: {{build}}",
+      "synced": "buscada em {{date}}",
+      "none": "Nenhuma versão publicada no app.",
+      "sync": "Buscar versão no site",
+      "notify": "Avisar desatualizados"
+    },
+    "compose": {
+      "title": "Novo aviso",
+      "body": "O aviso fica na caixa de avisos da conta e, com push ligado, chega como notificação. Para avisar uma mesa, use o envio do mestre em Ao Vivo."
+    },
+    "audience": {
+      "label": "Para quem",
+      "all": "Todas as contas",
+      "allHint": "Contas ativas da plataforma.",
+      "account": "Uma conta",
+      "accountHint": "Busque por nome ou e-mail.",
+      "outdated": "Android desatualizado",
+      "outdatedHint": "Aparelhos Android com build abaixo do publicado e push autorizado."
+    },
+    "category": {
+      "label": "Tipo",
+      "updates": "Atualização",
+      "updatesHint": "Versão nova do app.",
+      "service": "Serviço",
+      "serviceHint": "Manutenção, segurança, mudança de termos.",
+      "news": "Novidades",
+      "newsHint": "Só envio geral, só para quem ligou novidades, nunca para 13 a 17 anos."
+    },
+    "account": {
+      "label": "Conta",
+      "search": "Nome ou e-mail (2 letras ou mais)",
+      "selected": "Selecionada: {{name}}"
+    },
+    "field": {
+      "title": "Título",
+      "body": "Mensagem",
+      "link": "Link (opcional)",
+      "linkHint": "Caminho do app (/suporte) ou endereço do LimboOS: limboos.web.app, página de download ou repositório de releases.",
+      "push": "Enviar também como notificação push"
+    },
+    "preview": "Prévia de alcance",
+    "send": "Enviar aviso",
+    "previewResult": "{{accounts}} contas no público · {{inbox}} recebem na caixa · {{push}} no push · {{excluded}} fora pelas regras",
+    "confirm": "Enviar este aviso para {{count}} contas? Não dá para desfazer.",
+    "rules": {
+      "title": "O que o sistema bloqueia",
+      "news": "Novidades só em envio geral e só para quem ligou a categoria (começa desligada).",
+      "teen": "Contas de 13 a 17 anos nunca recebem novidades.",
+      "suspended": "Contas suspensas não recebem nada.",
+      "link": "Links só para endereços do LimboOS; texto puro, sem dado pessoal na notificação.",
+      "limit": "Até 3 envios gerais e 30 individuais por dia.",
+      "retention": "Avisos somem das caixas em 180 dias; este registro, em 1 ano.",
+      "tables": "O admin da plataforma não envia para mesas nem lê o conteúdo delas; isso fica com o mestre."
+    },
+    "log": {
+      "title": "Enviados",
+      "empty": "Nenhum aviso enviado.",
+      "counts": "caixa {{inbox}} · push {{sent}} · falhas {{failed}}"
+    },
+    "updateTemplate": {
+      "title": "LimboOS {{version}} disponível",
+      "body": "Baixe a versão nova e instale por cima do app atual. Seu progresso continua na conta."
+    },
+    "toast": {
+      "fail": "Não foi possível concluir.",
+      "releaseNew": "Versão nova publicada no app.",
+      "releaseSame": "O app já estava nesta versão.",
+      "sent": "Aviso enviado: {{inbox}} na caixa, {{sent}} no push."
+    },
+    "error": {
+      "not-published": "O APK desta versão ainda não foi publicado no site.",
+      "bad-release": "O latest.json do site está inválido.",
+      "fetch-failed": "Não consegui ler o latest.json do site.",
+      "older-build": "O site tem um build menor que o publicado no app.",
+      "no-release": "Busque a versão antes de avisar desatualizados.",
+      "news-broadcast-only": "Novidades só saem em envio geral.",
+      "outdated-updates-only": "Este público só recebe aviso de atualização.",
+      "link-not-allowed": "Link fora dos endereços do LimboOS.",
+      "daily-limit": "Limite diário de avisos atingido."
     }
   }
 }

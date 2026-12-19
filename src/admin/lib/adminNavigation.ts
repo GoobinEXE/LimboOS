@@ -13,8 +13,8 @@ export type ContentSectionId = 'intel' | 'conquistas' | 'npcs' | 'qr' | 'oraculo
 export type NpcViewId = 'contatos' | 'dialogos';
 export type OracleViewId = 'sessoes' | 'modelos';
 export type MesaSectionId = 'esquadroes' | 'contas' | 'acesso';
-/** `contas` só aparece para o admin da plataforma (claim platformAdmin). */
-export type SystemSectionId = 'relatorios' | 'log' | 'contas';
+/** `contas` e `comunicacao` só aparecem para o admin da plataforma (claim platformAdmin). */
+export type SystemSectionId = 'relatorios' | 'log' | 'contas' | 'comunicacao';
 
 /** Catálogos que aceitam abrir já filtrados por uma missão. */
 export type CampaignScopedArea = 'intel' | 'achievements' | 'sms';
@@ -98,7 +98,11 @@ export const SYSTEM_SECTIONS: readonly AdminSectionDef<SystemSectionId>[] = [
   { id: 'relatorios', labelKey: 'systems.sub.reports', blurbKey: 'systems.sub.reportsBlurb', icon: 'analytics' },
   { id: 'log', labelKey: 'systems.sub.log', blurbKey: 'systems.sub.logBlurb', icon: 'receipt_long' },
   { id: 'contas', labelKey: 'systems.sub.accounts', blurbKey: 'systems.sub.accountsBlurb', icon: 'manage_accounts' },
+  { id: 'comunicacao', labelKey: 'systems.sub.comms', blurbKey: 'systems.sub.commsBlurb', icon: 'campaign' },
 ];
+
+/** Seções do Sistema que exigem o claim platformAdmin. */
+export const PLATFORM_SYSTEM_SECTIONS: ReadonlySet<SystemSectionId> = new Set(['contas', 'comunicacao']);
 
 export const DEFAULT_MISSION_SECTION: MissionSectionId = 'recursos';
 const DEFAULT_CONTENT_SECTION: ContentSectionId = 'intel';

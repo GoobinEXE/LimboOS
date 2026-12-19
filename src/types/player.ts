@@ -15,6 +15,12 @@ export interface NotificationPrefs {
   gm?: boolean;
   reminders?: boolean;
   oracle?: boolean;
+  /** Versão nova do app Android. */
+  updates?: boolean;
+  /** Manutenção, segurança e mudanças de serviço. */
+  service?: boolean;
+  /** Novidades do LimboOS: só com autorização explícita (padrão desligado). */
+  news?: boolean;
 }
 
 export interface MasterAccount {

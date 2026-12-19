@@ -530,5 +530,36 @@
     "underage": "LimboOS is for people aged {{age}} or older. You cannot continue.",
     "guardianLabel": "I am under 18 and my parent or legal guardian has allowed me to use LimboOS.",
     "guardianRequired": "Confirm your guardian’s permission to continue."
+  },
+  "appUpdate": {
+    "title": "Update available",
+    "requiredTitle": "Update required",
+    "meta": "Version {{version}} · build {{build}} · {{size}}",
+    "body": "A new LimboOS version for Android is out. Download the file and install it over the current app.",
+    "requiredBody": "This app version no longer works with the server. Install the new version to continue.",
+    "overInstall": "Install over the current app, without uninstalling. Your progress stays in your account. If Android asks, allow installs from the browser.",
+    "download": "Download update",
+    "howTo": "How to install",
+    "later": "Remind me in 3 days",
+    "banner": "LimboOS {{version}} is available.",
+    "see": "View"
+  },
+  "notices": {
+    "title": "Notices",
+    "empty": "No notices.",
+    "open": "Open",
+    "ok": "Got it",
+    "delete": "Delete notice",
+    "unread": "Unread",
+    "more_one": "+{{count}} notice",
+    "more_other": "+{{count}} notices",
+    "fromGm": "Game master · {{name}}",
+    "table": "your table",
+    "category": {
+      "updates": "LimboOS · Update",
+      "service": "LimboOS · Service",
+      "news": "LimboOS · News"
+    },
+    "privacy": "Notices are deleted after 180 days. Adjust each notification type in the agent dossier, under Notifications; news only arrives if you turn it on."
   }
 }

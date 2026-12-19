@@ -16,6 +16,8 @@ export interface ActivityEvent {
   source: 'player' | 'admin';
 }
 
+const EMAIL_PATTERN = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+
 class ActivityLogger {
   private static instance: ActivityLogger;
   private lastNavTimestamp = 0;
@@ -86,6 +88,8 @@ class ActivityLogger {
     if (obj === undefined) return undefined;
     if (obj === null) return null;
     if (typeof obj === 'function') return undefined;
+    // O log fica na pasta do mestre: e-mail de jogador não entra nele.
+    if (typeof obj === 'string') return obj.replace(EMAIL_PATTERN, '[e-mail oculto]');
     if (typeof obj !== 'object') return obj;
     if (Array.isArray(obj)) {
       return obj

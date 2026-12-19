@@ -71,7 +71,7 @@ export function usePlayerAuth(options: UsePlayerAuthOptions) {
           setMasterAccount(account);
           setScreen('characterSelection');
           activityLogger.setUser(account.uid, account.email || account.masterName || 'user');
-          activityLogger.logAuth('login', `Terminal acessado via ${account.email}`);
+          activityLogger.logAuth('login', 'Acesso autenticado no sistema');
         } else {
           setMasterAccount(undefined);
           setIsAdminOperator(false);

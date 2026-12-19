@@ -560,21 +560,30 @@
     "queue": {
       "title": "Fila de envio",
       "tooLarge": "Maior que o limite de {{max}} MB",
-      "badType": "Tipo não permitido (áudio, imagem, vídeo ou PDF)",
+      "badType": "Formato não aceito. Use áudio, vídeo, imagem, PDF, DOCX, TXT ou MD",
       "retry": "Tentar de novo",
       "clearDone": "Limpar concluídos",
-      "done": "Enviado"
+      "done": "Enviado",
+      "emptyFile": "Arquivo vazio",
+      "legacyDoc": "O formato .doc antigo não é aceito. Salve como .docx ou PDF",
+      "badImage": "Não foi possível abrir a imagem. Salve como JPG ou PNG",
+      "badDoc": "Não foi possível ler o documento. Confira se ele tem senha ou envie em PDF",
+      "emptyDoc": "O documento não tem texto. Se for escaneado, envie em PDF",
+      "textTooLong": "Texto maior que {{max}} KB. Envie em PDF",
+      "partialText": "Entrou só o texto. Imagens e notas de rodapé do arquivo ficaram de fora; para manter tudo, envie em PDF.",
+      "preparing": "Preparando",
+      "converting": "Convertendo"
     },
     "drop": {
       "newUpload": "NOVO UPLOAD",
       "hint": "ARRASTAR E SOLTAR PARA CRIAR INTEL",
-      "subhint": "O editor abre automaticamente com o arquivo vinculado",
+      "subhint": "Áudio, vídeo, imagem, PDF, DOCX, TXT ou MD. O editor abre em seguida",
       "release": "SOLTAR AGORA"
     },
     "newIntel": "NOVA INTEL",
     "blankEntry": "Entrada em branco",
     "blankEntryHint": "Texto, meta ou preencher depois",
-    "uploadEntryHint": "Áudio, imagem ou vídeo → editor",
+    "uploadEntryHint": "Áudio, imagem, vídeo, PDF, DOCX ou TXT",
     "folders": {
       "assign": "Atribuir pastas",
       "none": "Nenhuma pasta disponível",
@@ -665,7 +674,11 @@
         "pessoas": "PESSOAS",
         "itens": "ITENS"
       },
-      "untitled": "Sem título"
+      "untitled": "Sem título",
+      "importDocument": "Trazer de PDF, DOCX ou TXT",
+      "replaceTextTitle": "Trocar o texto",
+      "replaceTextBody": "O texto atual será trocado pelo conteúdo de \"{{name}}\".",
+      "replaceTextAction": "Trocar"
     },
     "qr": {
       "title": "Gerar QR desta Intel",
@@ -750,7 +763,6 @@
       "removed": "✓ \"{{name}}\" removido do catálogo.",
       "updated": "✓ \"{{name}}\" atualizado com sucesso.",
       "registered": "✓ \"{{name}}\" registrado com sucesso.",
-      "selectMedia": "Selecione áudio, imagem ou vídeo.",
       "uploadOk": "Arquivo enviado com sucesso.",
       "uploadFail": "Falha no upload.",
       "noStorageFile": "Este item não possui arquivo no Storage.",

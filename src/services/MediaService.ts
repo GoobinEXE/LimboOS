@@ -22,6 +22,7 @@ import {
   wsCollection,
   wsDoc,
 } from '../lib/tenantScope';
+import { fileTitle, prepareUpload } from '../lib/uploadPrep';
 import { MediaAsset, MediaType } from '../types/media';
 
 function uploadedMillis(a: MediaAsset): number {
@@ -37,21 +38,6 @@ function toAssets(docs: QueryDocumentSnapshot<DocumentData>[]): MediaAsset[] {
     .sort((a, b) => uploadedMillis(b) - uploadedMillis(a));
 }
 
-export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
-const ALLOWED_MIME_PREFIXES = ['audio/', 'image/', 'video/', 'application/pdf'] as const;
-
-export type UploadRejection = 'badType' | 'tooLarge';
-
-/** Valida tipo e tamanho antes de enfileirar; devolve o motivo da rejeição ou null. */
-export function validateUploadFile(file: File): UploadRejection | null {
-  const allowed = ALLOWED_MIME_PREFIXES.some((prefix) =>
-    prefix.endsWith('/') ? file.type.startsWith(prefix) : file.type === prefix,
-  );
-  if (!allowed) return 'badType';
-  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES) return 'tooLarge';
-  return null;
-}
-
 export type UploadMediaOptions = {
   folderIds?: string[];
   onProgress?: (progress: number) => void;
@@ -60,28 +46,12 @@ export type UploadMediaOptions = {
    * co-mestre sempre grava numa campanha dele.
    */
   campaignId?: string | null;
+  /** Só o texto do documento entrou: imagens e notas de rodapé ficaram de fora. */
+  onPartialText?: () => void;
 };
 
 class MediaService {
   private collectionName = 'mediaAssets';
-
-  private getMediaType(mimeType: string): MediaType {
-    if (mimeType.startsWith('audio/')) return 'audio';
-    if (mimeType.startsWith('image/')) return 'image';
-    if (mimeType.startsWith('video/')) return 'video';
-    if (mimeType.startsWith('application/pdf')) return 'document';
-    return 'other';
-  }
-
-  private assertAllowedUpload(file: File): void {
-    const rejection = validateUploadFile(file);
-    if (rejection === 'badType' || this.getMediaType(file.type) === 'other') {
-      throw new Error('Tipo de arquivo não permitido. Use áudio, imagem, vídeo ou PDF.');
-    }
-    if (rejection === 'tooLarge') {
-      throw new Error('Arquivo inválido ou maior que 100MB.');
-    }
-  }
 
   private sanitizeFilename(name: string): string {
     const base = name.split(/[/\\]/).pop() || 'upload';
@@ -89,11 +59,12 @@ class MediaService {
   }
 
   /**
-   * Upload file and create asset record.
+   * Prepara o arquivo, envia e cria o registro na biblioteca. HEIC sobe como JPG; `.docx`,
+   * `.txt` e `.md` viram documento de texto, sem arquivo no Storage.
    * `folderIds` (opcional) grava IDs de pastas em metadata.tags.
    */
   async uploadMedia(
-    file: File,
+    original: File,
     uploadedBy: string,
     onProgressOrOptions?: ((progress: number) => void) | UploadMediaOptions,
   ): Promise<MediaAsset> {
@@ -102,10 +73,6 @@ class MediaService {
         ? { onProgress: onProgressOrOptions }
         : onProgressOrOptions || {};
 
-    this.assertAllowedUpload(file);
-    const type = this.getMediaType(file.type);
-    const timestamp = Date.now();
-    const safeName = this.sanitizeFilename(file.name);
     const scope = requireTenantScope();
     const campaignId =
       options.campaignId
@@ -113,6 +80,36 @@ class MediaService {
     if (scope.campaignIds !== null && (!campaignId || !scope.campaignIds.includes(campaignId))) {
       throw new Error('Escolha uma das suas campanhas para enviar a mídia.');
     }
+    const folderIds = [...new Set((options.folderIds || []).filter(Boolean))];
+
+    const prepared = await prepareUpload(original);
+    if (prepared.kind === 'text') {
+      if (prepared.partial) options.onPartialText?.();
+      const textAsset: Omit<MediaAsset, 'id'> & { campaignId: string | null } = {
+        filename: original.name,
+        originalName: original.name,
+        url: '',
+        storagePath: '',
+        mimeType: 'text/plain',
+        size: original.size,
+        type: 'text',
+        textContent: prepared.text,
+        uploadedAt: serverTimestamp() as any,
+        uploadedBy: scope.actorName || uploadedBy,
+        metadata: {
+          title: fileTitle(original.name),
+          ...(folderIds.length > 0 ? { tags: folderIds } : {}),
+        },
+        campaignId,
+      };
+      const docRef = await addDoc(wsCollection(this.collectionName), textAsset);
+      options.onProgress?.(100);
+      return { id: docRef.id, ...textAsset };
+    }
+
+    const { file, type } = prepared;
+    const timestamp = Date.now();
+    const safeName = this.sanitizeFilename(file.name);
     const base = campaignId
       ? `workspaces/${scope.wsId}/campaigns/${campaignId}/media`
       : `workspaces/${scope.wsId}/media`;
@@ -143,14 +140,13 @@ class MediaService {
               metadata.duration = Math.round((file as File & { duration?: number }).duration!);
             }
 
-            const folderIds = [...new Set((options.folderIds || []).filter(Boolean))];
             if (folderIds.length > 0) {
               metadata.tags = folderIds;
             }
 
             const assetData: Omit<MediaAsset, 'id'> & { campaignId: string | null } = {
               filename: safeName,
-              originalName: file.name,
+              originalName: original.name,
               url,
               storagePath,
               mimeType: file.type,
@@ -185,10 +181,12 @@ class MediaService {
 
   async deleteMedia(asset: MediaAsset) {
     try {
-      const storageRef = ref(storage, asset.storagePath);
-      await deleteObject(storageRef).catch((err) => {
-        console.warn('File not found in storage, proceeding with Firestore deletion', err);
-      });
+      // Documento de texto não tem arquivo, e a raiz do bucket recusa a exclusão
+      if (asset.storagePath) {
+        await deleteObject(ref(storage, asset.storagePath)).catch((err) => {
+          console.warn('File not found in storage, proceeding with Firestore deletion', err);
+        });
+      }
       await deleteDoc(wsDoc(this.collectionName, asset.id));
     } catch (error) {
       console.error('Error deleting media asset:', error);

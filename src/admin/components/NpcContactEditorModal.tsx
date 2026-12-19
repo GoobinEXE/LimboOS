@@ -4,6 +4,8 @@ import type { Campaign } from '../../data/campaigns';
 import type { NpcContact } from '../../types/npcSms';
 import CampaignBindingPicker from './CampaignBindingPicker';
 import MIcon from './MIcon';
+import { IMAGE_ACCEPT } from '../../lib/uploadPrep';
+import { useImagePick } from '../hooks/useImagePick';
 import { previewFromImage } from './assets/previews';
 import { useAssetLightbox } from './assets/AssetLightbox';
 import OverlayPortal from './OverlayPortal';
@@ -45,6 +47,7 @@ export default function NpcContactEditorModal({
   const { t } = useTranslation('admin');
   const { openAsset, lightbox } = useAssetLightbox();
   const [previewOpen, setPreviewOpen] = useState(false);
+  const avatarPick = useImagePick(onAvatarFile);
   // Uma URL por arquivo escolhido, revogada ao trocar e ao desmontar.
   const [avatarObjectUrl, setAvatarObjectUrl] = useState<string | null>(null);
   useEffect(() => {
@@ -113,12 +116,13 @@ export default function NpcContactEditorModal({
                 )}
               </div>
               <label className="block cursor-pointer text-[10px] font-black uppercase tracking-wider text-secondary px-2 py-1.5 text-center rounded-sm">
-                {t('npcSms.avatar')}
+                {avatarPick.converting ? t('media.queue.converting') : t('npcSms.avatar')}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_ACCEPT}
                   className="hidden"
-                  onChange={(e) => onAvatarFile(e.target.files?.[0] || null)}
+                  disabled={avatarPick.converting}
+                  onChange={avatarPick.onChange}
                 />
               </label>
               {uploadProgress != null && (

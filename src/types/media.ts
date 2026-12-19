@@ -1,6 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
 
-export type MediaType = 'audio' | 'image' | 'video' | 'document' | 'other';
+/** `document` é PDF no Storage; `text` mora só no Firestore, em `textContent`. */
+export type MediaType = 'audio' | 'image' | 'video' | 'document' | 'text' | 'other';
 
 /** Pasta da biblioteca admin. Membership de assets usa `metadata.tags` = lista de folder IDs. */
 export interface MediaFolder {
@@ -21,6 +22,7 @@ export interface MediaAsset {
   mimeType: string;
   size: number;
   type: MediaType;
+  textContent?: string;
   uploadedAt: Timestamp | Date;
   uploadedBy: string; // codename or uid
   metadata: {

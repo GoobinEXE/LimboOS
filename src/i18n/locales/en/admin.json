@@ -560,21 +560,30 @@
     "queue": {
       "title": "Upload queue",
       "tooLarge": "Larger than the {{max}} MB limit",
-      "badType": "File type not allowed (audio, image, video or PDF)",
+      "badType": "File type not accepted. Use audio, video, image, PDF, DOCX, TXT or MD",
       "retry": "Retry",
       "clearDone": "Clear finished",
-      "done": "Uploaded"
+      "done": "Uploaded",
+      "emptyFile": "Empty file",
+      "legacyDoc": "The old .doc format is not accepted. Save it as .docx or PDF",
+      "badImage": "The image could not be opened. Save it as JPG or PNG",
+      "badDoc": "The document could not be read. Check if it has a password or upload it as PDF",
+      "emptyDoc": "The document has no text. If it is a scan, upload it as PDF",
+      "textTooLong": "Text larger than {{max}} KB. Upload it as PDF",
+      "partialText": "Only the text was imported. Images and footnotes were left out; to keep everything, upload it as PDF.",
+      "preparing": "Preparing",
+      "converting": "Converting"
     },
     "drop": {
       "newUpload": "NEW UPLOAD",
       "hint": "DRAG AND DROP TO CREATE INTEL",
-      "subhint": "The editor opens automatically with the file linked",
+      "subhint": "Audio, video, image, PDF, DOCX, TXT or MD. The editor opens next",
       "release": "DROP NOW"
     },
     "newIntel": "NEW INTEL",
     "blankEntry": "Blank entry",
     "blankEntryHint": "Text, meta or fill in later",
-    "uploadEntryHint": "Audio, image or video → editor",
+    "uploadEntryHint": "Audio, image, video, PDF, DOCX or TXT",
     "folders": {
       "assign": "Assign folders",
       "none": "No folders available",
@@ -665,7 +674,11 @@
         "pessoas": "PEOPLE",
         "itens": "ITEMS"
       },
-      "untitled": "Untitled"
+      "untitled": "Untitled",
+      "importDocument": "Import from PDF, DOCX or TXT",
+      "replaceTextTitle": "Replace the text",
+      "replaceTextBody": "The current text will be replaced with the content of \"{{name}}\".",
+      "replaceTextAction": "Replace"
     },
     "qr": {
       "title": "Generate QR for this Intel",
@@ -750,7 +763,6 @@
       "removed": "✓ \"{{name}}\" deleted from the catalog.",
       "updated": "✓ \"{{name}}\" updated successfully.",
       "registered": "✓ \"{{name}}\" registered successfully.",
-      "selectMedia": "Select an audio, image or video file.",
       "uploadOk": "File uploaded successfully.",
       "uploadFail": "Upload failed.",
       "noStorageFile": "This item has no file in Storage.",

@@ -3,6 +3,7 @@ import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import Screw from '../../../components/player/Screw';
 import MIcon from '../MIcon';
+import { UPLOAD_ACCEPT } from '../../../lib/uploadPrep';
 
 export interface UploadJob {
   id: string;
@@ -10,6 +11,8 @@ export interface UploadJob {
   status: 'queued' | 'uploading' | 'done' | 'error';
   progress: number;
   error?: string;
+  /** Aviso que não impede o uso (ex.: só o texto do documento entrou). */
+  note?: string;
   /** Falhas de validação (tipo, tamanho) não têm "tentar de novo". */
   retryable?: boolean;
   folderIds?: string[];
@@ -89,6 +92,9 @@ export default function MediaUploadZone({
                     className={`text-base shrink-0 ${job.status === 'error' ? 'text-red-400' : job.status === 'done' ? 'text-phosphor-400' : 'text-primary'}`}
                   />
                   <span className="text-[11px] font-display font-bold text-bone truncate flex-1">{job.file.name}</span>
+                  {job.status === 'uploading' && job.progress === 0 && (
+                    <span className="text-[10px] font-mono uppercase text-ash-400">{t('media.queue.preparing')}</span>
+                  )}
                   {job.status === 'done' && (
                     <span className="text-[10px] font-mono uppercase text-phosphor-400">
                       {t('media.queue.done', { defaultValue: 'Enviado' })}
@@ -100,8 +106,9 @@ export default function MediaUploadZone({
                     </button>
                   )}
                 </div>
+                {job.note && <p className="text-[11px] text-ash-400">{job.note}</p>}
                 {job.status === 'error' ? (
-                  <p className="text-[10px] text-red-400">{job.error}</p>
+                  <p className="text-[11px] text-red-400">{job.error}</p>
                 ) : (
                   <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
                     <motion.div
@@ -122,7 +129,7 @@ export default function MediaUploadZone({
         ref={fileInputRef}
         onChange={(e) => handleFiles(e.target.files)}
         multiple
-        accept="audio/*,image/*,video/*,application/pdf"
+        accept={UPLOAD_ACCEPT}
         className="hidden"
       />
 

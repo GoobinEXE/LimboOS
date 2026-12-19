@@ -21,7 +21,8 @@ import {
   accessLevelLabel,
 } from '../lib/intelDisplay';
 import MediaUploadZone, { type UploadJob } from './media/MediaUploadZone';
-import { MAX_UPLOAD_BYTES, validateUploadFile } from '../../services/MediaService';
+import { UPLOAD_ACCEPT, UploadError, uploadTypeOf, validateUploadFile } from '../../lib/uploadPrep';
+import { uploadCodeText, uploadErrorText } from '../lib/uploadErrors';
 import MediaFolderSidebar, { FolderFilter } from './media/MediaFolderSidebar';
 import MediaFolderAssignModal from './media/MediaFolderAssignModal';
 import IntelCatalogPane from './intel/IntelCatalogPane';
@@ -225,6 +226,7 @@ export default function MediaLibraryPanel({
         const job = jobsRef.current.find((j) => j.status === 'queued');
         if (!job) break;
         patchJob(job.id, { status: 'uploading', progress: 0, error: undefined });
+        let partialText = false;
         try {
           const asset = await mediaService.uploadMedia(
             job.file,
@@ -232,14 +234,21 @@ export default function MediaLibraryPanel({
             {
               folderIds: job.folderIds,
               onProgress: (progress) => patchJob(job.id, { progress }),
+              onPartialText: () => {
+                partialText = true;
+              },
             },
           );
-          patchJob(job.id, { status: 'done', progress: 100 });
+          patchJob(job.id, {
+            status: 'done',
+            progress: 100,
+            note: partialText ? t('media.queue.partialText') : undefined,
+          });
           // Fluxo unificado: o editor abre só para o primeiro envio bem-sucedido do lote.
           if (!selectionMode && !openedBatchesRef.current.has(job.batchId)) {
             openedBatchesRef.current.add(job.batchId);
             const cur = intelRef.current;
-            cur.openEditorFromAsset(asset);
+            cur.openEditorFromAsset(asset, null, { partialText });
             cur.setFeedback({
               type: 'success',
               text:
@@ -252,8 +261,8 @@ export default function MediaLibraryPanel({
           console.error('Upload error:', error);
           patchJob(job.id, {
             status: 'error',
-            retryable: true,
-            error: error instanceof Error ? error.message : t('media.alert.uploadFail'),
+            retryable: !(error instanceof UploadError),
+            error: uploadErrorText(error, t('media.alert.uploadFail')),
           });
         }
       }
@@ -272,25 +281,9 @@ export default function MediaLibraryPanel({
     const newJobs: UploadJob[] = picked.map((file, i) => {
       const rejection =
         validateUploadFile(file) ??
-        (allowedTypes && !allowedTypes.some((ty) => file.type.startsWith(ty)) ? 'badType' : null);
+        (allowedTypes && !allowedTypes.some((ty) => ty === uploadTypeOf(file)) ? 'badType' : null);
       const base = { id: `${batchId}-${i}`, file, progress: 0, folderIds, batchId, batchSize: picked.length };
-      if (rejection === 'tooLarge') {
-        return {
-          ...base,
-          status: 'error' as const,
-          error: t('media.queue.tooLarge', {
-            max: Math.round(MAX_UPLOAD_BYTES / (1024 * 1024)),
-            defaultValue: 'Maior que o limite de {{max}} MB',
-          }),
-        };
-      }
-      if (rejection === 'badType') {
-        return {
-          ...base,
-          status: 'error' as const,
-          error: t('media.queue.badType', { defaultValue: 'Tipo não permitido (áudio, imagem, vídeo ou PDF)' }),
-        };
-      }
+      if (rejection) return { ...base, status: 'error' as const, error: uploadCodeText(rejection) };
       return { ...base, status: 'queued' as const, retryable: true };
     });
     jobsRef.current = [...jobsRef.current, ...newJobs];
@@ -890,7 +883,7 @@ function UnifiedIntelCreateButton({
         ref={fileInputRef}
         type="file"
         multiple
-        accept="audio/*,image/*,video/*,application/pdf"
+        accept={UPLOAD_ACCEPT}
         className="hidden"
         onChange={(e) => {
           if (e.target.files?.length) onPickFiles(e.target.files);

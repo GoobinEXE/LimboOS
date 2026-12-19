@@ -56,6 +56,7 @@ export default function IntelEditorHost({ intel, campaigns, toastFeedback = fals
         campaigns={campaigns}
         youtubeInput={intel.youtubeInput}
         mediaUploading={intel.mediaUploading}
+        partialText={intel.partialText}
         mediaFileInputRef={intel.mediaFileInputRef}
         videoFileInputRef={intel.videoFileInputRef}
         onClose={closeEditor}

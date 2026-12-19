@@ -4,6 +4,8 @@ import { intelService } from '../../services/IntelService';
 import type { IntelItem, IntelType } from '../../types/intel';
 import { MediaAsset } from '../../types/media';
 import { mediaService } from '../../services/MediaService';
+import { UploadError, fileTitle, prepareUpload, uploadTypeOf } from '../../lib/uploadPrep';
+import { uploadErrorText } from '../lib/uploadErrors';
 import { extractYoutubeId, isYoutubeUrl, youtubeWatchUrl } from '../../lib/youtube';
 import { useTranslation } from 'react-i18next';
 import { useModal } from '../components/ConfirmModal';
@@ -77,6 +79,8 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
   const [isMediaSelectorOpen, setIsMediaSelectorOpen] = useState(false);
   const [youtubeInput, setYoutubeInput] = useState('');
   const [mediaUploading, setMediaUploading] = useState(false);
+  /** O texto do rascunho veio de um arquivo que também tinha imagem ou nota de rodapé. */
+  const [partialText, setPartialText] = useState(false);
   const [focusedIntelId, setFocusedIntelId] = useState<string | null>(null);
   const videoFileInputRef = useRef<HTMLInputElement>(null);
   const mediaFileInputRef = useRef<HTMLInputElement>(null);
@@ -147,12 +151,17 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
       campaignId: campaignId ?? scopedCampaignId,
     });
     setYoutubeInput('');
+    setPartialText(false);
     setShowEditor(true);
     setFeedback(null);
   }, [scopedCampaignId]);
 
   /** Abre o editor já vinculado a um MediaAsset (fluxo unificado upload → intel). */
-  const openEditorFromAsset = useCallback((asset: MediaAsset, existing?: IntelItem | null) => {
+  const openEditorFromAsset = useCallback((
+    asset: MediaAsset,
+    existing?: IntelItem | null,
+    { partialText: partial = false }: { partialText?: boolean } = {},
+  ) => {
     const detectedType: IntelType =
       asset.type === 'video' ? 'VIDEO' : asset.type === 'audio' ? 'AUDIO' : asset.type === 'image' ? 'VISUAL' : 'TEXT';
     const title = existing?.title || asset.metadata.title || asset.filename.replace(/\.[^/.]+$/, '');
@@ -164,7 +173,7 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
       level: existing?.level || 2,
       title,
       description: existing?.description || '',
-      textContent: existing?.textContent || '',
+      textContent: existing?.textContent || asset.textContent || '',
       mediaUrl: asset.url,
       campaignId: existing ? existing.campaignId : scopedCampaignId,
       metadata: {
@@ -177,12 +186,24 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
       },
     });
     setYoutubeInput('');
+    setPartialText(partial);
     setFocusedIntelId(asset.id);
     setShowEditor(true);
     setFeedback(null);
   }, [scopedCampaignId]);
 
   const handleMediaSelect = useCallback((asset: MediaAsset) => {
+    if (asset.type === 'text' && !asset.url) {
+      setPartialText(false);
+      setFormData((prev) => ({
+        ...prev,
+        type: 'TEXT',
+        textContent: asset.textContent || '',
+        mediaUrl: '',
+        title: prev.title || asset.metadata.title || asset.filename,
+      }));
+      return;
+    }
     const keepVideo = formData.type === 'VIDEO' || asset.type === 'video';
     const detectedType = keepVideo ? 'VIDEO' : detectTypeFromUrlWithYoutube(asset.url);
     setFormData((prev) => ({
@@ -202,18 +223,35 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
   const handleMediaFileUpload = useCallback(async (files: FileList | null) => {
     if (!files?.[0]) return;
     const file = files[0];
-    const isVideo = file.type.startsWith('video/');
-    const isAudio = file.type.startsWith('audio/');
-    const isImage = file.type.startsWith('image/');
-    if (!isVideo && !isAudio && !isImage) {
-      setFeedback({ type: 'error', text: t('intel.feedback.selectMedia') });
-      return;
-    }
+    const kind = uploadTypeOf(file);
+    const isVideo = kind === 'video';
     setMediaUploading(true);
     setFeedback(null);
     try {
+      if (kind === 'text') {
+        // O texto entra no rascunho aberto; nada é enviado antes de salvar
+        const prepared = await prepareUpload(file);
+        if (prepared.kind !== 'text') return;
+        if (formData.textContent?.trim()) {
+          const ok = await showConfirm(
+            t('intel.editor.replaceTextTitle'),
+            t('intel.editor.replaceTextBody', { name: file.name }),
+            t('intel.editor.replaceTextAction'),
+          );
+          if (!ok) return;
+        }
+        setPartialText(prepared.partial);
+        setFormData((prev) => ({
+          ...prev,
+          type: 'TEXT',
+          textContent: prepared.text,
+          title: prev.title || fileTitle(file.name),
+        }));
+        return;
+      }
       const asset = await mediaService.uploadMedia(file, 'mestre');
-      const detectedType: IntelType = isVideo ? 'VIDEO' : isAudio ? 'AUDIO' : 'VISUAL';
+      const detectedType: IntelType =
+        isVideo ? 'VIDEO' : kind === 'audio' ? 'AUDIO' : kind === 'document' ? 'TEXT' : 'VISUAL';
       setFormData((prev) => {
         const useAssetId = !editingItem && (prev.id.startsWith('item-') || !prev.mediaUrl);
         return {
@@ -234,13 +272,15 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
       setFeedback({ type: 'success', text: t('intel.feedback.uploadOk') });
     } catch (err) {
       console.error('[IntelCatalog] Media upload failed:', err);
-      setFeedback({ type: 'error', text: t('intel.feedback.uploadFail') });
+      // Com o editor aberto, a faixa de feedback fica atrás dele
+      if (err instanceof UploadError) toast.error(uploadErrorText(err, t('intel.feedback.uploadFail')));
+      else setFeedback({ type: 'error', text: t('intel.feedback.uploadFail') });
     } finally {
       setMediaUploading(false);
       if (mediaFileInputRef.current) mediaFileInputRef.current.value = '';
       if (videoFileInputRef.current) videoFileInputRef.current.value = '';
     }
-  }, [editingItem]);
+  }, [editingItem, formData.textContent, showConfirm, t, toast]);
 
   const handleDeleteFileOnly = useCallback(async (item: IntelItem) => {
     const asset = mediaAssetMap[item.id];
@@ -433,6 +473,7 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
           ? item.mediaUrl || ''
           : '',
     );
+    setPartialText(false);
     setShowEditor(true);
     setFeedback(null);
   }, [tc]);
@@ -565,6 +606,7 @@ export function useIntelCatalog({ campaignScope = 'all' }: { campaignScope?: Cam
     youtubeInput,
     setYoutubeInput,
     mediaUploading,
+    partialText,
     focusedIntelId,
     setFocusedIntelId,
     focusAsset,

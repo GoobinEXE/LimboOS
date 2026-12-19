@@ -1,4 +1,4 @@
-import React, { RefObject, useState } from 'react';
+import React, { RefObject, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { VideoFormat } from '../../../types/intel';
 import type { Campaign } from '../../../data/campaigns';
@@ -14,6 +14,8 @@ import type { IntelItem } from '../../../types/intel';
 import MIcon from '../MIcon';
 import IntelPlayerPreview from './IntelPlayerPreview';
 import { previewFromIntel } from '../assets/previews';
+import { DOCUMENT_ACCEPT, IMAGE_ACCEPT } from '../../../lib/uploadPrep';
+import { isPdfUrl } from '../../../lib/pdfUrl';
 import AssetThumb from '../assets/AssetThumb';
 import { useAssetLightbox } from '../assets/AssetLightbox';
 import { useSaveShortcut } from '../../hooks/useSaveShortcut';
@@ -31,6 +33,8 @@ interface IntelEditorModalProps {
   campaigns: Campaign[];
   youtubeInput: string;
   mediaUploading: boolean;
+  /** O texto veio de um arquivo cujas imagens ou notas ficaram de fora. */
+  partialText?: boolean;
   /** Gravando: ⌘S/⌘Enter e o botão ficam inertes. */
   saving?: boolean;
   mediaFileInputRef: RefObject<HTMLInputElement | null>;
@@ -52,6 +56,7 @@ export default function IntelEditorModal({
   campaigns,
   youtubeInput,
   mediaUploading,
+  partialText = false,
   saving = false,
   mediaFileInputRef,
   videoFileInputRef,
@@ -74,6 +79,7 @@ export default function IntelEditorModal({
   const activeCampaigns = campaigns.filter((c) => c.status !== 'Arquivada');
   // M05: ⌘S e ⌘Enter salvam; com dois modais empilhados só o do topo responde.
   useSaveShortcut(open && !saving && !mediaUploading, onSave);
+  const documentInputRef = useRef<HTMLInputElement>(null);
   /** Prévia do rascunho: vale o que está no formulário, ainda não salvo. */
   const draftRow = () => {
     const draftPreview = previewFromIntel({
@@ -251,15 +257,44 @@ export default function IntelEditorModal({
               </Field>
 
               {formData.type === 'TEXT' && (
-                <Field label={t('intel.editor.bodyLabel')}>
-                  <textarea
-                    value={formData.textContent || ''}
-                    onChange={(e) => onUpdateField('textContent', e.target.value)}
-                    rows={8}
-                    className={`${INPUT_CLASS} text-primary font-mono text-sm resize-none`}
-                    placeholder={t('intel.editor.textPlaceholder')}
-                  />
-                </Field>
+                <div className="space-y-3">
+                  <Field label={t('intel.editor.bodyLabel')}>
+                    <textarea
+                      value={formData.textContent || ''}
+                      onChange={(e) => onUpdateField('textContent', e.target.value)}
+                      rows={8}
+                      className={`${INPUT_CLASS} text-primary font-mono text-sm resize-none`}
+                      placeholder={t('intel.editor.textPlaceholder')}
+                    />
+                  </Field>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                    <input
+                      ref={documentInputRef}
+                      type="file"
+                      accept={DOCUMENT_ACCEPT}
+                      className="hidden"
+                      onChange={(e) => {
+                        onMediaUpload(e.target.files);
+                        e.target.value = '';
+                      }}
+                    />
+                    <button
+                      type="button"
+                      disabled={mediaUploading}
+                      onClick={() => documentInputRef.current?.click()}
+                      className="lmb-btn lmb-btn-ghost min-h-11"
+                    >
+                      <MIcon name="upload_file" className="text-base" />
+                      {mediaUploading ? t('intel.editor.uploading') : t('intel.editor.importDocument')}
+                    </button>
+                    {partialText && (
+                      <p role="status" className="min-w-0 flex-1 basis-60 text-[11px] leading-snug text-ash-400">
+                        {t('media.queue.partialText')}
+                      </p>
+                    )}
+                  </div>
+                  {isPdfUrl(formData.mediaUrl) && draftRow()}
+                </div>
               )}
 
               {/* 3. Mídia — unificado com criação */}
@@ -284,7 +319,7 @@ export default function IntelEditorModal({
                   <input
                     ref={mediaFileInputRef}
                     type="file"
-                    accept={formData.type === 'AUDIO' ? 'audio/*' : 'image/*'}
+                    accept={formData.type === 'AUDIO' ? 'audio/*' : IMAGE_ACCEPT}
                     className="hidden"
                     onChange={(e) => onMediaUpload(e.target.files)}
                   />

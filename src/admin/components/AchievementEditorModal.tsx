@@ -17,6 +17,8 @@ import { useTranslation } from 'react-i18next';
 import { adminT } from '../lib/adminText';
 import { useDraftGuard } from '../hooks/useDraftGuard';
 import { useSaveShortcut } from '../hooks/useSaveShortcut';
+import { IMAGE_ACCEPT } from '../../lib/uploadPrep';
+import { useImagePick } from '../hooks/useImagePick';
 
 const STAT_KEYS: (keyof PlayerStats)[] = [
   'totalListenTime',
@@ -204,6 +206,7 @@ export default function AchievementEditorModal({
   const { campaigns } = useAdminCampaigns();
   const [form, setForm] = useState(initial);
   const [file, setFile] = useState<File | null>(null);
+  const iconPick = useImagePick(setFile);
   const [preview, setPreview] = useState<string | null>(null);
   const { t } = useTranslation('admin');
   const { openAsset, lightbox } = useAssetLightbox();
@@ -316,12 +319,13 @@ export default function AchievementEditorModal({
                 )}
               </div>
               <label className="block cursor-pointer text-[10px] font-black uppercase tracking-wider text-secondary px-2 py-1.5 text-center rounded-sm hover:bg-secondary/10">
-                {t('achievements.editor.photo')}
+                {iconPick.converting ? t('media.queue.converting') : t('achievements.editor.photo')}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept={IMAGE_ACCEPT}
                   className="hidden"
-                  onChange={(e) => setFile(e.target.files?.[0] || null)}
+                  disabled={iconPick.converting}
+                  onChange={iconPick.onChange}
                 />
               </label>
               {uploadProgress != null && (

@@ -4,6 +4,8 @@ import { Campaign } from '../../../data/campaigns';
 import { MediaAsset } from '../../../types/media';
 import MediaSelectorModal from '../MediaSelectorModal';
 import MIcon from '../MIcon';
+import { previewFromImage } from '../assets/previews';
+import { useAssetLightbox } from '../assets/AssetLightbox';
 import { useSaveShortcut } from '../../hooks/useSaveShortcut';
 
 interface MissionDataTabProps {
@@ -30,6 +32,7 @@ export default function MissionDataTab({
 }: MissionDataTabProps) {
   const { t } = useTranslation('admin');
   const [isMediaSelectorOpen, setIsMediaSelectorOpen] = useState(false);
+  const { openAsset, lightbox } = useAssetLightbox();
   const formRef = useRef<HTMLFormElement>(null);
   // ⌘S e ⌘Enter: requestSubmit valida o formulário e ignora enquanto salva
   useSaveShortcut(true, () => {
@@ -42,6 +45,7 @@ export default function MissionDataTab({
 
   return (
     <>
+      {lightbox}
       <MediaSelectorModal
         isOpen={isMediaSelectorOpen}
         onClose={() => setIsMediaSelectorOpen(false)}
@@ -173,6 +177,25 @@ export default function MissionDataTab({
 
               {campaign.imageUrl && (
                 <div className="relative mb-4 rounded-sm overflow-hidden group/preview bg-accent-10">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAsset(
+                        [
+                          previewFromImage({
+                            id: 'mission-cover',
+                            title: campaign.name || t('missions.data.cover'),
+                            url: campaign.imageUrl!,
+                            typeLabel: t('missions.data.cover'),
+                            icon: 'image',
+                          }),
+                        ],
+                        'mission-cover'
+                      )
+                    }
+                    aria-label={t('assetsE.enlargeNamed', { title: t('missions.data.cover') })}
+                    className="block w-full cursor-zoom-in"
+                  >
                   <img
                     src={campaign.imageUrl}
                     alt={t('missions.data.coverAlt')}
@@ -182,7 +205,8 @@ export default function MissionDataTab({
                         'https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=800&auto=format&fit=crop';
                     }}
                   />
-                  <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent" />
+                  </button>
+                  <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent pointer-events-none" />
                   <button
                     type="button"
                     onClick={() => onChange({ ...campaign, imageUrl: '' })}
@@ -190,7 +214,7 @@ export default function MissionDataTab({
                   >
                     <MIcon name="close" className="text-sm" />
                   </button>
-                  <p className="absolute bottom-2 left-3 text-[10px] font-display font-bold text-bone/50 uppercase tracking-wider">
+                  <p className="absolute bottom-2 left-3 pointer-events-none text-[10px] font-display font-bold text-bone/50 uppercase tracking-wider">
                     {t('missions.data.coverActive')}
                   </p>
                 </div>

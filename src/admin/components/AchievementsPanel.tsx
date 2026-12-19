@@ -23,6 +23,8 @@ import { useAchievementEditor } from '../hooks/useAchievementEditor';
 import { useListControls } from '../hooks/useListControls';
 import SortSelect from './SortSelect';
 import MIcon from './MIcon';
+import { previewFromImage } from './assets/previews';
+import { useAssetLightbox } from './assets/AssetLightbox';
 
 interface AchievementsPanelProps {
   embedded?: boolean;
@@ -39,6 +41,7 @@ export default function AchievementsPanel({
   onScopeConsumed,
 }: AchievementsPanelProps) {
   const { t } = useTranslation('admin');
+  const { openAsset, lightbox } = useAssetLightbox();
   const toast = useToast();
   const { showConfirm, showAlert, modal } = useModal();
   const { defs, isRemote } = useAchievementCatalog();
@@ -176,6 +179,7 @@ export default function AchievementsPanel({
   return (
     <section className="space-y-8">
       {modal}
+      {lightbox}
       {!embedded && (
         <div className="flex items-center gap-4">
           <div className="w-1.5 h-7 rounded-inset bg-secondary animate-led" />
@@ -295,7 +299,19 @@ export default function AchievementsPanel({
                   >
                     <div className="flex items-start gap-5">
                       <div className="w-14 h-14 shrink-0 overflow-hidden rounded-card shadow-inner">
-                        <img src={ach.iconUrl} alt="" className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openAsset(
+                              [previewFromImage({ id: 'achievement-icon', title: ach.title, url: ach.iconUrl, typeLabel: t('assetsE.achievementIcon'), icon: 'military_tech' })],
+                              'achievement-icon'
+                            )
+                          }
+                          aria-label={t('assetsE.enlargeNamed', { title: ach.title })}
+                          className="block w-full h-full cursor-zoom-in"
+                        >
+                          <img src={ach.iconUrl} alt="" className="w-full h-full object-cover" />
+                        </button>
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2 flex-wrap mb-1">

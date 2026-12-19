@@ -62,7 +62,8 @@ export default function MediaSelectorModal({
                 <button
                   type="button"
                   onClick={onClose}
-                  className="w-8 h-8 flex items-center justify-center text-ash-500 hover:text-primary transition-colors"
+                  aria-label={t('common.close')}
+                  className="lmb-btn lmb-btn-ghost lmb-btn-icon shrink-0 text-lg"
                 >
                   <MIcon name="close" className="" />
                 </button>

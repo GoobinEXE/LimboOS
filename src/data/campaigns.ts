@@ -39,7 +39,15 @@ export function getCampaignById(id: string | undefined): Campaign | undefined {
   return registry.get(id);
 }
 
+/** Aparelho da mesa na sessão do jogador: vale mais que o da missão (src/lib/tableSettings.ts). */
+let sessionDevice: { campaignId: string; device: PlayerDeviceType } | null = null;
+
+export function setSessionDevice(next: { campaignId: string; device: PlayerDeviceType } | null): void {
+  sessionDevice = next;
+}
+
 export function resolveCampaignPlatform(campaignId: string | undefined): 'walkman' | 'nokia' {
+  if (sessionDevice && sessionDevice.campaignId === campaignId) return sessionDevice.device;
   const c = getCampaignById(campaignId);
   return c?.playerType === 'nokia' ? 'nokia' : 'walkman';
 }

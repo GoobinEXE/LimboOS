@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction, RefObject } from 'react';
-import type { Campaign } from '../data/campaigns';
+import type { Campaign, PlayerDeviceType } from '../data/campaigns';
 import type { IntelManager, IntelBase } from '../services/IntelEngine';
 import type {
   MasterAccount,
@@ -11,11 +11,16 @@ import type {
   GalleryImage,
   WalkmanStatus,
   DisplayMode,
+  Group,
 } from '../types/player';
+import type { IntelTransfer } from '../types/table';
 import type { Toast } from '../components/ToastNotification';
 import type { DeviceCapabilities } from './hooks/useActiveCampaign';
 import type { PlayerSyncError } from '../services/PlayerSyncService';
 import type { HistoryOverlay } from './lib/screenHistoryModel';
+
+/** Pedido de entrega com a mesa de onde saiu, que o cancelamento precisa informar. */
+export type SentTransfer = IntelTransfer & { groupId: string };
 
 export interface PlayerSessionValue {
   masterAccount: MasterAccount | null | undefined;
@@ -27,6 +32,17 @@ export interface PlayerSessionValue {
   setScreen: Dispatch<SetStateAction<AppScreen>>;
   limboStatus: LimboGlobalState;
   activeCampaign: Campaign | null;
+  /** Todas as mesas do agente na pasta. */
+  agentGroups: Group[];
+  groupsReady: boolean;
+  /** Mesas do agente que jogam a missão ativa; a primeira define o aparelho. */
+  tables: Group[];
+  activeTable: Group | null;
+  /** Pedidos de entrega do agente nas mesas da missão ativa, do mais novo ao mais antigo. */
+  sentTransfers: SentTransfer[];
+  device: PlayerDeviceType;
+  /** Falso enquanto a missão e a mesa não chegaram: a tela mostra o carregamento. */
+  deviceReady: boolean;
   intelManager: IntelManager | null;
   visualGalleryImages: GalleryImage[];
   isNokiaTheme: boolean;

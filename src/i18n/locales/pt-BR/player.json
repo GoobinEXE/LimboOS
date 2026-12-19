@@ -815,5 +815,53 @@
     },
     "reportAction": "Denunciar",
     "reportAria": "Denunciar {{name}}"
+  },
+  "transfer": {
+    "action": "Entregar cópia",
+    "actionPending": "Aguardando o mestre: {{n}}",
+    "title": "Entregar cópia",
+    "close": "Fechar entrega",
+    "copyNote": "O agente recebe uma cópia. O seu arquivo continua com você.",
+    "approvalNote": "O mestre decide antes da entrega.",
+    "online": "Agentes online",
+    "searching": "Procurando agentes...",
+    "empty": "Ninguém da mesa está online nesta missão.",
+    "choose": "Escolha um agente",
+    "submit": "Entregar a {{name}}",
+    "sending": "Enviando...",
+    "requests": "Pedidos deste arquivo",
+    "cancelAria": "Cancelar pedido para {{name}}",
+    "status": {
+      "pending": "Aguardando o mestre",
+      "approved": "Entregue",
+      "denied": "Recusado pelo mestre"
+    },
+    "result": {
+      "pending": "Pedido enviado. O mestre decide se {{name}} recebe a cópia.",
+      "approved": "Cópia entregue a {{name}}."
+    },
+    "error": {
+      "transfers-off": "O mestre desligou a entrega entre agentes nesta mesa.",
+      "not-at-table": "Os dois agentes precisam estar na mesma mesa.",
+      "other-mission": "{{name}} está em outra missão.",
+      "recipient-offline": "{{name}} saiu do ar. Tente quando o agente voltar.",
+      "not-owned": "Este arquivo não está mais com o seu agente.",
+      "already-owned": "{{name}} já tem este arquivo.",
+      "not-transferable": "Este arquivo não pode ser entregue a outro agente.",
+      "duplicate": "Já existe um pedido igual para {{name}}. Aguarde o mestre.",
+      "too-many": "Pedidos demais. Aguarde o mestre decidir os que já foram enviados.",
+      "not-pending": "O mestre já decidiu este pedido.",
+      "offline": "Sem conexão. Verifique a rede e tente de novo.",
+      "generic": "Falha na transmissão. Tente de novo."
+    },
+    "toast": {
+      "approved": "Entrega liberada",
+      "denied": "Entrega recusada",
+      "decidedSub": "{{title}}, para {{name}}",
+      "received": "Cópia recebida",
+      "receivedSub": "{{name}} entregou: {{title}}",
+      "open": "Abrir"
+    },
+    "actionAria": "Entregar cópia de {{title}}"
   }
 }

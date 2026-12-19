@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { EXIT_FAST, SPRING_INDICATOR, SPRING_SNAP } from '../lib/motion';
 import { X, MapPin, Search, User, Package, Image as ImageIcon } from 'lucide-react';
 import type { GalleryImage, GalleryCategory } from '../store/firestore';
+import ImageZoomOverlay from './player/ImageZoomOverlay';
 
 interface PlayerGalleryProps {
   images: GalleryImage[];
@@ -34,10 +35,18 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
   const { t } = useTranslation('common');
   const [activeTab, setActiveTab] = useState<GalleryCategory>('locais');
   const [selectedImage, setSelectedImage] = useState<GalleryImage | null>(null);
+  const [zoomOpen, setZoomOpen] = useState(false);
   useOverlay(selectedImage !== null, () => setSelectedImage(null), { id: 'gallery-image', allowZoom: true });
   const filtered = images.filter(img => img.category === activeTab);
   const getCounts = (cat: GalleryCategory) => images.filter(i => i.category === cat).length;
   const tabLabel = (id: GalleryCategory) => t(`gallery.tab.${id}`);
+  const zoomOverlay = (
+    <AnimatePresence>
+      {zoomOpen && selectedImage && (
+        <ImageZoomOverlay src={selectedImage.imageUrl} title={selectedImage.title} onClose={() => setZoomOpen(false)} />
+      )}
+    </AnimatePresence>
+  );
   const selectedTab = selectedImage ? TABS.find(tab => tab.id === selectedImage.category) : null;
 
   if (variant === 'nokia') {
@@ -113,10 +122,17 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
                 <button className="border border-lcd-ink px-1 pointer-coarse:min-h-9 pointer-coarse:min-w-9 hover:bg-lcd-ink hover:text-lcd-paper active:translate-y-px transition">{t('actions.x')}</button>
               </div>
               <div className="flex-1 overflow-y-auto flex flex-col items-center" style={{ scrollbarWidth: 'none' }}>
-                <div className="border-4 border-lcd-ink p-1 bg-black mb-2 grayscale contrast-125 w-full">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label={t('evidence.zoomAria', { ns: 'player', title: selectedImage.title })}
+                  onClick={(e) => { e.stopPropagation(); setZoomOpen(true); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setZoomOpen(true); } }}
+                  className="border-4 border-lcd-ink p-1 bg-black mb-2 grayscale contrast-125 w-full cursor-zoom-in"
+                >
                   <img
                     src={selectedImage.imageUrl}
-                    alt={selectedImage.title}
+                    alt=""
                     className="w-full h-auto object-contain"
                     onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
                   />
@@ -127,6 +143,7 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
             </motion.div>
           )}
         </AnimatePresence>
+        {zoomOverlay}
       </div>
     );
   }
@@ -248,12 +265,19 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
                 <div aria-hidden className="absolute inset-x-0 top-0 h-0.75 bg-linear-to-r from-accent via-accent-60 to-transparent z-10" />
                 <div className="relative p-3 pt-4">
                   <div className="relative rounded-inset overflow-hidden bg-surface-sunken">
-                    <img
-                      src={selectedImage.imageUrl}
-                      alt={selectedImage.title}
-                      className="w-full h-auto max-h-[58vh] object-contain"
-                      onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setZoomOpen(true)}
+                      aria-label={t('evidence.zoomAria', { ns: 'player', title: selectedImage.title })}
+                      className="block w-full cursor-zoom-in focus-visible:outline-1 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+                    >
+                      <img
+                        src={selectedImage.imageUrl}
+                        alt=""
+                        className="w-full h-auto max-h-[58vh] object-contain"
+                        onError={(e) => { e.currentTarget.src = FALLBACK_IMAGE; }}
+                      />
+                    </button>
                     <CornerMarks />
                   </div>
                 </div>
@@ -285,6 +309,7 @@ export default function PlayerGallery({ images, variant = 'default' }: PlayerGal
           </motion.div>
         )}
       </AnimatePresence>
+      {zoomOverlay}
     </>
   );
 }

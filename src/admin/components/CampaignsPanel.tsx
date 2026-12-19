@@ -37,6 +37,8 @@ import {
 import { useAdminNavigate } from '../hooks/useAdminRoute';
 import { setUnsavedChanges } from '../lib/unsavedChanges';
 import MIcon from './MIcon';
+import { previewFromImage } from './assets/previews';
+import { useAssetLightbox } from './assets/AssetLightbox';
 
 interface CampaignsPanelProps {
   /** Última rota de Missões: lista, criação ou página de uma missão. */
@@ -75,6 +77,7 @@ export default function CampaignsPanel({
   onOpenScoped,
 }: CampaignsPanelProps) {
   const { t } = useTranslation('admin');
+  const { openAsset, lightbox } = useAssetLightbox();
   const nav = useAdminNavigate();
   const { showAlert, showConfirm, modal } = useModal();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -299,6 +302,7 @@ export default function CampaignsPanel({
     <AdminRouteEnter key="list">
     <div className="space-y-8 font-sans">
       {modal}
+      {lightbox}
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
@@ -367,23 +371,35 @@ export default function CampaignsPanel({
             >
               <div className="h-48 bg-black relative overflow-hidden">
                 {campaign.imageUrl ? (
-                  <img
-                    src={campaign.imageUrl}
-                    alt={campaign.name}
-                    className="w-full h-full object-cover opacity-40 grayscale group-hover:grayscale-0 group-hover:opacity-60 transition-[filter,opacity] duration-300"
-                    onError={(e) => {
-                      e.currentTarget.src =
-                        'https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=800&auto=format&fit=crop';
-                    }}
-                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAsset(
+                        [previewFromImage({ id: `cover-${campaign.id}`, title: campaign.name, url: campaign.imageUrl!, typeLabel: t('assetsE.missionCover'), icon: 'map' })],
+                        `cover-${campaign.id}`
+                      )
+                    }
+                    aria-label={t('assetsE.enlargeNamed', { title: campaign.name })}
+                    className="block w-full h-full cursor-zoom-in"
+                  >
+                    <img
+                      src={campaign.imageUrl}
+                      alt={campaign.name}
+                      className="w-full h-full object-cover opacity-40 grayscale group-hover:grayscale-0 group-hover:opacity-60 transition-[filter,opacity] duration-300"
+                      onError={(e) => {
+                        e.currentTarget.src =
+                          'https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=800&auto=format&fit=crop';
+                      }}
+                    />
+                  </button>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-ash-700 bg-surface-container-high">
                     <MIcon name="map" className="text-7xl" />
                   </div>
                 )}
-                <div className="absolute inset-0 bg-linear-to-t from-surface-container-low via-surface-container-low/20 to-transparent" />
+                <div className="absolute inset-0 bg-linear-to-t from-surface-container-low via-surface-container-low/20 to-transparent pointer-events-none" />
 
-                <div className="absolute bottom-6 left-6 right-6">
+                <div className="absolute bottom-6 left-6 right-6 pointer-events-none">
                   <div className="flex items-center gap-3 mb-2">
                     <span className="lmb-led text-accent animate-led" aria-hidden />
                     <p className="text-[10px] font-display font-bold text-primary/70 uppercase tracking-[0.1em]">

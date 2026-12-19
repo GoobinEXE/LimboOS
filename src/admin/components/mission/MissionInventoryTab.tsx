@@ -12,9 +12,16 @@ import { intelService } from '../../../services/IntelService';
 import { useModal } from '../ConfirmModal';
 import RetroSpinner from '../../../components/player/RetroSpinner';
 import IntelDistributionDrawer from '../IntelDistributionDrawer';
-import { fetchAudioTapesByIds } from '../../../store/firestore';
+import { useRemoteIntelAssets } from '../../hooks/useRemoteIntelAssets';
 import { intelTitleLabel } from '../../lib/entityLabels';
 import MIcon from '../MIcon';
+import type { MediaAsset } from '../../../types/media';
+import type { AssetPreview } from '../assets/types';
+import { previewFromIntel, previewFromMediaAsset } from '../assets/previews';
+import AssetThumb from '../assets/AssetThumb';
+import AssetCover from '../assets/AssetCover';
+import AssetViewToggle, { useAssetView } from '../assets/AssetViewToggle';
+import { useAssetLightbox } from '../assets/AssetLightbox';
 
 interface MissionInventoryTabProps {
   campaign: Campaign;
@@ -35,7 +42,8 @@ export default function MissionInventoryTab({
   const [showGrantModal, setShowGrantModal] = useState<{ charId: string; uid: string } | null>(
     null
   );
-  const [remoteIntelTitles, setRemoteIntelTitles] = useState<Record<string, string>>({});
+  const [view, setView] = useAssetView('mission-inventory');
+  const { openAsset, lightbox } = useAssetLightbox();
   const [showBroadcast, setShowBroadcast] = useState(false);
 
   const campaignCharacters = useMemo(() => {
@@ -92,35 +100,9 @@ export default function MissionInventoryTab({
     loadInventories();
   }, [campaign.id, campaignCharacters]);
 
-  useEffect(() => {
-    const unknownIds = new Set<string>();
-    Object.values(characterInventories).forEach((items) => {
-      items.forEach((t) => {
-        if (!intelRegistry.get(t.id)) unknownIds.add(t.id);
-      });
-    });
-
-    if (unknownIds.size === 0) {
-      setRemoteIntelTitles({});
-      return;
-    }
-
-    let cancelled = false;
-    fetchAudioTapesByIds([...unknownIds]).then((results) => {
-      if (cancelled) return;
-      const titles: Record<string, string> = {};
-      results.forEach((asset) => {
-        if (!asset?.id) return;
-        titles[asset.id] =
-          asset.metadata?.title || asset.filename || asset.originalName || t('entity.intelUnknown');
-      });
-      setRemoteIntelTitles(titles);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [characterInventories]);
+  const remoteAssets = useRemoteIntelAssets(
+    Object.values(characterInventories).flatMap((items) => items.map((i) => i.id))
+  );
 
   const { showConfirm, modal } = useModal();
 
@@ -133,10 +115,30 @@ export default function MissionInventoryTab({
     );
   };
 
+  const remoteTitleSources = useMemo(
+    () => Object.values(remoteAssets).map((a) => ({ id: a.id, title: a.metadata?.title, ...a })),
+    [remoteAssets]
+  );
+
+  /** Prévia do item do inventário: catálogo local, mídia remota ou, na falta dos dois, um marcador. */
+  const previewOf = (intelId: string): AssetPreview => {
+    const intel = intelRegistry.get(intelId);
+    if (intel) return previewFromIntel(intel);
+    const asset = remoteAssets[intelId];
+    if (asset) return previewFromMediaAsset(asset);
+    return {
+      id: intelId,
+      title: intelTitleLabel(intelId, remoteTitleSources),
+      kind: 'file',
+      icon: 'description',
+      typeLabel: t('entity.intelUnknown'),
+    };
+  };
+
   const handleRevokeIntel = async (uid: string, charId: string, intelId: string) => {
     const ok = await showConfirm(
       t('missions.inventory.revokeTitle'),
-      t('missions.inventory.revokeBody'),
+      t('missions.inventory.revokeBodyNamed', { title: previewOf(intelId).title }),
       t('jukebox.removeAction')
     );
     if (!ok) return;
@@ -162,7 +164,13 @@ export default function MissionInventoryTab({
   return (
     <>
       {modal}
+      {lightbox}
       <div className="space-y-8">
+        {campaignCharacters.length > 0 && (
+          <div className="flex justify-end">
+            <AssetViewToggle value={view} onChange={setView} />
+          </div>
+        )}
         {campaignCharacters.length > 0 && (
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-black/30 p-5 rounded-sm">
             <div className="min-w-0">
@@ -231,50 +239,59 @@ export default function MissionInventoryTab({
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4">
-                {items.map((item) => {
-                  const intel = intelRegistry.get(item.id);
-                  return (
-                    <div
-                      key={item.id}
-                      className="bg-surface-container-lowest p-4 rounded-sm relative group/item transition shadow-md hover:bg-accent-10"
-                    >
-                      <div className="flex items-start justify-between mb-2">
-                        <div
-                          className={`p-1.5 rounded-sm bg-black/40 text-[10px] transition group-hover/item:border-primary/20 ${
-                            intel?.type === 'AUDIO'
-                              ? 'text-amber-500'
-                              : intel?.type === 'VISUAL'
-                                ? 'text-tube-500'
-                                : intel?.type === 'TEXT'
-                                  ? 'text-phosphor-500'
-                                  : 'text-primary'
-                          }`}
-                        >
-                          <MIcon name={intel?.type === 'AUDIO'
-                              ? 'album'
-                              : intel?.type === 'VISUAL'
-                                ? 'photo_library'
-                                : intel?.type === 'TEXT'
-                                  ? 'description'
-                                  : 'shield'} className="text-sm" />
+              <div
+                className={
+                  view === 'cover'
+                    ? 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4'
+                    : 'flex flex-col gap-2'
+                }
+              >
+                {(() => {
+                  const previews = items.map((item) => previewOf(item.id));
+                  return previews.map((preview) => {
+                    const revoke = (
+                      <button
+                        type="button"
+                        onClick={() => handleRevokeIntel(account.uid, character.id, preview.id)}
+                        aria-label={t('missions.inventory.revokeNamed', { title: preview.title })}
+                        className="text-ash-500 hover:text-red-500 transition-colors bg-black/40 p-1 rounded-sm hover:bg-red-500/10 min-w-9 min-h-9 inline-flex items-center justify-center"
+                      >
+                        <MIcon name="close" className="text-sm" />
+                      </button>
+                    );
+                    if (view === 'cover') {
+                      return (
+                        <AssetCover
+                          key={preview.id}
+                          preview={preview}
+                          footer={<div className="flex justify-end">{revoke}</div>}
+                          onOpen={() => openAsset(previews, preview.id)}
+                        />
+                      );
+                    }
+                    return (
+                      <div
+                        key={preview.id}
+                        className="flex items-center gap-3 bg-surface-container-lowest p-2 rounded-sm transition hover:bg-accent-10"
+                      >
+                        <AssetThumb
+                          preview={preview}
+                          size="sm"
+                          onOpen={() => openAsset(previews, preview.id)}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-display font-bold text-[10px] text-bone uppercase tracking-wider truncate">
+                            {preview.title}
+                          </p>
+                          <p className="text-[10px] font-mono text-ash-500 uppercase mt-1 truncate">
+                            {preview.detail || preview.typeLabel}
+                          </p>
                         </div>
-                        <button
-                          onClick={() => handleRevokeIntel(account.uid, character.id, item.id)}
-                          className="text-ash-500 hover:text-red-500 transition-colors bg-black/40 p-1 rounded-sm hover:bg-red-500/10"
-                        >
-                          <MIcon name="close" className="text-xs" />
-                        </button>
+                        {revoke}
                       </div>
-                      <p className="font-display font-bold text-[10px] text-bone uppercase tracking-wider truncate group-hover/item:text-primary transition-colors">
-                        {intelTitleLabel(item.id, Object.entries(remoteIntelTitles).map(([id, title]) => ({ id, title })))}
-                      </p>
-                      <p className="text-[10px] font-mono text-ash-500 uppercase mt-1 truncate">
-                        {intel?.metadata?.npc || t('common.system')}
-                      </p>
-                    </div>
-                  );
-                })}
+                    );
+                  });
+                })()}
                 {items.length === 0 && (
                   <div className="col-span-full py-6 text-center rounded-sm">
                     <span className="text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">

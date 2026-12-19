@@ -32,10 +32,12 @@ import {
 export interface UsePlayerAuthOptions {
   addToast: (toast: Omit<Toast, 'id'>) => void;
   onPlaybackReset: () => void;
+  /** Publica a saída da mesa; roda antes de soltar a pasta e o login. */
+  onSessionLeave: () => Promise<void>;
 }
 
 export function usePlayerAuth(options: UsePlayerAuthOptions) {
-  const { onPlaybackReset } = options;
+  const { onPlaybackReset, onSessionLeave } = options;
 
   const [masterAccount, setMasterAccount] = useState<MasterAccount | null | undefined>(null);
   const [playerData, setPlayerData] = useState<PlayerData | null>(null);
@@ -112,6 +114,7 @@ export function usePlayerAuth(options: UsePlayerAuthOptions) {
         `Agente ${playerDataRef.current.character.codinome} desativado para troca`
       );
     }
+    void onSessionLeave();
     analyticsTracker.stopAll(false);
     playerSyncService.stopAll();
     onPlaybackReset();
@@ -119,12 +122,13 @@ export function usePlayerAuth(options: UsePlayerAuthOptions) {
     setLocalStats(null);
     setIntelCollection(null);
     setScreen('characterSelection');
-  }, [onPlaybackReset]);
+  }, [onPlaybackReset, onSessionLeave]);
 
   const handleLogout = useCallback(async () => {
     if (playerDataRef.current) {
       activityLogger.logAuth('logout', `${playerDataRef.current.character.codinome} saiu`);
     }
+    const leaving = onSessionLeave();
     analyticsTracker.stopAll(true);
     playerSyncService.stopAll();
     clearPlayAsPlayerMode();
@@ -135,9 +139,9 @@ export function usePlayerAuth(options: UsePlayerAuthOptions) {
     onPlaybackReset();
     setScreen('login');
 
-    await pushService.detach();
+    await Promise.all([pushService.detach(), leaving]);
     await logout();
-  }, [onPlaybackReset]);
+  }, [onPlaybackReset, onSessionLeave]);
 
   return {
     masterAccount,

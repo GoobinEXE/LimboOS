@@ -13,6 +13,8 @@ export type ContentSectionId = 'intel' | 'conquistas' | 'npcs' | 'qr' | 'oraculo
 export type NpcViewId = 'contatos' | 'dialogos';
 export type OracleViewId = 'sessoes' | 'modelos';
 export type MesaSectionId = 'esquadroes' | 'contas' | 'acesso';
+/** Abas da página de uma mesa (`/admin/mesa/esquadroes/:id/:aba`). */
+export type TableTabId = 'agentes' | 'documentos' | 'trocas' | 'sessao' | 'ajustes';
 /** `contas` e `comunicacao` só aparecem para o admin da plataforma (claim platformAdmin). */
 export type SystemSectionId = 'relatorios' | 'log' | 'contas' | 'comunicacao';
 
@@ -34,7 +36,7 @@ export type AdminRoute =
   | { dest: 'missions'; view: 'new' }
   | { dest: 'missions'; view: 'mission'; campaignId: string; section: MissionSectionId }
   | { dest: 'content'; section: ContentSectionId; mission: CampaignScope; npcView: NpcViewId; oracleView: OracleViewId }
-  | { dest: 'mesa'; section: MesaSectionId; accountUid?: string; agentId?: string; squadId?: string }
+  | { dest: 'mesa'; section: MesaSectionId; accountUid?: string; agentId?: string; squadId?: string; tableTab?: TableTabId }
   | { dest: 'system'; section: SystemSectionId };
 
 export type RouteOf<D extends AdminDestinationId> = Extract<AdminRoute, { dest: D }>;
@@ -94,6 +96,14 @@ export const MESA_SECTIONS: readonly AdminSectionDef<MesaSectionId>[] = [
   { id: 'acesso', labelKey: 'mesa.sub.access', blurbKey: 'mesa.sub.accessBlurb', icon: 'lock_open' },
 ];
 
+export const TABLE_TABS: readonly AdminSectionDef<TableTabId>[] = [
+  { id: 'agentes', labelKey: 'table.tab.agents', icon: 'groups' },
+  { id: 'documentos', labelKey: 'table.tab.documents', icon: 'inventory_2' },
+  { id: 'trocas', labelKey: 'table.tab.transfers', icon: 'swap_horiz' },
+  { id: 'sessao', labelKey: 'table.tab.session', icon: 'sensors' },
+  { id: 'ajustes', labelKey: 'table.tab.settings', icon: 'tune' },
+];
+
 export const SYSTEM_SECTIONS: readonly AdminSectionDef<SystemSectionId>[] = [
   { id: 'relatorios', labelKey: 'systems.sub.reports', blurbKey: 'systems.sub.reportsBlurb', icon: 'analytics' },
   { id: 'log', labelKey: 'systems.sub.log', blurbKey: 'systems.sub.logBlurb', icon: 'receipt_long' },
@@ -105,6 +115,7 @@ export const SYSTEM_SECTIONS: readonly AdminSectionDef<SystemSectionId>[] = [
 export const PLATFORM_SYSTEM_SECTIONS: ReadonlySet<SystemSectionId> = new Set(['contas', 'comunicacao']);
 
 export const DEFAULT_MISSION_SECTION: MissionSectionId = 'recursos';
+export const DEFAULT_TABLE_TAB: TableTabId = 'agentes';
 const DEFAULT_CONTENT_SECTION: ContentSectionId = 'intel';
 const DEFAULT_MESA_SECTION: MesaSectionId = 'esquadroes';
 const DEFAULT_SYSTEM_SECTION: SystemSectionId = 'relatorios';
@@ -137,7 +148,7 @@ export const adminPath = {
     return `${BASE}/content/${section}${view}${query}`;
   },
   mesa: (section: MesaSectionId = DEFAULT_MESA_SECTION) => `${BASE}/mesa/${section}`,
-  squad: (groupId: string) => `${BASE}/mesa/esquadroes?squad=${enc(groupId)}`,
+  squad: (groupId: string, tab: TableTabId = DEFAULT_TABLE_TAB) => `${BASE}/mesa/esquadroes/${enc(groupId)}/${tab}`,
   account: (uid: string) => `${BASE}/mesa/contas/${enc(uid)}`,
   agent: (uid: string, charId: string) => `${BASE}/mesa/contas/${enc(uid)}/${enc(charId)}`,
   system: (section: SystemSectionId = DEFAULT_SYSTEM_SECTION, anchor?: 'analytics') =>
@@ -160,7 +171,7 @@ export function routeToPath(route: AdminRoute): string {
           ? adminPath.agent(route.accountUid, route.agentId)
           : adminPath.account(route.accountUid);
       }
-      if (route.section === 'esquadroes' && route.squadId) return adminPath.squad(route.squadId);
+      if (route.section === 'esquadroes' && route.squadId) return adminPath.squad(route.squadId, route.tableTab);
       return adminPath.mesa(route.section);
     case 'system':
       return adminPath.system(route.section);
@@ -272,8 +283,13 @@ function parseRoute(segments: string[], params: URLSearchParams): AdminRoute {
       if (section === 'contas' && b) {
         return { dest: 'mesa', section, accountUid: b, ...(c ? { agentId: c } : {}) };
       }
-      const squadId = section === 'esquadroes' ? params.get('squad') : null;
-      return { dest: 'mesa', section, ...(squadId ? { squadId } : {}) };
+      // `?squad=` é o endereço antigo do destaque do esquadrão
+      const squadId = section === 'esquadroes' ? b || params.get('squad') : null;
+      return {
+        dest: 'mesa',
+        section,
+        ...(squadId ? { squadId, tableTab: isOneOf(c, TABLE_TABS) ? c : DEFAULT_TABLE_TAB } : {}),
+      };
     }
     case 'system':
       return { dest: 'system', section: isOneOf(a, SYSTEM_SECTIONS) ? a : DEFAULT_SYSTEM_SECTION };
@@ -331,6 +347,12 @@ function missionDepth(route: RouteOf<'missions'>): number {
   return route.view === 'list' ? 0 : 1;
 }
 
+/** Lista 0, mesa ou conta aberta 1, dossiê 2. */
+function mesaDepth(route: RouteOf<'mesa'>): number {
+  if (route.agentId) return 2;
+  return route.squadId || route.accountUid ? 1 : 0;
+}
+
 function sectionIndex(route: AdminRoute): number {
   switch (route.dest) {
     case 'content':
@@ -357,6 +379,15 @@ export function adminMotionHint(prev: AdminRoute | null, next: AdminRoute): 'fad
     const depthDelta = missionDepth(next) - missionDepth(prev);
     if (depthDelta !== 0) return depthDelta > 0 ? 'forward' : 'back';
     if (prev.view === 'mission' && next.view === 'mission' && prev.campaignId !== next.campaignId) return 'fade';
+  }
+  if (prev.dest === 'mesa' && next.dest === 'mesa' && prev.section === next.section) {
+    const depthDelta = mesaDepth(next) - mesaDepth(prev);
+    if (depthDelta !== 0) return depthDelta > 0 ? 'forward' : 'back';
+    if (prev.squadId && prev.squadId === next.squadId) {
+      const tabDelta =
+        TABLE_TABS.findIndex((tab) => tab.id === next.tableTab) - TABLE_TABS.findIndex((tab) => tab.id === prev.tableTab);
+      return tabDelta === 0 ? 'fade' : tabDelta > 0 ? 'forward' : 'back';
+    }
   }
   const delta = sectionIndex(next) - sectionIndex(prev);
   return delta === 0 ? 'fade' : delta > 0 ? 'forward' : 'back';

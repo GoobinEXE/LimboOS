@@ -268,7 +268,8 @@
       "sending": "Enviando...",
       "squadLine": "Esquadrão: {{name}}",
       "noTargets": "Nenhum agente vinculado para receber SMS"
-    }
+    },
+    "searchAchievementLabel": "Buscar conquista"
   },
   "sessionGlobals": {
     "limboTitle": "LIMBO_01 global",
@@ -379,7 +380,9 @@
       "noAgentsHint": "Designe agentes ou esquadrões na aba Vínculos",
       "master": "Mestre:",
       "grant": "Conceder",
-      "empty": "Inventário Vazio"
+      "empty": "Inventário Vazio",
+      "revokeBodyNamed": "Remover \"{{title}}\" do inventário do personagem para esta campanha?",
+      "revokeNamed": "Remover {{title}}"
     },
     "video": {
       "title": "Transmissão de Vídeo — Missão"
@@ -580,7 +583,11 @@
       "extras": "Extras",
       "namePlaceholder": "NOME PASTA",
       "rename": "Renomear"
-    }
+    },
+    "useThis": "Usar este",
+    "showInCatalog": "Achar {{name}} no catálogo",
+    "foldersOf": "Pastas de {{name}}",
+    "deleteNamed": "Apagar {{name}}"
   },
   "intel": {
     "type": {
@@ -657,7 +664,8 @@
         "pistas": "PISTAS",
         "pessoas": "PESSOAS",
         "itens": "ITENS"
-      }
+      },
+      "untitled": "Sem título"
     },
     "qr": {
       "title": "Gerar QR desta Intel",
@@ -711,7 +719,25 @@
       "autoUnlock": "Desbloquear automaticamente para quem ainda não possui",
       "owned": "PRESENTE",
       "empty": "Nenhum item no acervo",
-      "cancel": "CANCELAR"
+      "cancel": "CANCELAR",
+      "filterLabel": "Filtrar por tipo",
+      "searchLabel": "Buscar por título, código ou NPC",
+      "emptySearch": "Nada encontrado com essa busca.",
+      "to": "Para",
+      "agents_one": "{{count}} agente",
+      "agents_other": "{{count}} agentes",
+      "pickItems": "Marque o que vai enviar.",
+      "pickVideo": "Marque um vídeo para transmitir.",
+      "send_one": "Enviar {{count}} item",
+      "send_other": "Enviar {{count}} itens",
+      "sendIdle": "Enviar",
+      "mark": "Marcar",
+      "marked": "Marcado",
+      "unmark": "Desmarcar",
+      "unmarkName": "Desmarcar {{name}}",
+      "alreadyHas": "Já tem",
+      "allHave": "Todos já têm",
+      "someHave": "{{owned}} de {{total}} já têm"
     },
     "delete": {
       "storageCheckbox": "Apagar também o arquivo do Storage",
@@ -941,7 +967,9 @@
     "inventoryIdle": "Inventário Inativo",
     "transferPanelTitle": "Transferir Personagem",
     "transferSelect": "-- SELECIONE A CONTA DESTINO --",
-    "transferConfirm": "Confirmar Transferência"
+    "transferConfirm": "Confirmar Transferência",
+    "removeItemBodyNamed": "Remover \"{{title}}\" do inventário do agente?",
+    "removeItemNamed": "Remover {{title}}"
   },
   "hardware": {
     "title": "Acesso & Hardware",
@@ -1871,6 +1899,265 @@
       "outdated-updates-only": "Este público só recebe aviso de atualização.",
       "link-not-allowed": "Link fora dos endereços do LimboOS.",
       "daily-limit": "Limite diário de avisos atingido."
+    }
+  },
+  "assets": {
+    "view": {
+      "label": "Exibição",
+      "list": "Lista",
+      "cover": "Capas"
+    },
+    "enlarge": "Ampliar",
+    "enlargeName": "Ampliar {{name}}",
+    "listenName": "Ouvir {{name}}",
+    "stopName": "Parar {{name}}",
+    "audioFail": "O áudio não abriu. Toque para tentar de novo.",
+    "close": "Fechar",
+    "prev": "Anterior",
+    "next": "Próximo",
+    "position": "{{index}} de {{total}}",
+    "openTab": "Abrir em nova aba",
+    "loadFail": "O arquivo não abriu aqui. Ele pode ter sido apagado ou estar sem conexão.",
+    "noInline": "Este tipo de arquivo não abre aqui dentro.",
+    "noFile": "Este item não tem arquivo vinculado.",
+    "noText": "Este documento está sem texto.",
+    "type": {
+      "image": "Imagem",
+      "document": "Documento"
+    },
+    "category": {
+      "locais": "Local",
+      "pistas": "Pista",
+      "pessoas": "Pessoa",
+      "itens": "Item"
+    }
+  },
+  "assetsE": {
+    "enlargeNamed": "Ampliar {{title}}",
+    "achievementIcon": "Ícone da conquista",
+    "missionCover": "Capa da missão"
+  },
+  "table": {
+    "back": "Voltar às mesas",
+    "open": "Abrir mesa",
+    "switch": "Trocar de mesa",
+    "noMission": "Sem missão ativa",
+    "notFound": "Esta mesa não existe mais",
+    "notFoundBody": "Ela foi apagada ou está fora do seu acesso.",
+    "online": "Online agora",
+    "onlineOf": "{{n}} de {{total}} online",
+    "seen": "Visto {{when}}",
+    "lastLogin": "Login {{when}}",
+    "neverSeen": "Sem sinal ainda",
+    "saveFail": "Não foi possível salvar. Tente de novo.",
+    "tab": {
+      "agents": "Agentes",
+      "documents": "Documentos",
+      "transfers": "Trocas",
+      "session": "Sessão",
+      "settings": "Ajustes"
+    },
+    "session": {
+      "isActive": "Sessão ativa",
+      "makeActive": "Usar no Ao Vivo",
+      "openLive": "Abrir o Ao Vivo"
+    },
+    "device": {
+      "label": "Aparelho da mesa",
+      "follow": "Da missão",
+      "now": "Aparelho agora: {{device}}"
+    },
+    "status": {
+      "alive": "Vivo",
+      "missing": "Desaparecido",
+      "dead": "Morto"
+    },
+    "select": {
+      "label": "Selecionar agentes",
+      "all": "Todos",
+      "online": "Só online",
+      "alive": "Só vivos"
+    },
+    "action": {
+      "documents": "Documentos",
+      "achievement": "Conquista",
+      "sms": "SMS",
+      "video": "Vídeo",
+      "push": "Aviso",
+      "toTable": "Enviar para a mesa toda",
+      "toSelected_one": "Enviar para {{count}} agente",
+      "toSelected_other": "Enviar para {{count}} agentes",
+      "shortTable": "mesa toda",
+      "short_one": "{{count}} agente",
+      "short_other": "{{count}} agentes"
+    },
+    "agents": {
+      "empty": "Nenhum agente nesta mesa.",
+      "onlyUnresolved": "Os agentes desta mesa foram arquivados ou apagados.",
+      "addAgents": "Escolher agentes",
+      "unresolved_one": "{{count}} vaga está com um agente arquivado ou apagado.",
+      "unresolved_other": "{{count}} vagas estão com agentes arquivados ou apagados.",
+      "reviewSlots": "Rever em Ajustes",
+      "select": "Selecionar {{name}}",
+      "status": "Status de {{name}}",
+      "access": "Acesso {{device}} de {{name}}",
+      "dos": "DOS",
+      "mac": "Docintosh",
+      "docs_one": "{{count}} documento",
+      "docs_other": "{{count}} documentos",
+      "docsLoading": "Documentos…",
+      "docsFail": "Inventário indisponível",
+      "dossier": "Dossiê",
+      "saveFail": "Não foi possível atualizar {{name}}."
+    },
+    "docs": {
+      "deliverTitle": "Entregar documentos",
+      "fromCatalog": "Entregar do catálogo",
+      "fromCatalogAgent": "Entregar a {{name}}",
+      "create": "Criar documento",
+      "search": "Buscar documento",
+      "filterAgent": "Filtrar por agente",
+      "filterShow": "Filtrar por posse",
+      "filterType": "Filtrar por tipo",
+      "allAgents": "Todos os agentes",
+      "allTypes": "Todos os tipos",
+      "showHeld": "Com a mesa",
+      "showMissing": "Ninguém tem",
+      "showAgentHas": "Com {{name}}",
+      "showAgentMissing": "Falta a {{name}}",
+      "onlyMission": "Só {{mission}}",
+      "seeAllMissions": "Ver todas as missões",
+      "selectAll": "Marcar os {{n}}",
+      "loading": "Carregando inventário",
+      "loadFail": "Não foi possível abrir o inventário de {{names}}.",
+      "empty": "A mesa ainda não tem documentos.",
+      "emptyAgent": "{{name}} não tem documentos.",
+      "emptyMissing": "Todo documento do catálogo já está com alguém da mesa.",
+      "emptyMissingAgent": "{{name}} já tem todos os documentos do catálogo.",
+      "noMatch": "Nenhum documento com esses filtros.",
+      "owners": "Quem tem {{title}}",
+      "markGive": "Entregar {{title}} a {{name}}",
+      "markTake": "Recolher {{title}} de {{name}}",
+      "markUnknown": "Inventário de {{name}} indisponível",
+      "giveFail": "Não foi possível entregar tudo. Confira as marcas e tente de novo.",
+      "taken_one": "{{count}} documento recolhido.",
+      "taken_other": "{{count}} documentos recolhidos.",
+      "takeFail": "Não foi possível recolher tudo. Confira as marcas e tente de novo.",
+      "takeTitle": "Recolher documento",
+      "takeBody": "{{name}} perde o acesso a {{title}}.",
+      "takeAction": "Recolher"
+    },
+    "bulk": {
+      "give": "Entregar a quem falta",
+      "take": "Recolher",
+      "giveTitle": "Entregar documentos",
+      "takeTitle": "Recolher documentos",
+      "docs_one": "{{count}} documento",
+      "docs_other": "{{count}} documentos",
+      "hasAll": "Já tem todos",
+      "hasNone": "Não tem nenhum",
+      "receives_one": "Recebe {{count}} documento",
+      "receives_other": "Recebe {{count}} documentos",
+      "loses_one": "Perde {{count}} documento",
+      "loses_other": "Perde {{count}} documentos",
+      "giveAction_one": "Fazer {{count}} entrega",
+      "giveAction_other": "Fazer {{count}} entregas",
+      "takeAction_one": "Recolher {{count}}",
+      "takeAction_other": "Recolher {{count}}"
+    },
+    "transfers": {
+      "policyTitle": "Entrega entre jogadores",
+      "policy": {
+        "approval": "Mestre decide",
+        "free": "Livre",
+        "off": "Desligada"
+      },
+      "policyEffect": {
+        "approval": "O jogador pede e o documento só chega ao colega depois da sua aprovação.",
+        "free": "O documento chega ao colega na hora, se ele estiver online. A entrega fica no histórico.",
+        "off": "Os jogadores não podem entregar documentos entre si."
+      },
+      "pending": "Pedidos à espera",
+      "waiting_one": "{{count}} pedido à espera",
+      "waiting_other": "{{count}} pedidos à espera",
+      "noPending": {
+        "approval": "Nenhum pedido à espera.",
+        "free": "Com a entrega livre, os jogadores não precisam pedir.",
+        "off": "A entrega entre jogadores está desligada nesta mesa."
+      },
+      "to": "para",
+      "asked": "Pediu {{when}}",
+      "approve": "Pode entregar",
+      "deny": "Recusar",
+      "approved": "{{title}} entregue a {{name}}.",
+      "denied": "Pedido de {{name}} recusado.",
+      "history": "Histórico",
+      "noHistory": "Nenhuma entrega entre jogadores nesta mesa.",
+      "result": {
+        "approved": "Entregue",
+        "direct": "Entrega livre",
+        "denied": "Recusado",
+        "cancelled": "Cancelado"
+      },
+      "newRequest": "{{from}} quer entregar {{title}} a {{to}}.",
+      "open": "Ver pedido",
+      "error": {
+        "notAtTable": "{{from}} ou {{to}} não está mais nesta mesa. Recuse o pedido.",
+        "notOwned": "{{from}} não tem mais {{title}}. Recuse o pedido.",
+        "alreadyOwned": "{{to}} já tem {{title}}. Recuse o pedido.",
+        "notTransferable": "{{title}} não pode ser entregue entre jogadores. Recuse o pedido.",
+        "notPending": "Este pedido já foi decidido ou cancelado.",
+        "generic": "Não foi possível responder ao pedido. Tente de novo."
+      }
+    },
+    "sessionTab": {
+      "noMission": "Sem missão ativa, não há controles de sessão.",
+      "apps": "Mini-apps da mesa",
+      "appOn": "Liberado agora",
+      "appOff": "Bloqueado agora",
+      "follow": "Segue",
+      "on": "Ligado",
+      "off": "Desligado",
+      "log": "Atividade da mesa",
+      "date": "Data da sessão",
+      "addDate": "Marcar data",
+      "today": "Marcar hoje",
+      "noDates": "Nenhuma data marcada.",
+      "removeDate": "Remover {{date}}"
+    },
+    "settings": {
+      "name": "Nome da mesa",
+      "description": "Descrição",
+      "mission": "Missão ativa",
+      "pickMission": "Escolher missão",
+      "noAllowed": "Nenhuma missão liberada para esta mesa.",
+      "editLinks": "Liberar ou retirar missões em Vínculos",
+      "openMissions": "Abrir Missões para liberar uma",
+      "agents": "Agentes da mesa",
+      "agentGone": "Agente apagado ou fora do seu acesso",
+      "agentArchived": "Arquivado · {{name}}",
+      "removeAgent": "Tirar {{name}} da mesa",
+      "addAgent": "Pôr {{name}} na mesa",
+      "searchAgent": "Buscar por codinome ou jogador",
+      "invite": "Convite de jogador",
+      "inviteHint": "O link põe o jogador direto nesta mesa. Vale {{uses}} usos e {{days}} dias.",
+      "inviteAction": "Gerar link",
+      "notes": "Anotações do mestre",
+      "notesHint": "Só mestre e co-mestres leem.",
+      "delete": "Apagar mesa",
+      "deleteTitle": "Apagar {{name}}?",
+      "deleteBody": "A mesa some para todos e não dá para desfazer. Os agentes e os documentos deles continuam.",
+      "deleteFail": "Não foi possível apagar a mesa."
+    },
+    "autosave": {
+      "dirty": "Alterado",
+      "saving": "Salvando…",
+      "saved": "Salvo",
+      "error": "Não salvou. Edite de novo para tentar."
+    },
+    "create": {
+      "action": "Criar mesa",
+      "fail": "Não foi possível criar a mesa."
     }
   }
 }

@@ -1,9 +1,11 @@
 import {
   ADMIN_DESTINATIONS,
   CONTENT_SECTIONS,
+  DEFAULT_TABLE_TAB,
   MESA_SECTIONS,
   MISSION_SECTIONS,
   SYSTEM_SECTIONS,
+  TABLE_TABS,
   adminPath,
   defaultDestinationPath,
   type AdminRoute,
@@ -19,6 +21,7 @@ export interface BreadcrumbLookup {
   missionName: (campaignId: string) => string;
   accountName: (uid: string) => string;
   agentName: (uid: string, charId: string) => string;
+  tableName: (groupId: string) => string;
 }
 
 type Translate = (key: string) => string;
@@ -57,6 +60,10 @@ export function buildAdminBreadcrumb(route: AdminRoute, t: Translate, lookup: Br
       if (route.accountUid) {
         crumbs.push({ label: lookup.accountName(route.accountUid), to: adminPath.account(route.accountUid) });
         if (route.agentId) crumbs.push({ label: lookup.agentName(route.accountUid, route.agentId) });
+      }
+      if (route.squadId) {
+        crumbs.push({ label: lookup.tableName(route.squadId), to: adminPath.squad(route.squadId) });
+        crumbs.push({ label: sectionLabel(TABLE_TABS, route.tableTab ?? DEFAULT_TABLE_TAB, t) });
       }
       break;
     }

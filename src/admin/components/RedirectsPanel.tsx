@@ -10,6 +10,9 @@ import Screw from '../../components/player/Screw';
 import { intelService } from '../../services/IntelService';
 import { intelRegistry } from '../../data/intel_registry';
 import type { IntelItem } from '../../types/intel';
+import { previewFromIntel } from './assets/previews';
+import AssetThumb from './assets/AssetThumb';
+import { useAssetLightbox } from './assets/AssetLightbox';
 import { matchesIntelScope, type CampaignScope } from '../lib/campaignResources';
 import MIcon from './MIcon';
 
@@ -50,6 +53,14 @@ export default function RedirectsPanel({
     intelItems.forEach((item) => map.set(item.id, item));
     return map;
   }, [intelItems]);
+  const { openAsset, lightbox } = useAssetLightbox();
+  /** Miniatura clicável da intel de um id (origem ou destino); nada quando o id não aponta para intel. */
+  const intelThumb = (id: string) => {
+    const item = intelById.get(id);
+    if (!item) return null;
+    const preview = previewFromIntel(item);
+    return <AssetThumb preview={preview} size="md" onOpen={() => openAsset([preview], preview.id)} />;
+  };
   const targetMatch = newTargetId.trim() ? intelById.get(newTargetId.trim()) : undefined;
 
   useEffect(() => {
@@ -129,6 +140,7 @@ export default function RedirectsPanel({
   return (
     <section className="space-y-8">
       {modal}
+      {lightbox}
       {!embedded && (
       <div className="flex items-center gap-4">
         <div className="w-1.5 h-7 rounded-inset bg-phosphor-500 animate-led" />
@@ -186,6 +198,7 @@ export default function RedirectsPanel({
                     </option>
                   ))}
                 </datalist>
+                {targetMatch && <div className="pt-1">{intelThumb(targetMatch.id)}</div>}
                 {newTargetId.trim() ? (
                   <p
                     className={`flex items-center gap-1.5 text-[11px] ${
@@ -263,6 +276,7 @@ export default function RedirectsPanel({
                         <div className="flex items-center gap-8 flex-1">
                           <div className="flex flex-col gap-2">
                             <p className="text-[10px] font-black text-ash-700 uppercase tracking-wider">{t('redirects.origin')}</p>
+                            {intelThumb(r.sourceId)}
                             <code className="text-[11px] font-mono bg-black px-4 py-2 text-phosphor-400 transition rounded-sm font-black">
                               {r.sourceId}
                             </code>
@@ -272,6 +286,7 @@ export default function RedirectsPanel({
                           </div>
                           <div className="flex flex-col gap-2">
                             <p className="text-[10px] font-black text-ash-700 uppercase tracking-wider">{t('redirects.destination')}</p>
+                            {intelThumb(r.targetId)}
                             <code className="text-[11px] font-mono bg-black px-4 py-2 text-primary transition rounded-sm font-black group-hover:bg-accent-10">
                               {r.targetId}
                             </code>

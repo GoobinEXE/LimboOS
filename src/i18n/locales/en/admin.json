@@ -268,7 +268,8 @@
       "sending": "Sending...",
       "squadLine": "Squad: {{name}}",
       "noTargets": "No linked agents to receive SMS"
-    }
+    },
+    "searchAchievementLabel": "Search achievements"
   },
   "sessionGlobals": {
     "limboTitle": "LIMBO_01 global",
@@ -379,7 +380,9 @@
       "noAgentsHint": "Assign agents or squads in the Links tab",
       "master": "Master:",
       "grant": "Grant",
-      "empty": "Empty inventory"
+      "empty": "Empty inventory",
+      "revokeBodyNamed": "Remove \"{{title}}\" from this character's inventory for this campaign?",
+      "revokeNamed": "Remove {{title}}"
     },
     "video": {
       "title": "Video Broadcast — Mission"
@@ -580,7 +583,11 @@
       "extras": "Extras",
       "namePlaceholder": "FOLDER NAME",
       "rename": "Rename"
-    }
+    },
+    "useThis": "Use this",
+    "showInCatalog": "Find {{name}} in the catalog",
+    "foldersOf": "Folders for {{name}}",
+    "deleteNamed": "Delete {{name}}"
   },
   "intel": {
     "type": {
@@ -657,7 +664,8 @@
         "pistas": "CLUES",
         "pessoas": "PEOPLE",
         "itens": "ITEMS"
-      }
+      },
+      "untitled": "Untitled"
     },
     "qr": {
       "title": "Generate QR for this Intel",
@@ -711,7 +719,25 @@
       "autoUnlock": "Automatically unlock for agents who don't have it yet",
       "owned": "OWNED",
       "empty": "No items in the archive",
-      "cancel": "CANCEL"
+      "cancel": "CANCEL",
+      "filterLabel": "Filter by type",
+      "searchLabel": "Search by title, code or NPC",
+      "emptySearch": "Nothing matches this search.",
+      "to": "To",
+      "agents_one": "{{count}} agent",
+      "agents_other": "{{count}} agents",
+      "pickItems": "Mark what you want to send.",
+      "pickVideo": "Mark a video to broadcast.",
+      "send_one": "Send {{count}} item",
+      "send_other": "Send {{count}} items",
+      "sendIdle": "Send",
+      "mark": "Mark",
+      "marked": "Marked",
+      "unmark": "Unmark",
+      "unmarkName": "Unmark {{name}}",
+      "alreadyHas": "Already has it",
+      "allHave": "Everyone has it",
+      "someHave": "{{owned}} of {{total}} have it"
     },
     "delete": {
       "storageCheckbox": "Also delete the file from Storage",
@@ -941,7 +967,9 @@
     "inventoryIdle": "Inventory inactive",
     "transferPanelTitle": "Transfer character",
     "transferSelect": "-- SELECT THE DESTINATION ACCOUNT --",
-    "transferConfirm": "Confirm transfer"
+    "transferConfirm": "Confirm transfer",
+    "removeItemBodyNamed": "Remove \"{{title}}\" from the agent's inventory?",
+    "removeItemNamed": "Remove {{title}}"
   },
   "hardware": {
     "title": "Access & Hardware",
@@ -1871,6 +1899,265 @@
       "outdated-updates-only": "This audience only gets update notices.",
       "link-not-allowed": "Link outside LimboOS addresses.",
       "daily-limit": "Daily notice limit reached."
+    }
+  },
+  "assets": {
+    "view": {
+      "label": "View",
+      "list": "List",
+      "cover": "Covers"
+    },
+    "enlarge": "Enlarge",
+    "enlargeName": "Enlarge {{name}}",
+    "listenName": "Play {{name}}",
+    "stopName": "Stop {{name}}",
+    "audioFail": "The audio did not open. Tap to try again.",
+    "close": "Close",
+    "prev": "Previous",
+    "next": "Next",
+    "position": "{{index}} of {{total}}",
+    "openTab": "Open in new tab",
+    "loadFail": "The file did not open here. It may have been deleted, or the connection is down.",
+    "noInline": "This file type cannot be shown here.",
+    "noFile": "This item has no linked file.",
+    "noText": "This document has no text.",
+    "type": {
+      "image": "Image",
+      "document": "Document"
+    },
+    "category": {
+      "locais": "Location",
+      "pistas": "Clue",
+      "pessoas": "Person",
+      "itens": "Item"
+    }
+  },
+  "assetsE": {
+    "enlargeNamed": "Enlarge {{title}}",
+    "achievementIcon": "Achievement icon",
+    "missionCover": "Mission cover"
+  },
+  "table": {
+    "back": "Back to tables",
+    "open": "Open table",
+    "switch": "Switch table",
+    "noMission": "No active mission",
+    "notFound": "This table no longer exists",
+    "notFoundBody": "It was deleted or you don't have access to it.",
+    "online": "Online now",
+    "onlineOf": "{{n}} of {{total}} online",
+    "seen": "Seen {{when}}",
+    "lastLogin": "Signed in {{when}}",
+    "neverSeen": "No signal yet",
+    "saveFail": "Couldn't save. Try again.",
+    "tab": {
+      "agents": "Agents",
+      "documents": "Documents",
+      "transfers": "Trades",
+      "session": "Session",
+      "settings": "Settings"
+    },
+    "session": {
+      "isActive": "Active session",
+      "makeActive": "Use in Live",
+      "openLive": "Open Live"
+    },
+    "device": {
+      "label": "Table device",
+      "follow": "From mission",
+      "now": "Device now: {{device}}"
+    },
+    "status": {
+      "alive": "Alive",
+      "missing": "Missing",
+      "dead": "Dead"
+    },
+    "select": {
+      "label": "Select agents",
+      "all": "All",
+      "online": "Online only",
+      "alive": "Alive only"
+    },
+    "action": {
+      "documents": "Documents",
+      "achievement": "Trophy",
+      "sms": "SMS",
+      "video": "Video",
+      "push": "Push",
+      "toTable": "Send to the whole table",
+      "toSelected_one": "Send to {{count}} agent",
+      "toSelected_other": "Send to {{count}} agents",
+      "shortTable": "whole table",
+      "short_one": "{{count}} agent",
+      "short_other": "{{count}} agents"
+    },
+    "agents": {
+      "empty": "No agents at this table.",
+      "onlyUnresolved": "This table's agents were archived or deleted.",
+      "addAgents": "Choose agents",
+      "unresolved_one": "{{count}} seat belongs to an archived or deleted agent.",
+      "unresolved_other": "{{count}} seats belong to archived or deleted agents.",
+      "reviewSlots": "Review in Settings",
+      "select": "Select {{name}}",
+      "status": "Status of {{name}}",
+      "access": "{{device}} access for {{name}}",
+      "dos": "DOS",
+      "mac": "Sweetosh",
+      "docs_one": "{{count}} document",
+      "docs_other": "{{count}} documents",
+      "docsLoading": "Documents…",
+      "docsFail": "Inventory unavailable",
+      "dossier": "Dossier",
+      "saveFail": "Couldn't update {{name}}."
+    },
+    "docs": {
+      "deliverTitle": "Deliver documents",
+      "fromCatalog": "Deliver from catalog",
+      "fromCatalogAgent": "Deliver to {{name}}",
+      "create": "Create document",
+      "search": "Search documents",
+      "filterAgent": "Filter by agent",
+      "filterShow": "Filter by ownership",
+      "filterType": "Filter by type",
+      "allAgents": "All agents",
+      "allTypes": "All types",
+      "showHeld": "Held by the table",
+      "showMissing": "Nobody has",
+      "showAgentHas": "Held by {{name}}",
+      "showAgentMissing": "{{name}} is missing",
+      "onlyMission": "Only {{mission}}",
+      "seeAllMissions": "See all missions",
+      "selectAll": "Select all {{n}}",
+      "loading": "Loading inventory",
+      "loadFail": "Couldn't open the inventory of {{names}}.",
+      "empty": "The table has no documents yet.",
+      "emptyAgent": "{{name}} has no documents.",
+      "emptyMissing": "Every catalog document is already with someone at the table.",
+      "emptyMissingAgent": "{{name}} already has every catalog document.",
+      "noMatch": "No documents match these filters.",
+      "owners": "Who has {{title}}",
+      "markGive": "Give {{title}} to {{name}}",
+      "markTake": "Take {{title}} back from {{name}}",
+      "markUnknown": "{{name}}'s inventory is unavailable",
+      "giveFail": "Couldn't deliver everything. Check the marks and try again.",
+      "taken_one": "{{count}} document taken back.",
+      "taken_other": "{{count}} documents taken back.",
+      "takeFail": "Couldn't take everything back. Check the marks and try again.",
+      "takeTitle": "Take document back",
+      "takeBody": "{{name}} loses access to {{title}}.",
+      "takeAction": "Take back"
+    },
+    "bulk": {
+      "give": "Give to who's missing it",
+      "take": "Take back",
+      "giveTitle": "Deliver documents",
+      "takeTitle": "Take documents back",
+      "docs_one": "{{count}} document",
+      "docs_other": "{{count}} documents",
+      "hasAll": "Already has them all",
+      "hasNone": "Has none of them",
+      "receives_one": "Receives {{count}} document",
+      "receives_other": "Receives {{count}} documents",
+      "loses_one": "Loses {{count}} document",
+      "loses_other": "Loses {{count}} documents",
+      "giveAction_one": "Make {{count}} delivery",
+      "giveAction_other": "Make {{count}} deliveries",
+      "takeAction_one": "Take back {{count}}",
+      "takeAction_other": "Take back {{count}}"
+    },
+    "transfers": {
+      "policyTitle": "Player-to-player delivery",
+      "policy": {
+        "approval": "GM decides",
+        "free": "Free",
+        "off": "Off"
+      },
+      "policyEffect": {
+        "approval": "Players ask, and the document reaches the other agent only after you approve.",
+        "free": "The document reaches the other agent right away if they are online. The delivery stays in the history.",
+        "off": "Players can't hand documents to each other."
+      },
+      "pending": "Waiting requests",
+      "waiting_one": "{{count}} request waiting",
+      "waiting_other": "{{count}} requests waiting",
+      "noPending": {
+        "approval": "No requests waiting.",
+        "free": "With free delivery, players don't need to ask.",
+        "off": "Player-to-player delivery is off at this table."
+      },
+      "to": "to",
+      "asked": "Asked {{when}}",
+      "approve": "Allow",
+      "deny": "Refuse",
+      "approved": "{{title}} delivered to {{name}}.",
+      "denied": "{{name}}'s request was refused.",
+      "history": "History",
+      "noHistory": "No player-to-player deliveries at this table.",
+      "result": {
+        "approved": "Delivered",
+        "direct": "Free delivery",
+        "denied": "Refused",
+        "cancelled": "Cancelled"
+      },
+      "newRequest": "{{from}} wants to give {{title}} to {{to}}.",
+      "open": "See request",
+      "error": {
+        "notAtTable": "{{from}} or {{to}} is no longer at this table. Refuse the request.",
+        "notOwned": "{{from}} no longer has {{title}}. Refuse the request.",
+        "alreadyOwned": "{{to}} already has {{title}}. Refuse the request.",
+        "notTransferable": "{{title}} can't be handed between players. Refuse the request.",
+        "notPending": "This request was already decided or cancelled.",
+        "generic": "Couldn't answer the request. Try again."
+      }
+    },
+    "sessionTab": {
+      "noMission": "Without an active mission there are no session controls.",
+      "apps": "Table mini-apps",
+      "appOn": "Available now",
+      "appOff": "Blocked now",
+      "follow": "Follow",
+      "on": "On",
+      "off": "Off",
+      "log": "Table activity",
+      "date": "Session date",
+      "addDate": "Add date",
+      "today": "Add today",
+      "noDates": "No dates set.",
+      "removeDate": "Remove {{date}}"
+    },
+    "settings": {
+      "name": "Table name",
+      "description": "Description",
+      "mission": "Active mission",
+      "pickMission": "Choose mission",
+      "noAllowed": "No missions are unlocked for this table.",
+      "editLinks": "Unlock or remove missions in Links",
+      "openMissions": "Open Missions to unlock one",
+      "agents": "Table agents",
+      "agentGone": "Agent deleted or outside your access",
+      "agentArchived": "Archived · {{name}}",
+      "removeAgent": "Remove {{name}} from the table",
+      "addAgent": "Add {{name}} to the table",
+      "searchAgent": "Search by codename or player",
+      "invite": "Player invite",
+      "inviteHint": "The link seats the player straight at this table. Valid for {{uses}} uses and {{days}} days.",
+      "inviteAction": "Create link",
+      "notes": "GM notes",
+      "notesHint": "Only the GM and co-GMs can read this.",
+      "delete": "Delete table",
+      "deleteTitle": "Delete {{name}}?",
+      "deleteBody": "The table disappears for everyone and this can't be undone. The agents and their documents stay.",
+      "deleteFail": "Couldn't delete the table."
+    },
+    "autosave": {
+      "dirty": "Edited",
+      "saving": "Saving…",
+      "saved": "Saved",
+      "error": "Not saved. Edit again to retry."
+    },
+    "create": {
+      "action": "Create table",
+      "fail": "Couldn't create the table."
     }
   }
 }

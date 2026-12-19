@@ -815,5 +815,53 @@
     },
     "reportAction": "Report",
     "reportAria": "Report {{name}}"
+  },
+  "transfer": {
+    "action": "Hand over copy",
+    "actionPending": "Waiting for the GM: {{n}}",
+    "title": "Hand over copy",
+    "close": "Close handover",
+    "copyNote": "The agent gets a copy. Your file stays with you.",
+    "approvalNote": "The GM decides before delivery.",
+    "online": "Agents online",
+    "searching": "Looking for agents...",
+    "empty": "Nobody at the table is online in this mission.",
+    "choose": "Choose an agent",
+    "submit": "Hand over to {{name}}",
+    "sending": "Sending...",
+    "requests": "Requests for this file",
+    "cancelAria": "Cancel request for {{name}}",
+    "status": {
+      "pending": "Waiting for the GM",
+      "approved": "Delivered",
+      "denied": "Denied by the GM"
+    },
+    "result": {
+      "pending": "Request sent. The GM decides whether {{name}} gets the copy.",
+      "approved": "Copy delivered to {{name}}."
+    },
+    "error": {
+      "transfers-off": "The GM turned off handovers between agents at this table.",
+      "not-at-table": "Both agents must be at the same table.",
+      "other-mission": "{{name}} is on another mission.",
+      "recipient-offline": "{{name}} went offline. Try again when the agent is back.",
+      "not-owned": "Your agent no longer has this file.",
+      "already-owned": "{{name}} already has this file.",
+      "not-transferable": "This file cannot be handed to another agent.",
+      "duplicate": "There is already a request like this for {{name}}. Wait for the GM.",
+      "too-many": "Too many requests. Wait for the GM to decide the ones already sent.",
+      "not-pending": "The GM has already decided this request.",
+      "offline": "No connection. Check the network and try again.",
+      "generic": "Transmission failed. Try again."
+    },
+    "toast": {
+      "approved": "Handover approved",
+      "denied": "Handover denied",
+      "decidedSub": "{{title}}, to {{name}}",
+      "received": "Copy received",
+      "receivedSub": "{{name}} handed over: {{title}}",
+      "open": "Open"
+    },
+    "actionAria": "Hand over a copy of {{title}}"
   }
 }

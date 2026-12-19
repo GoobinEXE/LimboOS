@@ -12,6 +12,7 @@ import {
   SearchX, Settings, Shield, ShieldAlert, ShieldCheck, ShieldUser, Skull, SlidersHorizontal, Smartphone,
   Sparkles, Square, SquareCheck, SquarePlus, Table, Terminal, ToggleLeft, ToggleRight, Trash, Trash2, TrendingUp,
   TriangleAlert, Trophy, Unlink, UserCog, UserPlus, Users, UsersRound, UserX, Video, Wand2, Wifi, Wrench, X,
+  ArrowDownWideNarrow, BookOpen, Eye, Gavel, Megaphone, RotateCcw, Undo2,
 } from 'lucide-react';
 
 /**
@@ -19,6 +20,8 @@ import {
  * O SVG mede 1em, então as classes text-* existentes continuam definindo o tamanho.
  */
 const ICONS: Record<string, LucideIcon> = {
+  auto_stories: BookOpen, campaign: Megaphone, gavel: Gavel, link: Link2, picture_as_pdf: FileText, restart_alt: RotateCcw,
+  sort: ArrowDownWideNarrow, undo: Undo2, visibility: Eye,
   add: Plus, add_box: SquarePlus, add_circle: CirclePlus, add_link: Link2, adjust: Crosshair, album: Disc3,
   analytics: Activity, apps: LayoutGrid, archive: Archive, arrow_downward: ArrowDown, arrow_forward_ios: ChevronRight,
   arrow_upward: ArrowUp, audiotrack: Music, auto_fix: Wand2, badge: IdCard, bedtime: Moon, block: Ban, build: Wrench,

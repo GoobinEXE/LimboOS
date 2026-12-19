@@ -15,6 +15,7 @@ import { TapeProgress } from './campaign/TapeProgress';
 import { getMetrics, SNAP_SPRING } from './campaign/constants';
 import RetroLoading from './player/RetroLoading';
 import { useWebkitLite } from '../lib/webkitLite';
+import { resolveDevice, tablesForAgent } from '../lib/tableSettings';
 
 interface CampaignSelectionProps {
   onSelect: (campaign: Campaign) => void;
@@ -24,7 +25,11 @@ interface CampaignSelectionProps {
   /** Volta ao player quando o agente já tem campanha (ex.: troca de missão pelo perfil). */
   onBack?: () => void;
   playerData?: PlayerData | null;
+  /** Mesas do agente: a mesa pode trocar o aparelho da missão. */
+  agentGroups?: Group[];
 }
+
+const NO_GROUPS: Group[] = [];
 
 export default function CampaignSelection({ 
   onSelect, 
@@ -32,7 +37,8 @@ export default function CampaignSelection({
   onShowProfile, 
   onChangeCharacter,
   onBack,
-  playerData 
+  playerData,
+  agentGroups = NO_GROUPS
 }: CampaignSelectionProps) {
   const { t } = useTranslation('player');
   const canGoBack = Boolean(onBack && playerData?.character.campaignId);
@@ -225,7 +231,7 @@ export default function CampaignSelection({
                   ...(webkitLite ? {} : { perspective: '1200px' }),
                 }}
               >
-                <CassetteCard campaign={c} onSelect={onSelect} index={i} dragX={x} cardWidth={metrics.cardWidth} cardHeight={metrics.cardHeight} step={metrics.step} isActive={currentIndex === i} onSnapToSelf={() => snapTo(i)} />
+                <CassetteCard campaign={c} device={resolveDevice(c, tablesForAgent(agentGroups, playerData?.activeCharacterId, c.id)[0])} onSelect={onSelect} index={i} dragX={x} cardWidth={metrics.cardWidth} cardHeight={metrics.cardHeight} step={metrics.step} isActive={currentIndex === i} onSnapToSelf={() => snapTo(i)} />
               </div>
             ))}
           </motion.div>

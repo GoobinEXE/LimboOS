@@ -16,9 +16,11 @@ interface SidebarProps {
   hrefFor: (dest: AdminDestinationId) => string;
   isCollapsed: boolean;
   onToggleCollapse: () => void;
+  /** Itens à espera do mestre em cada destino. */
+  badges?: Partial<Record<AdminDestinationId, number>>;
 }
 
-export default function Sidebar({ activeDest, hrefFor, isCollapsed, onToggleCollapse }: SidebarProps) {
+export default function Sidebar({ activeDest, hrefFor, isCollapsed, onToggleCollapse, badges }: SidebarProps) {
   const { t } = useTranslation('admin');
   const mod = modKeyLabel();
 
@@ -81,6 +83,7 @@ export default function Sidebar({ activeDest, hrefFor, isCollapsed, onToggleColl
             <ul className="space-y-px">
               {group.items.map((item) => {
                 const isActive = activeDest === item.id;
+                const badge = badges?.[item.id] ?? 0;
                 return (
                   <li key={item.id}>
                     <Link
@@ -109,6 +112,17 @@ export default function Sidebar({ activeDest, hrefFor, isCollapsed, onToggleColl
                           isCollapsed ? 'text-xl' : 'text-[18px]',
                           isActive ? 'text-accent' : 'text-ash-500 group-hover:text-ash-300'
                         )} />
+                      {badge > 0 && (
+                        <span
+                          className={clsx(
+                            'z-10 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[10px] font-bold leading-none tabular-nums text-black',
+                            isCollapsed ? 'absolute right-2 top-1' : 'relative order-1'
+                          )}
+                        >
+                          <span aria-hidden>{badge > 99 ? '99+' : badge}</span>
+                          <span className="sr-only">{t('table.transfers.waiting', { count: badge })}</span>
+                        </span>
+                      )}
                       {!isCollapsed && (
                         <>
                           <span className="relative z-10 flex-1 font-display uppercase font-bold tracking-[0.18em] text-[10px] whitespace-nowrap overflow-hidden">

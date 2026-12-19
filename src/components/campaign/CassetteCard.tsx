@@ -3,12 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { motion, useTransform, MotionValue } from 'motion/react';
 import { EASE_OUT } from '../../lib/motion';
 import { Zap, ChevronRight, Lock } from 'lucide-react';
-import { Campaign } from '../../data/campaigns';
+import type { Campaign, PlayerDeviceType } from '../../data/campaigns';
 import RetroSpinner from '../player/RetroSpinner';
 import { useWebkitLite } from '../../lib/webkitLite';
 
 interface CassetteCardProps {
   campaign: Campaign;
+  /** Aparelho que a missão abre: o da mesa, quando ela define um. */
+  device: PlayerDeviceType;
   onSelect: (campaign: Campaign) => void;
   index: number;
   dragX: MotionValue<number>;
@@ -55,7 +57,7 @@ const Spec = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-export const CassetteCard = memo(({ campaign, onSelect, index, dragX, cardWidth, cardHeight, step, isActive, onSnapToSelf }: CassetteCardProps) => {
+export const CassetteCard = memo(({ campaign, device, onSelect, index, dragX, cardWidth, cardHeight, step, isActive, onSnapToSelf }: CassetteCardProps) => {
   const { t } = useTranslation('player');
   const isLocked = campaign.status === 'Bloqueada';
   const [imageLoaded, setImageLoaded] = useState(false);
@@ -80,7 +82,7 @@ export const CassetteCard = memo(({ campaign, onSelect, index, dragX, cardWidth,
     { clamp: true }
   );
 
-  const tapeSideLabel = campaign.playerType === 'nokia' ? t('cassette.side.handset') : t('cassette.side.deck');
+  const tapeSideLabel = device === 'nokia' ? t('cassette.side.handset') : t('cassette.side.deck');
 
   const cardStyle = webkitLite
     ? { scale, opacity, zIndex, y, width: cardWidth, height: cardHeight }

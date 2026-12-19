@@ -40,10 +40,12 @@ export interface UseWalkmanPlaybackOptions {
   setScreen: Dispatch<SetStateAction<AppScreen>>;
   addToast: (toast: Omit<Toast, 'id'>) => void;
   deviceCapabilities: DeviceCapabilities;
+  /** Falso enquanto a missão e a mesa não definiram o aparelho. */
+  deviceReady: boolean;
 }
 
 export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
-  const { playerData, localStats, playerDataRef, setPlayerData, setScreen, addToast, deviceCapabilities } = options;
+  const { playerData, localStats, playerDataRef, setPlayerData, setScreen, addToast, deviceCapabilities, deviceReady } = options;
 
   const [walkmanStatus, setWalkmanStatus] = useState<WalkmanStatus>('IDLE');
   const [currentIntel, setCurrentIntel] = useState<IntelBase | null>(null);
@@ -255,6 +257,15 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
       })
       .catch(() => undefined);
   }, [agent, playerData]);
+
+  // A mesa pode trocar de aparelho com vídeo no visor. O Runman não exibe vídeo: o que
+  // estava tocando segue no leitor e o que estava parado volta para a estante.
+  useEffect(() => {
+    if (!deviceReady || deviceCapabilities.supportsVideo || !(currentIntel instanceof VideoIntel)) return;
+    if (walkmanStatusRef.current === 'PLAYING') setActiveEvidence((open) => open ?? currentIntel);
+    setCurrentIntel(null);
+    setWalkmanStatus((s) => (s === 'SCANNING' || s === 'LOADING' ? s : 'IDLE'));
+  }, [deviceReady, deviceCapabilities, currentIntel]);
 
   useEffect(() => {
     if (currentIntel instanceof AudioIntel && currentIntel.mediaUrl) {

@@ -1,494 +1,79 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
-import { Group, MasterAccount, CharacterData, GroupCharacterSlot } from '../../types/player';
-import { Campaign } from '../../data/campaigns';
-import { groupService } from '../../services/GroupService';
-import { userService } from '../../services/UserService';
-import { activityLogger } from '../../services/ActivityLogger';
-import { db } from '../../lib/firebase';
-import { collection, onSnapshot, Timestamp } from 'firebase/firestore';
-import { useModal } from './ConfirmModal';
-import IntelDistributionDrawer from './IntelDistributionDrawer';
-import SmsDistributionDrawer from './SmsDistributionDrawer';
-import { Link } from 'react-router-dom';
-import { campaignLabel, masterAccountLabel, masterAccountLabelByUid } from '../lib/entityLabels';
-import { ADMIN_FADE, listItem, staggerDelay } from '../lib/motion';
+import type { Campaign } from '../../data/campaigns';
+import type { Group, MasterAccount } from '../../types/player';
+import type { IntelTransfer } from '../../types/table';
+import type { AdminActiveSession } from '../hooks/useAdminActiveSession';
+import { useAdminNavigate } from '../hooks/useAdminRoute';
+import { useNow } from '../hooks/useNow';
+import { useTablesPresence, type PresenceByCharacter } from '../hooks/useTablePresence';
 import { adminPath } from '../lib/adminNavigation';
-import { campaignService } from '../../services/CampaignService';
+import { campaignLabel } from '../lib/entityLabels';
+import { ADMIN_FADE, listItem, staggerDelay } from '../lib/motion';
+import { useAdminPanelActive } from './AdminTabPanel';
 import MIcon from './MIcon';
+import CreateTableForm from './table/CreateTableForm';
+import { useTableMembers, type CharacterEntry } from './table/tableMembers';
 
 interface GroupManagerProps {
-  isAdmin: boolean;
-  embedded?: boolean;
-  /** Esquadrão a destacar (`?squad=`); `key` muda a cada navegação para repetir o destaque. */
-  highlight?: { groupId: string; key: string } | null;
+  groups: Group[] | null;
+  campaigns: Campaign[];
+  accounts: MasterAccount[];
+  characters: CharacterEntry[];
+  pendingByGroup: ReadonlyMap<string, IntelTransfer[]>;
+  activeSession: AdminActiveSession | null;
 }
 
-export default function GroupManager({
-  isAdmin,
-  embedded = false,
-  highlight,
-}: GroupManagerProps) {
+const NO_PRESENCE: PresenceByCharacter = new Map();
+
+/** Esquadrões da pasta: cada cartão abre a página da mesa, onde está toda a gestão. */
+export default function GroupManager({ groups, campaigns, accounts, characters, pendingByGroup, activeSession }: GroupManagerProps) {
   const { t } = useTranslation('admin');
-  const highlightedKeyRef = useRef<string | null>(null);
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [users, setUsers] = useState<MasterAccount[]>([]);
-  const [allCharacters, setAllCharacters] = useState<{uid: string, char: CharacterData}[]>([]);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
-  const [isCreating, setIsCreating] = useState(false);
-  const [editingGroup, setEditingGroup] = useState<Group | null>(null);
-  const { showConfirm, showAlert, modal } = useModal();
-  
-  // Form State
-  const [groupName, setGroupName] = useState("");
-  const [selectedCharacters, setSelectedCharacters] = useState<{uid: string, characterId: string}[]>([]);
-  const [sessionDate, setSessionDate] = useState("");
-  const [sessions, setSessions] = useState<string[]>([]);
-  const [showArchived, setShowArchived] = useState(false);
-  const [agentSearchQuery, setAgentSearchQuery] = useState("");
+  const nav = useAdminNavigate();
+  const panelActive = useAdminPanelActive();
+  const now = useNow(30_000, panelActive);
+  const ids = useMemo(() => (groups ?? []).map((g) => g.id), [groups]);
+  const presence = useTablesPresence(ids, panelActive);
+  const [creating, setCreating] = useState(false);
 
-  // Intel Grant State
-  const [showGrantModal, setShowGrantModal] = useState<string | null>(null);
-  const [grantLoading, setGrantLoading] = useState(false);
-  
-  // SMS Distribution State
-  const [showSmsModal, setShowSmsModal] = useState<string | null>(null);
-
-  // Esquadrões com a lista completa de missões autorizadas aberta ("+N")
-  const [expandedMissionChips, setExpandedMissionChips] = useState<Set<string>>(new Set());
-
-  // Quick Action State
-  const [quickAddGroup, setQuickAddGroup] = useState<string | null>(null);
-  const [quickAddSearch, setQuickAddSearch] = useState("");
-
-  useEffect(() => {
-    const unsubGroups = groupService.subscribeToGroups(setGroups);
-    
-    const unsubCampaigns = campaignService.subscribeToScopedCampaigns(setCampaigns);
-
-    fetchInitialAgents();
-
-    return () => {
-      unsubGroups();
-      unsubCampaigns();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!highlight || highlightedKeyRef.current === highlight.key) return;
-    if (groups.length === 0) return;
-    highlightedKeyRef.current = highlight.key;
-    const el = document.getElementById(`group-${highlight.groupId}`);
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      el.classList.add('', '');
-      window.setTimeout(() => el.classList.remove('', ''), 2500);
-    }
-  }, [highlight, groups]);
-
-  const fetchInitialAgents = async () => {
-    try {
-      const result = await userService.fetchUsersPage(50);
-      setUsers(result.users as MasterAccount[]);
-      
-      const charPromises = result.users.map(u => userService.fetchCharactersForUser(u.uid));
-      const charResults = await Promise.all(charPromises);
-      
-      const combined: {uid: string, char: CharacterData}[] = [];
-      result.users.forEach((acc, i) => {
-        charResults[i].forEach(char => {
-          combined.push({ uid: acc.uid, char });
-        });
-      });
-      setAllCharacters(combined);
-    } catch (err) {
-      console.error("Erro ao carregar agentes:", err);
-    }
-  };
-
-  const handleAgentSearch = async () => {
-    if (!agentSearchQuery.trim()) {
-      fetchInitialAgents();
-      return;
-    }
-    try {
-      const results = await userService.searchCharactersByCodinome(agentSearchQuery);
-      setAllCharacters(results);
-      const uids = [...new Set(results.map(r => r.uid))];
-      const userPromises = uids.map(uid => userService.fetchUsersPage(1, null, 'uid', uid));
-      const userResults = await Promise.all(userPromises);
-      const foundUsers = userResults.flatMap(r => r.users);
-      setUsers(foundUsers as MasterAccount[]);
-    } catch (err) {
-      console.error("Erro ao buscar agentes:", err);
-    }
-  };
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      handleAgentSearch();
-    }, 500);
-    return () => clearTimeout(handler);
-  }, [agentSearchQuery]);
-
-  const handleCreateGroup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!groupName.trim() || selectedCharacters.length === 0) return;
-
-    try {
-      const slots: GroupCharacterSlot[] = selectedCharacters.map(c => ({
-        uid: c.uid,
-        characterId: c.characterId,
-        joinedAt: Timestamp.now()
-      }));
-
-      await groupService.createGroup(groupName, slots, sessions);
-      activityLogger.logAdmin('mestre', 'group_created', `Grupo criado: ${groupName}`, { players: selectedCharacters.length });
-      resetForm();
-    } catch (error) {
-      console.error("Erro ao criar grupo:", error);
-    }
-  };
-
-  const handleUpdateGroup = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editingGroup || !groupName.trim()) return;
-
-    try {
-      const currentSlots = editingGroup.characterSlots || [];
-      const newSlots: GroupCharacterSlot[] = selectedCharacters.map(sc => {
-        const existing = currentSlots.find(cs => cs.characterId === sc.characterId);
-        return existing ? existing : { uid: sc.uid, characterId: sc.characterId, joinedAt: Timestamp.now() };
-      });
-
-      await groupService.updateGroup(editingGroup.id, {
-        name: groupName,
-        characterSlots: newSlots,
-        sessions: sessions
-      });
-      activityLogger.logAdmin('mestre', 'group_updated', `Grupo atualizado: ${groupName}`);
-      resetForm();
-    } catch (error) {
-      console.error("Erro ao atualizar grupo:", error);
-    }
-  };
-
-  const handleDeleteGroup = async (id: string) => {
-    const ok = await showConfirm(t('squads.confirm.deleteTitle'), t('squads.confirm.deleteBody'), t('squads.confirm.deleteAction'));
-    if (!ok) return;
-    try {
-      await groupService.deleteGroup(id);
-      activityLogger.logAdmin('mestre', 'group_deleted', `Grupo excluído: ${id}`);
-    } catch (error) {
-      console.error("Erro ao excluir grupo:", error);
-    }
-  };
-
-  const handleGrantIntelToGroup = async (groupId: string, intelIds: Set<string>, aliveOnly: boolean) => {
-    setGrantLoading(true);
-    try {
-      for (const intelId of intelIds) {
-        await groupService.grantIntelToGroup(groupId, intelId, aliveOnly);
-      }
-      activityLogger.logAdmin('mestre', 'group_intel_granted', `${intelIds.size} Intels concedidas a agentes do esquadrão ${groupId}`);
-      setShowGrantModal(null);
-    } catch (error) {
-      console.error("Erro ao conceder intel:", error);
-      throw error;
-    } finally {
-      setGrantLoading(false);
-    }
-  };
-
-  const handleQuickRemoveMember = async (groupId: string, characterId: string, charName: string) => {
-    const ok = await showConfirm(t('squads.confirm.removeTitle'), t('squads.confirm.removeBody', { name: charName }), t('squads.confirm.removeAction'));
-    if (!ok) return;
-    try {
-      await groupService.removeCharacterFromGroup(groupId, characterId);
-      activityLogger.logAdmin('mestre', 'group_leave_quick', `Removeu ${charName} do esquadrão rapidamente`);
-    } catch (err) {
-      console.error("Erro ao remover rapidamente:", err);
-    }
-  };
-
-  const handleQuickAddMember = async (groupId: string, uid: string, characterId: string, charName: string) => {
-    try {
-      await groupService.addCharacterToGroup(groupId, uid, characterId);
-      activityLogger.logAdmin('mestre', 'group_join_quick', `Adicionou ${charName} ao esquadrão rapidamente`);
-      setQuickAddGroup(null);
-      setQuickAddSearch("");
-    } catch (err) {
-      console.error("Erro ao adicionar rapidamente:", err);
-    }
-  };
-
-  const resetForm = () => {
-    setIsCreating(false);
-    setEditingGroup(null);
-    setGroupName("");
-    setSelectedCharacters([]);
-    setSessions([]);
-    setSessionDate("");
-  };
-
-  const startEdit = (group: Group) => {
-    setEditingGroup(group);
-    setGroupName(group.name);
-    setSelectedCharacters(group.characterSlots ? group.characterSlots.map(s => ({ uid: s.uid, characterId: s.characterId })) : []);
-    setSessions(group.sessions || []);
-    setIsCreating(true);
-  };
-
-  const addSession = () => {
-    if (!sessionDate || sessions.includes(sessionDate)) return;
-    setSessions([...sessions, sessionDate]);
-    setSessionDate("");
-  };
-
-  const removeSession = (date: string) => {
-    setSessions(sessions.filter(s => s !== date));
-  };
-
-  const toggleCharacter = (uid: string, characterId: string) => {
-    setSelectedCharacters(prev => {
-      const exists = prev.find(c => c.uid === uid && c.characterId === characterId);
-      if (exists) return prev.filter(c => !(c.uid === uid && c.characterId === characterId));
-      return [...prev, { uid, characterId }];
-    });
-  };
-
-  const isSelected = (uid: string, characterId: string) => {
-    return selectedCharacters.some(c => c.uid === uid && c.characterId === characterId);
-  };
-
-  const filteredCharacters = allCharacters.filter(c => showArchived || !c.char.archived);
-
-  const squadMembers = allCharacters.filter(item => 
-    selectedCharacters.some(sc => sc.uid === item.uid && sc.characterId === item.char.id)
-  );
-
-  const availableAgents = filteredCharacters.filter(item => 
-    !selectedCharacters.some(sc => sc.uid === item.uid && sc.characterId === item.char.id)
-  );
+  if (creating) {
+    return (
+      <CreateTableForm
+        campaigns={campaigns}
+        characters={characters}
+        accounts={accounts}
+        onCancel={() => setCreating(false)}
+        onCreated={(groupId) => {
+          setCreating(false);
+          nav.go(adminPath.squad(groupId));
+        }}
+      />
+    );
+  }
 
   return (
-    <div className="space-y-8">
-      {!embedded && (
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-           <div className="w-1.5 h-1.5 rounded-full bg-primary animate-led" />
-           <h3 className="text-ash-500 font-black text-[10px] uppercase tracking-[0.12em]">{t('squads.title')}</h3>
-        </div>
-        {!isCreating && (
-          <button 
-            onClick={() => setIsCreating(true)}
-            className="flex items-center gap-2 bg-primary/10 text-primary px-6 py-2 rounded-sm font-black text-[10px] tracking-wider hover:bg-primary/20 transition active:translate-y-px glow-orange uppercase"
-          >
-            <MIcon name="group_add" className="text-sm" />
-            {t('squads.newSquad')}
-          </button>
-        )}
+    <div className="space-y-5">
+      <div className="flex justify-end">
+        <button type="button" onClick={() => setCreating(true)} className="lmb-btn lmb-btn-primary">
+          <MIcon name="group_add" className="text-base" />
+          {t('squads.newSquad')}
+        </button>
       </div>
-      )}
-      {embedded && !isCreating && (
-        <div className="flex justify-end">
-          <button 
-            onClick={() => setIsCreating(true)}
-            className="flex items-center gap-2 bg-primary/10 text-primary px-6 py-2 rounded-sm font-black text-[10px] tracking-wider hover:bg-primary/20 transition active:translate-y-px glow-orange uppercase"
-          >
-            <MIcon name="group_add" className="text-sm" />
-            {t('squads.newSquad')}
-          </button>
-        </div>
-      )}
 
-      {isCreating ? (
-        <div className="bg-seam p-8 rounded-card shadow-panel relative overflow-hidden">
-          <div className="noise-overlay" /><div className="scanlines" />
-          <form onSubmit={editingGroup ? handleUpdateGroup : handleCreateGroup} className="space-y-8 relative z-10">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-              {/* Coluna 1: Info Básica */}
-              <div className="space-y-6">
-                <div>
-                  <label className="block font-black text-[10px] text-ash-500 mb-3 uppercase tracking-wider">{t('squads.idLabel')}</label>
-                  <input 
-                    type="text" 
-                    value={groupName}
-                    onChange={(e) => setGroupName(e.target.value)}
-                    placeholder={t('squads.idPlaceholder')}
-                    className="w-full bg-black/60 text-bone px-4 py-3 text-[11px] font-bold outline-none rounded-sm uppercase transition focus:bg-accent-10"
-                    required
-                  />
-                </div>
-
-                <div className="bg-primary/5 rounded-sm p-4">
-                  <p className="text-[10px] font-black text-primary/70 uppercase tracking-wider leading-relaxed">
-                    {t('squads.missionsHint')}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-border-subtle">
-                  <label className="block font-black text-[10px] text-ash-500 mb-3 uppercase tracking-wider">{t('squads.sessions')}</label>
-                  <div className="flex gap-2 mb-4">
-                    <input 
-                      type="date" 
-                      value={sessionDate}
-                      onChange={(e) => setSessionDate(e.target.value)}
-                      className="flex-1 bg-black/60 text-bone px-4 py-3 text-[10px] font-bold outline-none rounded-sm focus:bg-accent-10"
-                    />
-                    <button 
-                      type="button"
-                      onClick={addSession}
-                      className="bg-[#333] hover:bg-[#444] text-bone px-6 py-2 text-[10px] font-black uppercase tracking-wider transition rounded-sm"
-                    >
-                      {t('squads.addData')}
-                    </button>
-                  </div>
-                  <div className="flex flex-wrap gap-2 min-h-10 bg-black/40 p-3 rounded-sm">
-                    {sessions.map(date => (
-                      <span key={date} className="bg-black text-primary px-3 py-1.5 rounded-sm text-[10px] font-mono font-black flex items-center gap-3 shadow-lg">
-                        {date}
-                        <button type="button" onClick={() => removeSession(date)} className="text-ash-500 hover:text-red-500 transition-colors">×</button>
-                      </span>
-                    ))}
-                    {sessions.length === 0 && <p className="text-ash-800 text-[10px] font-black uppercase tracking-wider italic pt-1">{t('squads.noSessions')}</p>}
-                  </div>
-                </div>
-              </div>
-
-              {/* Coluna 2: Seleção de Personagens */}
-              <div className="space-y-6">
-                {/* Membros Atuais */}
-                <div>
-                  <div className="flex justify-between items-center mb-3">
-                    <label className="block font-black text-[10px] text-ash-500 uppercase tracking-wider">{t('squads.members', { n: selectedCharacters.length })}</label>
-                  </div>
-                  <div className="bg-black/40 h-36 overflow-y-auto p-3 space-y-2 custom-scrollbar rounded-sm">
-                    {squadMembers.map(item => {
-                      const user = users.find(u => u.uid === item.uid);
-                      return (
-                        <div
-                          key={`member_${item.uid}_${item.char.id}`}
-                          className="flex items-center justify-between p-2 bg-primary/5 rounded-sm"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className={`w-6 h-6 rounded-sm bg-black flex items-center justify-center font-black text-xs ${item.char.agentStatus === 'vivo' ? 'text-phosphor-500' : 'text-red-500'}`}>
-                              {(item.char.codinome || '?')[0].toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-black text-[10px] text-primary uppercase truncate">
-                                {item.char.codinome}
-                              </p>
-                              <p className="text-[10px] font-mono text-ash-500 font-bold uppercase truncate mt-0.5">
-                                {masterAccountLabel(user, '?')}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => toggleCharacter(item.uid, item.char.id)}
-                            className="w-5 h-5 flex items-center justify-center text-ash-500 hover:text-red-500 transition rounded-xs hover:bg-red-500/10 cursor-pointer"
-                            title={t('squads.removeTitle')}
-                          >
-                            <MIcon name="close" className="text-sm font-black" />
-                          </button>
-                        </div>
-                      );
-                    })}
-                    {selectedCharacters.length === 0 && (
-                      <div className="h-full flex flex-col items-center justify-center text-ash-700 py-8 opacity-40">
-                        <MIcon name="group_off" className="text-2xl mb-1" />
-                        <p className="text-[10px] font-black uppercase tracking-wider">{t('squads.noSelected')}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Agentes Disponíveis para Seleção */}
-                <div>
-                  <div className="flex justify-between items-center mb-3">
-                     <label className="block font-black text-[10px] text-ash-500 uppercase tracking-wider">{t('squads.available')}</label>
-                     <label className="flex items-center gap-2 cursor-pointer group">
-                       <input type="checkbox" checked={showArchived} onChange={(e) => setShowArchived(e.target.checked)} className="hidden" />
-                       <span className={`text-[10px] font-black uppercase tracking-wider transition-colors ${showArchived ? 'text-primary' : 'text-ash-500 group-hover:text-ash-400'}`}>{t('squads.includeArchived')}</span>
-                     </label>
-                  </div>
-
-                  <div className="relative mb-3 group">
-                    <MIcon name="search" className="absolute left-3 top-1/2 -translate-y-1/2 text-ash-500 text-sm group-focus-within:text-primary transition" />
-                    <input 
-                      type="text" 
-                      placeholder={t('squads.searchAgent')}
-                      value={agentSearchQuery}
-                      onChange={(e) => setAgentSearchQuery(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAgentSearch())}
-                      className="w-full bg-black/40 text-bone px-10 py-2.5 text-[10px] font-bold outline-none rounded-sm uppercase transition shadow-inner focus:bg-accent-10"
-                    />
-                  </div>
-
-                  <div className="bg-black/60 h-44 overflow-y-auto p-3 space-y-2 custom-scrollbar rounded-sm">
-                    {availableAgents.map(item => {
-                      const user = users.find(u => u.uid === item.uid);
-                      return (
-                        <button
-                          key={`avail_${item.uid}_${item.char.id}`}
-                          type="button"
-                          onClick={() => toggleCharacter(item.uid, item.char.id)}
-                          className="w-full flex items-center justify-between p-2 text-left transition hover:bg-primary/5 rounded-sm group cursor-pointer"
-                        >
-                          <div className="flex items-center gap-3 min-w-0">
-                            <div className={`w-8 h-8 rounded-sm bg-black flex items-center justify-center font-black text-sm ${item.char.agentStatus === 'vivo' ? 'text-phosphor-500' : 'text-red-500'}`}>
-                              {(item.char.codinome || '?')[0].toUpperCase()}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="font-black text-[10px] text-ash-400 uppercase truncate group-hover:text-bone transition-colors">
-                                {item.char.codinome}
-                              </p>
-                              <p className="text-[10px] font-mono text-ash-500 font-bold uppercase truncate mt-0.5">
-                                {t('squads.player')} {masterAccountLabel(user, '?')}
-                              </p>
-                            </div>
-                          </div>
-                          <MIcon name="person_add" className="text-sm text-ash-800 group-hover:text-primary transition-colors pr-1" />
-                        </button>
-                      );
-                    })}
-                    {availableAgents.length === 0 && (
-                      <p className="text-ash-500 text-[10px] font-black uppercase tracking-wider text-center py-8">{t('squads.noneAvailable')}</p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end gap-6 pt-8 border-t-4 border-seam">
-              <button type="button" onClick={resetForm} className="px-8 py-3 text-[10px] font-black text-ash-500 hover:text-bone uppercase tracking-wider transition-colors">{t('squads.abort')}</button>
-              <button 
-                type="submit" 
-                className="bg-primary hover:bg-primary-container text-black px-12 py-3 rounded-sm font-black text-[10px] tracking-wider uppercase transition active:translate-y-px glow-orange shadow-lg"
-              >
-                {editingGroup ? t('squads.sync') : t('squads.confirmCreate')}
-              </button>
-            </div>
-          </form>
+      {groups === null ? (
+        <p role="status" className="py-16 text-center text-[13px] text-ash-400">{t('loading.data')}</p>
+      ) : groups.length === 0 ? (
+        <div className="flex flex-col items-center justify-center gap-4 py-20 text-center">
+          <MIcon name="groups_2" className="text-6xl text-ash-700" />
+          <p className="text-[13px] text-ash-400">{t('squads.empty')}</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
           <AnimatePresence mode="popLayout">
-          {groups.map((group, index) => {
-            const slots = group.characterSlots || [];
-            const statuses = slots.map(slot => {
-              const item = allCharacters.find(c => c.uid === slot.uid && c.char.id === slot.characterId);
-              return item?.char.agentStatus || 'desaparecido';
-            });
-            const aliveCount = statuses.filter(s => s === 'vivo').length;
-            const deadCount = statuses.filter(s => s === 'morto').length;
-            const missingCount = statuses.filter(s => s === 'desaparecido').length;
-
-            return (
-              <motion.div
-                id={`group-${group.id}`}
+            {groups.map((group, index) => (
+              <motion.li
                 key={group.id}
                 layout
                 variants={listItem}
@@ -496,225 +81,100 @@ export default function GroupManager({
                 animate="visible"
                 exit="exit"
                 transition={{ ...ADMIN_FADE, delay: staggerDelay(index) }}
-                className="bg-seam p-6 group transition-colors rounded-card shadow-panel relative overflow-hidden hover:bg-accent-10"
               >
-                <div className="absolute top-0 right-0 w-12 h-12 bg-primary/5 rotate-45 translate-x-6 -translate-y-6 border-b border-primary/10" />
-                <div className="flex justify-between items-start mb-6">
-                  <div>
-                    <h4 className="font-black text-bone text-base uppercase tracking-tighter group-hover:text-primary transition-colors">{group.name}</h4>
-                    <div className="flex flex-wrap items-center gap-3 mt-2">
-                      <div className="flex items-center gap-1.5 bg-black/40 px-2 py-1 rounded-sm shadow-inner">
-                         <div className="flex gap-1.5">
-                            {([
-                              ['alive', aliveCount, 'bg-phosphor-500', 'text-phosphor-400'],
-                              ['missing', missingCount, 'bg-yellow-500', 'text-yellow-400'],
-                              ['dead', deadCount, 'bg-red-500', 'text-red-400'],
-                            ] as const).map(([key, count, swatch, text]) => (
-                              <span
-                                key={key}
-                                title={t(`reports.metric.${key}`)}
-                                className={`flex items-center gap-1 text-[10px] font-black tabular-nums ${text}`}
-                              >
-                                <span className={`w-1.5 h-1.5 rounded-[1px] ${swatch}`} aria-hidden />
-                                <span className="sr-only">{t(`reports.metric.${key}`)}:</span>
-                                {count}
-                              </span>
-                            ))}
-                         </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 bg-black/40 px-2 py-0.5 rounded-sm shadow-inner">
-                         <div className="w-1 h-1 bg-primary rounded-full animate-led" />
-                         <p className="text-[10px] font-black text-ash-500 uppercase tracking-wider">
-                           {t('squads.agentCount', { n: slots.length })}
-                         </p>
-                      </div>
-                      {/* Vínculo com missões é editado só em Missão → Vínculos: aqui os chips levam até lá */}
-                      {group.campaignId && (
-                        <Link
-                          to={adminPath.mission(group.campaignId, 'vinculos')}
-                          title={t('squads.missionChips.editInMission')}
-                          className="text-[10px] font-black bg-phosphor-500/10 text-phosphor-500 px-2 py-1 rounded-sm uppercase tracking-wider flex items-center gap-1 hover:bg-phosphor-500/20 transition-colors"
-                        >
-                          <MIcon name="rocket_launch" className="text-[10px]" />
-                          <span className="sr-only">{t('squads.missionChips.inField')}: </span>
-                          {campaignLabel(group.campaignId, campaigns)}
-                        </Link>
-                      )}
-                      {(() => {
-                        const authorized = (group.unlockedCampaigns || []).filter((id) => id !== group.campaignId);
-                        if (authorized.length === 0) return null;
-                        const expanded = expandedMissionChips.has(group.id);
-                        const visible = expanded ? authorized : authorized.slice(0, 3);
-                        return (
-                          <>
-                            {visible.map((campaignId) => (
-                              <Link
-                                key={campaignId}
-                                to={adminPath.mission(campaignId, 'vinculos')}
-                                title={t('squads.missionChips.editInMission')}
-                                className="flex items-center gap-1.5 bg-black/40 px-2 py-1 rounded-sm text-[10px] font-black text-ash-400 uppercase tracking-wider hover:text-bone transition-colors"
-                              >
-                                <MIcon name="vpn_key" className="text-[10px] text-ash-500" />
-                                <span className="sr-only">{t('squads.missionChips.authorized')}: </span>
-                                {campaignLabel(campaignId, campaigns)}
-                              </Link>
-                            ))}
-                            {authorized.length > visible.length && (
-                              <button
-                                type="button"
-                                onClick={() => setExpandedMissionChips((prev) => new Set(prev).add(group.id))}
-                                className="text-[10px] font-black text-ash-500 uppercase tracking-wider px-2 py-1 rounded-sm hover:text-bone"
-                              >
-                                {t('squads.missionChips.more', { n: authorized.length - visible.length })}
-                              </button>
-                            )}
-                          </>
-                        );
-                      })()}
-                    </div>
-                  </div>
-                  <div className="flex gap-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition translate-x-2 group-hover:translate-x-0 pointer-coarse:opacity-100 pointer-coarse:translate-x-0">
-                    <button onClick={() => setShowSmsModal(group.id)} className="w-8 h-8 flex items-center justify-center bg-black/60 rounded-sm text-primary hover:bg-primary hover:text-black transition active:translate-y-px" title={t('squads.smsTitle')}>
-                      <MIcon name="sms" className="text-sm" />
-                    </button>
-                    <button onClick={() => setShowGrantModal(group.id)} className="w-8 h-8 flex items-center justify-center bg-black/60 rounded-sm text-primary hover:bg-primary hover:text-black transition active:translate-y-px" title={t('squads.bulkIntelTitle')}>
-                      <MIcon name="wifi_tethering" className="text-sm" />
-                    </button>
-                    <button onClick={() => startEdit(group)} className="w-8 h-8 flex items-center justify-center bg-black/60 rounded-sm text-ash-500 hover:text-phosphor-400 transition active:translate-y-px">
-                      <MIcon name="edit" className="text-sm" />
-                    </button>
-                    <button onClick={() => handleDeleteGroup(group.id)} className="w-8 h-8 flex items-center justify-center bg-black/60 rounded-sm text-ash-500 hover:text-red-500 transition active:translate-y-px">
-                      <MIcon name="delete" className="text-sm" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-6">
-                  <div className="flex flex-wrap gap-1.5">
-                    {group.sessions?.slice(0, 4).map(date => (
-                      <span key={date} className="text-[10px] font-mono bg-black text-ash-500 px-2 py-1 rounded-sm font-bold tracking-wider uppercase shadow-sm">
-                        {date}
-                      </span>
-                    ))}
-                    {group.sessions?.length > 4 && <span className="text-[10px] font-black text-ash-800 self-center">+{group.sessions.length - 4}</span>}
-                  </div>
-                  
-                  <div className="flex flex-wrap gap-3 pt-2">
-                    {(group.characterSlots || []).map(slot => {
-                      const item = allCharacters.find(c => c.uid === slot.uid && c.char.id === slot.characterId);
-                      if (!item) return null;
-                      return (
-                        <div key={`${slot.uid}_${slot.characterId}`} className="group/member flex items-center gap-2 bg-black/40 px-2 py-1.5 rounded-sm min-w-30 relative">
-                           <div className={`w-2 h-2 rounded-full ${item.char.agentStatus === 'vivo' ? 'bg-phosphor-500 shadow-[0_0_5px_rgba(86,185,75,0.5)]' : item.char.agentStatus === 'morto' ? 'bg-red-500' : 'bg-yellow-500'}`} />
-                           <div className="min-w-0 flex-1">
-                             <p className="font-black text-[10px] text-ash-300 uppercase truncate pr-4">{item.char.codinome}</p>
-                             <p className="font-mono text-[10px] text-ash-500 truncate">{masterAccountLabelByUid(slot.uid, users, '???')}</p>
-                           </div>
-                           <button onClick={() => handleQuickRemoveMember(group.id, item.char.id, item.char.codinome)} className="absolute right-1 top-1/2 -translate-y-1/2 w-6 h-6 flex items-center justify-center text-ash-500 hover:text-red-500 hover:bg-red-500/10 rounded-sm opacity-0 group-hover/member:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition bg-black/80 z-10">
-                             <MIcon name="close" className="text-[14px]" />
-                           </button>
-                        </div>
-                      );
-                    })}
-                    <button onClick={() => { setQuickAddGroup(quickAddGroup === group.id ? null : group.id); setQuickAddSearch(""); }} className={`flex items-center justify-center w-8 h-8 rounded-sm transition ${quickAddGroup === group.id ? 'bg-primary text-black border-primary' : 'bg-primary/10 text-primary hover:bg-primary/20'}`}>
-                      <MIcon name={quickAddGroup === group.id ? 'close' : 'person_add'} className="text-[16px]" />
-                    </button>
-                  </div>
-
-                  {quickAddGroup === group.id && (
-                    <div className="mt-4 p-4 bg-black/60 rounded-sm shadow-panel">
-                      <input 
-                        type="text" 
-                        placeholder={t('squads.searchAdd')}
-                        value={quickAddSearch}
-                        onChange={(e) => setQuickAddSearch(e.target.value)}
-                        className="w-full bg-black text-bone px-3 py-2 text-[10px] font-bold outline-none rounded-sm uppercase transition-[height,color,background-color,border-color,opacity,transform,box-shadow] mb-2 focus:bg-accent-10"
-                        autoFocus
-                      />
-                      <div className="max-h-32 overflow-y-auto space-y-1 custom-scrollbar">
-                        {allCharacters.filter(c => 
-                          (!quickAddSearch || c.char.codinome?.toLowerCase().includes(quickAddSearch.toLowerCase())) &&
-                          !group.characterSlots?.some(s => s.characterId === c.char.id)
-                        ).length === 0 ? (
-                          <p className="text-[10px] text-ash-500 uppercase font-black py-2 text-center">{t('squads.noneFound')}</p>
-                        ) : (
-                          allCharacters.filter(c => 
-                            (!quickAddSearch || c.char.codinome?.toLowerCase().includes(quickAddSearch.toLowerCase())) &&
-                            !group.characterSlots?.some(s => s.characterId === c.char.id)
-                          ).map(c => (
-                            <div key={c.char.id} className="flex items-center justify-between p-2 bg-black hover:bg-white/5 rounded-sm transition group/add">
-                               <div className="flex items-center gap-2">
-                                 <div className={`w-2 h-2 rounded-full ${c.char.agentStatus === 'vivo' ? 'bg-phosphor-500' : c.char.agentStatus === 'morto' ? 'bg-red-500' : 'bg-yellow-500'}`} />
-                                 <div className="flex flex-col">
-                                   <span className="text-[10px] font-black text-bone uppercase">{c.char.codinome}</span>
-                                   <span className="text-[10px] font-mono text-ash-500 uppercase">{masterAccountLabelByUid(c.uid, users, '???')}</span>
-                                 </div>
-                               </div>
-                               <button onClick={() => handleQuickAddMember(group.id, c.uid, c.char.id, c.char.codinome)} className="text-[10px] font-black bg-primary/10 text-primary px-3 py-1.5 rounded-sm uppercase hover:bg-primary hover:text-black transition opacity-0 group-hover/add:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100">{t('squads.add')}</button>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </motion.div>
-            );
-          })}
+                <TableCard
+                  group={group}
+                  campaigns={campaigns}
+                  accounts={accounts}
+                  characters={characters}
+                  presence={presence.get(group.id) ?? NO_PRESENCE}
+                  now={now}
+                  pending={pendingByGroup.get(group.id)?.length ?? 0}
+                  isSession={activeSession?.groupId === group.id}
+                />
+              </motion.li>
+            ))}
           </AnimatePresence>
-          {groups.length === 0 && (
-            <div className="col-span-full py-24 text-center rounded-panel flex flex-col items-center justify-center">
-              <MIcon name="groups_2" className="text-6xl text-ash-700 mb-4" />
-              <p className="text-ash-500 font-black text-sm uppercase tracking-[0.12em]">{t('squads.empty')}</p>
-            </div>
-          )}
-        </div>
+        </ul>
       )}
-
-      {/* Grant Intel Modal (Batch) */}
-      {showGrantModal && (
-        <IntelDistributionDrawer
-           onClose={() => setShowGrantModal(null)}
-           onSuccess={() => {}}
-           onExecuteGrant={async (selectedIds) => {
-             const aliveOnly = await showConfirm(t('squads.confirm.aliveOnlyTitle'), t('squads.confirm.aliveOnlyBody'), t('squads.confirm.aliveOnlyAction'));
-             await handleGrantIntelToGroup(showGrantModal, selectedIds, aliveOnly);
-           }}
-           title={t('squads.distTitle')}
-        />
-      )}
-
-      {/* SMS NPC Distribution Modal */}
-      {showSmsModal && (() => {
-        const targetGroup = groups.find(g => g.id === showSmsModal);
-        return targetGroup ? (
-          <SmsDistributionDrawer
-            title={t('squads.smsTitle')}
-            subtitle={t('deliver.sms.squadLine', { name: targetGroup.name })}
-            missionId={targetGroup.campaignId}
-            targets={(targetGroup.characterSlots || []).flatMap((slot) => {
-              const found = allCharacters.find((c) => c.uid === slot.uid && c.char.id === slot.characterId);
-              return found
-                ? [{
-                    uid: slot.uid,
-                    characterId: slot.characterId,
-                    codinome: found.char.codinome,
-                    phoneNumber: found.char.phoneNumber,
-                    groupId: targetGroup.id,
-                    groupName: targetGroup.name,
-                    label: found.char.codinome || slot.characterId,
-                  }]
-                : [];
-            })}
-            onClose={() => setShowSmsModal(null)}
-            onSuccess={() => {}}
-            logAction="npc_sms_distributed"
-            logContext={`Distribuição de torpedos para o grupo ${targetGroup.name}`}
-          />
-        ) : null;
-      })()}
-
-      {modal}
     </div>
+  );
+}
+
+const STATUS_COUNTS = [
+  { key: 'alive', status: 'vivo', swatch: 'bg-phosphor-500', text: 'text-phosphor-400' },
+  { key: 'missing', status: 'desaparecido', swatch: 'bg-yellow-500', text: 'text-yellow-400' },
+  { key: 'dead', status: 'morto', swatch: 'bg-red-500', text: 'text-red-400' },
+] as const;
+
+function TableCard({
+  group,
+  campaigns,
+  accounts,
+  characters,
+  presence,
+  now,
+  pending,
+  isSession,
+}: {
+  group: Group;
+  campaigns: Campaign[];
+  accounts: MasterAccount[];
+  characters: CharacterEntry[];
+  presence: PresenceByCharacter;
+  now: number;
+  pending: number;
+  isSession: boolean;
+}) {
+  const { t } = useTranslation('admin');
+  const { members } = useTableMembers(group, characters, accounts, presence, now);
+  const online = members.filter((m) => m.online).length;
+
+  return (
+    <Link
+      to={adminPath.squad(group.id)}
+      className="flex h-full min-w-0 flex-col gap-3 rounded-card bg-surface-container-low p-4 shadow-hairline transition-colors hover:bg-surface-container active:translate-y-px"
+    >
+      <span className="flex min-w-0 items-start gap-3">
+        <span className="min-w-0 flex-1">
+          <span className="block truncate font-display text-base font-bold text-bone">{group.name}</span>
+          <span className={`block truncate text-[12px] ${group.campaignId ? 'text-ash-400' : 'text-amber-300'}`}>
+            {group.campaignId ? campaignLabel(group.campaignId, campaigns) : t('table.noMission')}
+          </span>
+        </span>
+        {isSession && (
+          <span className="flex shrink-0 items-center gap-1.5 rounded-inset bg-accent-20 px-2 py-1 text-[11px] font-semibold text-primary">
+            <MIcon name="sensors" className="text-[13px]" />
+            {t('table.session.isActive')}
+          </span>
+        )}
+      </span>
+
+      <span className="line-clamp-2 min-h-[1lh] text-[13px] leading-snug text-ash-300">
+        {members.length > 0 ? members.map((m) => m.codinome).join(', ') : t('table.agents.empty')}
+      </span>
+
+      <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px]">
+        <span className={`flex items-center gap-1.5 tabular-nums ${online > 0 ? 'text-phosphor-400' : 'text-ash-500'}`}>
+          <span className="lmb-led" aria-hidden />
+          {t('table.onlineOf', { n: online, total: members.length })}
+        </span>
+        <span className="flex items-center gap-2.5">
+          {STATUS_COUNTS.map((s) => (
+            <span key={s.key} title={t(`reports.metric.${s.key}`)} className={`flex items-center gap-1 tabular-nums ${s.text}`}>
+              <span className={`h-1.5 w-1.5 rounded-[1px] ${s.swatch}`} aria-hidden />
+              <span className="sr-only">{t(`reports.metric.${s.key}`)}:</span>
+              {members.filter((m) => m.character.agentStatus === s.status).length}
+            </span>
+          ))}
+        </span>
+        {pending > 0 && (
+          <span className="flex items-center gap-1.5 font-semibold text-primary">
+            <MIcon name="swap_horiz" className="text-sm" />
+            {t('table.transfers.waiting', { count: pending })}
+          </span>
+        )}
+      </span>
+    </Link>
   );
 }

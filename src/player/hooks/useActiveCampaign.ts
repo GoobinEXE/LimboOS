@@ -1,7 +1,9 @@
 import { useState, useEffect, useMemo } from 'react';
 import { campaignService } from '../../services/CampaignService';
-import type { Campaign } from '../../data/campaigns';
-import type { PlayerData } from '../../types/player';
+import { setSessionDevice, type Campaign, type PlayerDeviceType } from '../../data/campaigns';
+import { resolveDevice } from '../../lib/tableSettings';
+import { scopeCoversCampaign } from '../../lib/tenantScope';
+import type { Group, PlayerData } from '../../types/player';
 
 /**
  * Contrato universal de capacidades de dispositivo.
@@ -12,38 +14,76 @@ export interface DeviceCapabilities {
   supportsVideo: boolean;
 }
 
-const DEVICE_CAPABILITIES: Record<NonNullable<Campaign['playerType']>, DeviceCapabilities> = {
+const DEVICE_CAPABILITIES: Record<PlayerDeviceType, DeviceCapabilities> = {
   walkman: { supportsVideo: false },
   nokia: { supportsVideo: true },
 };
 
-export function getDeviceCapabilities(playerType: Campaign['playerType']): DeviceCapabilities {
-  return DEVICE_CAPABILITIES[playerType ?? 'walkman'];
+/** Teto da espera por missão e mesas: sem rede, o aparelho da missão (ou o Runman) abre assim mesmo. */
+const DEVICE_WAIT_MS = 4000;
+
+export function getDeviceCapabilities(device: PlayerDeviceType): DeviceCapabilities {
+  return DEVICE_CAPABILITIES[device];
 }
 
-export function useActiveCampaign(playerData: PlayerData | null) {
-  const [activeCampaign, setActiveCampaign] = useState<Campaign | null>(null);
+/** `true` quando a chave já tem o que esperava, ou quando a espera passou do teto. */
+function useSettledOrExpired(key: string | null, settled: boolean): boolean {
+  const [expiredKey, setExpiredKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!key || settled) return;
+    const timer = setTimeout(() => setExpiredKey(key), DEVICE_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [key, settled]);
+  return !key || settled || expiredKey === key;
+}
+
+/**
+ * Missão ativa do agente e o aparelho da sessão. O aparelho vem da mesa, quando ela
+ * define um, ou da missão; `deviceReady` só libera a tela depois que as duas chegaram,
+ * para não abrir um aparelho e trocar em seguida.
+ */
+export function useActiveCampaign(
+  playerData: PlayerData | null,
+  activeTable: Group | null,
+  groupsReady: boolean,
+) {
+  const [loadedCampaign, setLoadedCampaign] = useState<Campaign | null>(null);
+  const [missingId, setMissingId] = useState<string | null>(null);
+  const campaignId = playerData?.character?.campaignId;
 
   useEffect(() => {
-    if (!playerData?.character?.campaignId) {
-      setActiveCampaign(null);
+    setMissingId(null);
+    if (!campaignId) {
+      setLoadedCampaign(null);
       return;
     }
     return campaignService.subscribeToActiveCampaigns((list) => {
-      const found = list.find((c) => c.id === playerData.character.campaignId);
-      if (found) {
-        setActiveCampaign(found);
-      }
+      const found = list.find((c) => c.id === campaignId);
+      if (found) setLoadedCampaign(found);
+      // Lista vazia sem a missão no escopo é só a pasta reassinando, não missão arquivada.
+      else if (scopeCoversCampaign(campaignId)) setMissingId(campaignId);
     });
-  }, [playerData?.character?.campaignId]);
+  }, [campaignId]);
 
-  const isNokiaTheme = playerData !== null && activeCampaign?.playerType === 'nokia';
-  const deviceCapabilities = useMemo(
-    () => getDeviceCapabilities(activeCampaign?.playerType),
-    [activeCampaign?.playerType]
+  // Ao trocar de missão, a anterior não pode emprestar aparelho nem mini-apps à nova.
+  const activeCampaign = loadedCampaign?.id === campaignId ? loadedCampaign : null;
+  const device = resolveDevice(activeCampaign, activeTable);
+  const campaignSettled = Boolean(activeCampaign) || missingId === campaignId;
+  const deviceReady = useSettledOrExpired(
+    playerData && campaignId ? `${playerData.activeCharacterId}:${campaignId}` : null,
+    campaignSettled && groupsReady,
   );
 
-  return { activeCampaign, isNokiaTheme, deviceCapabilities };
+  // Conquistas por aparelho resolvem a plataforma fora do React, pelo id da missão.
+  useEffect(() => {
+    setSessionDevice(campaignId && deviceReady ? { campaignId, device } : null);
+    return () => setSessionDevice(null);
+  }, [campaignId, device, deviceReady]);
+
+  const isNokiaTheme = playerData !== null && device === 'nokia';
+  const deviceCapabilities = getDeviceCapabilities(device);
+
+  return { activeCampaign, device, deviceReady, isNokiaTheme, deviceCapabilities };
 }
 
 export function useShowNokiaShell(isNokiaTheme: boolean, screen: string) {

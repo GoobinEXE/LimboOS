@@ -6,35 +6,34 @@ import { useAdminNavigate } from '../hooks/useAdminRoute';
 import { useTranslation } from 'react-i18next';
 import { useDateLocale } from '../../i18n/dateLocale';
 import { formatDistanceToNow } from 'date-fns';
-import { collection, onSnapshot } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
-import { db } from '../../lib/firebase';
 import type { MasterAccount, CharacterData, Group } from '../../types/player';
 import type { Campaign } from '../../data/campaigns';
-import { groupService } from '../../services/GroupService';
+import { isPresenceOnline } from '../../lib/tableSettings';
+import type { IntelTransfer } from '../../types/table';
 import type { AdminActiveSession } from '../hooks/useAdminActiveSession';
 import { useToast } from './ToastProvider';
 import { ONLINE_WINDOW_MS, useHardwareAccessActions } from '../hooks/useHardwareAccessActions';
 import { useModal } from './ConfirmModal';
 import SessionGlobalsPanel from './SessionGlobalsPanel';
-import { intelService } from '../../services/IntelService';
-import { userService } from '../../services/UserService';
-import { activityLogger } from '../../services/ActivityLogger';
+import { useDeliveryUndo } from '../hooks/useDeliveryUndo';
+import { useNow } from '../hooks/useNow';
+import { useTablePresence } from '../hooks/useTablePresence';
 import LiveDeliverDrawer, {
-  type DeliveryReceipt,
   type LiveDeliverKind,
   type LiveDeliverTarget,
 } from './LiveDeliverDrawer';
 import JukeboxPanel from './JukeboxPanel';
 import SystemLogPanel from './SystemLogPanel';
 import { ADMIN_FADE, listItem, staggerDelay } from '../lib/motion';
-import { campaignService } from '../../services/CampaignService';
 import MIcon from './MIcon';
 
 interface LiveWorkspaceProps {
   accounts: MasterAccount[];
   characters: { uid: string; char: CharacterData }[];
-  onlineCount: number;
+  groups: Group[];
+  campaigns: Campaign[];
+  pendingByGroup: ReadonlyMap<string, IntelTransfer[]>;
   errors24h: number;
   limboSeized: boolean;
   activeSession: AdminActiveSession | null;
@@ -45,7 +44,9 @@ interface PresenceRow {
   uid: string;
   label: string;
   email?: string;
-  lastLoginMs: number;
+  /** Sinal do aparelho na mesa ativa; sem ele, vale o último login. */
+  live: boolean;
+  lastSeenMs: number;
   agentName?: string;
   character?: CharacterData;
   forceTerminal?: boolean;
@@ -61,7 +62,9 @@ interface PresenceRow {
 export default function LiveWorkspace({
   accounts,
   characters,
-  onlineCount,
+  groups,
+  campaigns,
+  pendingByGroup,
   errors24h,
   limboSeized,
   activeSession,
@@ -73,23 +76,15 @@ export default function LiveWorkspace({
   const toast = useToast();
   const { showConfirm, modal } = useModal();
   const { pushDos, pushMac, grantDos, grantMac, isBusy } = useHardwareAccessActions();
+  const offerUndo = useDeliveryUndo();
+  const panelActive = useAdminPanelActive();
+  const now = useNow(20_000, panelActive);
   const [menuUid, setMenuUid] = useState<string | null>(null);
   const [selectedUids, setSelectedUids] = useState<Set<string>>(new Set());
   const [deliverKind, setDeliverKind] = useState<LiveDeliverKind | null>(null);
   const [deliverTargets, setDeliverTargets] = useState<LiveDeliverTarget[]>([]);
   const [flashUid, setFlashUid] = useState<string | null>(null);
-  const [groups, setGroups] = useState<Group[]>([]);
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [sessionOnly, setSessionOnly] = useState(true);
-
-  useEffect(() => {
-    const unsubGroups = groupService.subscribeToGroups(setGroups);
-    const unsubCampaigns = campaignService.subscribeToScopedCampaigns(setCampaigns);
-    return () => {
-      unsubGroups();
-      unsubCampaigns();
-    };
-  }, []);
 
   useEffect(() => {
     if (activeSession?.groupId) setSessionOnly(true);
@@ -109,18 +104,20 @@ export default function LiveWorkspace({
     [groups, activeSession?.groupId]
   );
 
+  const presence = useTablePresence(activeGroup?.id, panelActive);
+  const pendingCount = activeGroup ? pendingByGroup.get(activeGroup.id)?.length ?? 0 : 0;
+
   const sessionMemberKeys = useMemo(() => {
-    const map = new Map<string, string>(); // uid -> preferred characterId
+    const map = new Map<string, string>(); // uid -> characterId da mesa (o que estiver online, se houver mais de um)
     (activeGroup?.characterSlots || []).forEach((s) => {
-      if (!map.has(s.uid)) map.set(s.uid, s.characterId);
+      if (!map.has(s.uid) || isPresenceOnline(presence.get(s.characterId), now)) map.set(s.uid, s.characterId);
     });
     return map;
-  }, [activeGroup]);
+  }, [activeGroup, presence, now]);
 
   const sessionMemberUids = useMemo(() => [...sessionMemberKeys.keys()], [sessionMemberKeys]);
 
   const allOnlineRows = useMemo(() => {
-    const now = Date.now();
     const charsByUid = new Map<string, CharacterData[]>();
     characters.forEach(({ uid, char }) => {
       if (char.archived) return;
@@ -131,17 +128,21 @@ export default function LiveWorkspace({
 
     const online: PresenceRow[] = [];
     accounts.forEach((acc) => {
-      const ms = acc.lastLogin?.toMillis?.() ?? 0;
-      if (!ms || now - ms > ONLINE_WINDOW_MS) return;
-      const agents = charsByUid.get(acc.uid) || [];
       const preferredId = sessionMemberKeys.get(acc.uid);
+      const signal = preferredId ? presence.get(preferredId) : undefined;
+      const live = isPresenceOnline(signal, now);
+      const loginMs = acc.lastLogin?.toMillis?.() ?? 0;
+      // Quem já deu sinal nesta mesa vale pelo sinal; login recente é a reserva dos demais.
+      if (signal ? !live : !loginMs || now - loginMs > ONLINE_WINDOW_MS) return;
+      const agents = charsByUid.get(acc.uid) || [];
       const primary =
         (preferredId ? agents.find((c) => c.id === preferredId) : undefined) || agents[0];
       online.push({
         uid: acc.uid,
         label: acc.masterName || acc.displayName || acc.email || acc.uid.slice(0, 8),
         email: acc.email,
-        lastLoginMs: ms,
+        live,
+        lastSeenMs: loginMs,
         agentName: primary?.codinome,
         character: primary,
         forceTerminal: Boolean(acc.forceTerminalOpen),
@@ -152,9 +153,12 @@ export default function LiveWorkspace({
       });
     });
 
-    online.sort((a, b) => b.lastLoginMs - a.lastLoginMs);
+    // Com sinal primeiro e em ordem fixa, para a lista não dançar a cada batida do aparelho
+    online.sort((a, b) =>
+      Number(b.live) - Number(a.live) || (a.live ? a.label.localeCompare(b.label, 'pt-BR') : b.lastSeenMs - a.lastSeenMs)
+    );
     return online;
-  }, [accounts, characters, sessionMemberKeys]);
+  }, [accounts, characters, sessionMemberKeys, presence, now]);
 
   const filteringBySession = Boolean(activeSession?.groupId && sessionOnly && sessionMemberUids.length > 0);
 
@@ -243,32 +247,6 @@ export default function LiveWorkspace({
     });
   }, [allOnlineRows]);
 
-  /** Toast com "Desfazer" depois de entregar intel ou conquista (push já enviado não é recolhido). */
-  const offerUndo = (receipt: DeliveryReceipt) => {
-    const undo = async () => {
-      try {
-        for (const { uid, characterId, docId } of receipt.ids) {
-          if (receipt.kind === 'intel') await intelService.revokeIntel(uid, characterId, docId);
-          else await userService.revokeUserAchievement(uid, characterId, docId);
-        }
-        activityLogger.logAdmin(
-          'mestre',
-          'delivery_undo',
-          `Desfez entrega de ${receipt.kind === 'intel' ? 'intel' : 'conquista'} para ${receipt.ids.length} agente(s)`,
-          { kind: receipt.kind, ids: receipt.ids },
-        );
-        toast.success(t('live.undo.done', { n: receipt.ids.length }));
-      } catch (err) {
-        console.error('[LiveWorkspace] undo failed:', err);
-        toast.error(t('live.undo.fail'));
-      }
-    };
-    toast.success(t('live.undo.delivered', { n: receipt.ids.length }), {
-      durationMs: 8000,
-      action: { label: t('common.undo'), onClick: undo },
-    });
-  };
-
   const selectAll = () => {
     if (selectedUids.size === onlineUids.length) setSelectedUids(new Set());
     else setSelectedUids(new Set(onlineUids));
@@ -343,7 +321,17 @@ export default function LiveWorkspace({
                 onClick={() => nav.go(adminPath.squad(activeSession.groupId))}
                 className="text-[10px] font-display font-bold uppercase tracking-wider px-3 py-1.5 text-primary hover:bg-primary/10 bg-accent-10"
               >
-                {t('live.session.openSquad')}
+                {t('table.open')}
+              </button>
+            )}
+            {activeGroup && pendingCount > 0 && (
+              <button
+                type="button"
+                onClick={() => nav.go(adminPath.squad(activeGroup.id, 'trocas'))}
+                className="inline-flex items-center gap-1.5 text-[10px] font-display font-bold uppercase tracking-wider px-3 py-1.5 bg-primary text-black hover:bg-primary-container"
+              >
+                <MIcon name="swap_horiz" className="text-sm" />
+                {t('table.transfers.waiting', { count: pendingCount })}
               </button>
             )}
             {activeSession && (
@@ -411,7 +399,7 @@ export default function LiveWorkspace({
 
       {/* Faixa compacta */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <MiniStat label={t('hardware.filter.online')} value={String(onlineCount || allOnlineRows.length)} icon="sensors" accent="emerald" />
+        <MiniStat label={t('hardware.filter.online')} value={String(allOnlineRows.length)} icon="sensors" accent="emerald" />
         <MiniStat label={t('reports.metric.errors24h')} value={String(errors24h)} icon="error" accent="primary" />
         <MiniStat
           label={t('reports.metric.limbo')}
@@ -580,7 +568,11 @@ export default function LiveWorkspace({
                           ) : null}
                         </p>
                         <p className="text-[10px] font-mono text-ash-500 truncate mt-0.5">
-                          {formatDistanceToNow(row.lastLoginMs, { addSuffix: true, locale: dateLocale })}
+                          {row.live ? (
+                            <span className="text-phosphor-400">{t('table.online')}</span>
+                          ) : (
+                            formatDistanceToNow(row.lastSeenMs, { addSuffix: true, locale: dateLocale })
+                          )}
                           {row.email ? ` · ${row.email}` : ''}
                         </p>
                       </div>
@@ -750,7 +742,7 @@ export default function LiveWorkspace({
               setDeliverTargets([]);
             }}
             onSuccess={(receipt) => {
-              if (receipt && receipt.ids.length > 0) offerUndo(receipt);
+              offerUndo(receipt, activeSession?.campaignId);
               const first = deliverTargets[0]?.uid;
               if (first) {
                 setFlashUid(first);

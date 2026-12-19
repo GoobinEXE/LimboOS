@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
-import { Maximize2 } from 'lucide-react';
+import { Maximize2, Send } from 'lucide-react';
 import { EASE_ENTER, EASE_EXIT } from '../lib/motion';
 import { IntelBase, VisualIntel, TextIntel, AudioIntel, MetaIntel, VideoIntel } from '../services/IntelEngine';
 import { analyticsTracker } from '../services/AnalyticsTracker';
@@ -15,6 +15,10 @@ interface EvidenceReaderProps {
   onClose: () => void;
   /** Abre a denúncia do item; a prévia do console não passa. */
   onReport?: () => void;
+  /** Abre a entrega de uma cópia a outro agente; ausente quando a mesa ou o item não permitem. */
+  onTransfer?: () => void;
+  /** Pedidos deste documento que esperam o mestre. */
+  transfersPending?: number;
 }
 
 /**
@@ -181,7 +185,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
  * - VIDEO  → Overlay de vídeo (upload / YouTube) para deck desktop e evidências
  * - META   → Exibe ícone e descrição de conquista/flag
  */
-export default function EvidenceReader({ evidence, onClose, onReport }: EvidenceReaderProps) {
+export default function EvidenceReader({ evidence, onClose, onReport, onTransfer, transfersPending = 0 }: EvidenceReaderProps) {
   const { t } = useTranslation('player');
   const [zoomOpen, setZoomOpen] = useState(false);
   useOverlay(true, onClose, { id: 'evidence-reader', allowZoom: true });
@@ -432,6 +436,23 @@ export default function EvidenceReader({ evidence, onClose, onReport }: Evidence
           </button>
         )}
       </div>
+      {onTransfer && (
+        <div className="relative z-30 mt-3 flex shrink-0 items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={onTransfer}
+            className="flex min-h-11 items-center gap-2 bg-current/10 px-4 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors duration-150 hover:bg-current/15 active:bg-current/25 focus-visible:outline-1 focus-visible:outline-current cursor-pointer"
+          >
+            <Send size={14} aria-hidden />
+            {t('transfer.action')}
+          </button>
+          {transfersPending > 0 && (
+            <span className="min-w-0 truncate text-right text-[10px] uppercase tracking-[0.1em] opacity-75">
+              {t('transfer.actionPending', { n: transfersPending })}
+            </span>
+          )}
+        </div>
+      )}
       {/* Footer with enriched metadata */}
       <div className={`mt-4 pt-3 border-t ${scheme.border}/30 text-[10px] opacity-75 flex justify-between gap-3 uppercase tracking-[0.15em] shrink-0`}>
         <span className="truncate">{t('evidence.sector', { chapter: evidence.metadata.chapter || t('unknown', { ns: 'common' }) })}</span>

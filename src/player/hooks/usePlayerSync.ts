@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useOnlineStatus } from '../../lib/connectivity';
 import { firebaseAnalytics } from '../../services/FirebaseAnalyticsService';
 import { analyticsTracker } from '../../services/AnalyticsTracker';
-import { playerSyncService, type PlayerSyncError } from '../../services/PlayerSyncService';
+import { playerSyncService, type PlayerSyncError, type TransferArrival } from '../../services/PlayerSyncService';
 import type { AppScreen } from '../../types/player';
 import type { Toast } from '../../components/ToastNotification';
 import type { PlayerAuthState } from './usePlayerAuth';
@@ -22,7 +22,8 @@ export function usePlayerServicesSync(
     PlayerAuthState,
     'playerData' | 'localStats' | 'setPlayerData' | 'setLocalStats' | 'setScreen' | 'setLimboStatus'
   >,
-  addToast: (toast: Omit<Toast, 'id'>) => void
+  addToast: (toast: Omit<Toast, 'id'>) => void,
+  onTransferReceived: (arrival: TransferArrival) => void
 ) {
   const { t } = useTranslation('player');
   const { playerData, localStats, setPlayerData, setLocalStats, setScreen, setLimboStatus } = auth;
@@ -91,6 +92,7 @@ export function usePlayerServicesSync(
             setSyncError(null);
             setSyncRetrying(false);
           },
+          onTransferReceived,
         }
       );
     };
@@ -104,7 +106,7 @@ export function usePlayerServicesSync(
       analyticsTracker.stopAll(true);
       playerSyncService.stopAll();
     };
-  }, [playerData?.activeCharacterId, addToast, setPlayerData, setLocalStats, setScreen, setLimboStatus]);
+  }, [playerData?.activeCharacterId, addToast, setPlayerData, setLocalStats, setScreen, setLimboStatus, onTransferReceived]);
 
   // Mantém o tracker com o playerData mais recente (unlocks via QR, sync remoto, etc.)
   useEffect(() => {

@@ -1,16 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { motion } from 'motion/react';
 import type { CharacterData, Group } from '../../types/player';
-import type { IntelGrantTarget } from '../../services/IntelService';
 import { userService } from '../../services/UserService';
 import { groupService } from '../../services/GroupService';
 import { activityLogger } from '../../services/ActivityLogger';
 import { resolveCampaignPlatform } from '../../data/campaigns';
 import { useAchievementCatalog } from '../../hooks/useAchievementCatalog';
-import IntelDistributionDrawer, { type DeliveryReceipt } from './IntelDistributionDrawer';
+import IntelDistributionDrawer, { type DeliveryReceipt, type IntelDeliveryTarget } from './IntelDistributionDrawer';
 import { achievementGrantDocId } from '../../services/AchievementManager';
-import { getDoc, doc } from 'firebase/firestore';
+import { collection, getDoc, getDocs, doc } from 'firebase/firestore';
 import { db } from '../../lib/firebase';
 
 export type { DeliveryReceipt };
@@ -18,8 +16,16 @@ import SmsDistributionDrawer, { type SmsTarget } from './SmsDistributionDrawer';
 import DeliverShell from './DeliverShell';
 import PushDeliverDrawer from './PushDeliverDrawer';
 import { useToast } from './ToastProvider';
-import { ADMIN_SPRING } from '../lib/motion';
+import { ACHIEVEMENT_TIER_LABELS } from '../lib/achievementLabels';
 import MIcon from './MIcon';
+import type { AssetPreview } from './assets/types';
+import { previewFromImage } from './assets/previews';
+import AssetCover from './assets/AssetCover';
+import AssetRow from './assets/AssetRow';
+import AssetThumb from './assets/AssetThumb';
+import AssetViewToggle, { useAssetView } from './assets/AssetViewToggle';
+import { useAssetLightbox } from './assets/AssetLightbox';
+import { useProgressiveList } from './assets/useProgressiveList';
 
 export type LiveDeliverKind = 'intel' | 'achievements' | 'sms' | 'video' | 'push';
 
@@ -66,17 +72,13 @@ export default function LiveDeliverDrawer({
     );
   }
   if (kind === 'intel' || kind === 'video') {
-    const grantTargets: IntelGrantTarget[] = targets.map((target) => ({
-      uid: target.uid,
-      characterId: target.characterId,
-    }));
     return (
-      <IntelDistributionDrawer
+      <LiveIntelDeliver
+        title={kindLabels[kind]}
+        targets={targets}
+        broadcastMode={kind === 'video'}
         onClose={onClose}
         onSuccess={onSuccess}
-        title={kindLabels[kind]}
-        targets={grantTargets}
-        broadcastMode={kind === 'video'}
       />
     );
   }
@@ -94,6 +96,66 @@ export default function LiveDeliverDrawer({
   return <LiveSmsDeliver targets={targets} missionId={missionId} onClose={onClose} onSuccess={onSuccess} />;
 }
 
+/** Intel e vídeo ao vivo: leva os nomes dos alvos e quantos deles já têm cada item. */
+function LiveIntelDeliver({
+  title,
+  targets,
+  broadcastMode,
+  onClose,
+  onSuccess,
+}: {
+  title: string;
+  targets: LiveDeliverTarget[];
+  broadcastMode: boolean;
+  onClose: () => void;
+  onSuccess: (receipt?: DeliveryReceipt) => void;
+}) {
+  const [ownedCountById, setOwnedCountById] = useState<Record<string, number>>({});
+  const grantTargets = useMemo<IntelDeliveryTarget[]>(
+    () =>
+      targets.map((target) => ({
+        uid: target.uid,
+        characterId: target.characterId,
+        label: target.character.codinome || target.label,
+      })),
+    [targets],
+  );
+  const targetsKey = targets.map((target) => `${target.uid}_${target.characterId}`).join('|');
+
+  useEffect(() => {
+    if (broadcastMode) return;
+    let alive = true;
+    // Leitura negada ou sem rede conta como "não tem": o item continua enviável
+    void Promise.all(
+      targets.map((target) =>
+        getDocs(collection(db, 'users', target.uid, 'characters', target.characterId, 'intel'))
+          .then((snap) => snap.docs.map((d) => d.id))
+          .catch(() => [] as string[]),
+      ),
+    ).then((lists) => {
+      if (!alive) return;
+      const counts: Record<string, number> = {};
+      for (const id of lists.flat()) counts[id] = (counts[id] ?? 0) + 1;
+      setOwnedCountById(counts);
+    });
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [targetsKey, broadcastMode]);
+
+  return (
+    <IntelDistributionDrawer
+      onClose={onClose}
+      onSuccess={onSuccess}
+      title={title}
+      targets={grantTargets}
+      ownedCountById={ownedCountById}
+      broadcastMode={broadcastMode}
+    />
+  );
+}
+
 function AchievementDeliverPane({
   targets,
   onClose,
@@ -109,6 +171,7 @@ function AchievementDeliverPane({
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [view, setView] = useAssetView('deliver-achievements');
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -120,6 +183,50 @@ function AchievementDeliverPane({
         (a.description || '').toLowerCase().includes(q)
     );
   }, [search, achievements]);
+  const previewById = useMemo(
+    () =>
+      new Map<string, AssetPreview>(
+        achievements.map((a) => [
+          a.id,
+          {
+            ...previewFromImage({
+              id: a.id,
+              title: a.title,
+              url: a.icon,
+              typeLabel: ACHIEVEMENT_TIER_LABELS[a.tier],
+              icon: 'military_tech',
+            }),
+            detail: a.description || undefined,
+            description: a.description || undefined,
+          },
+        ]),
+      ),
+    [achievements],
+  );
+  const previews = useMemo(
+    () => filtered.flatMap((a) => previewById.get(a.id) ?? []),
+    [filtered, previewById],
+  );
+  // Do catálogo inteiro: a busca pode esconder da lista a conquista já marcada
+  const picked = selectedId ? previewById.get(selectedId) : undefined;
+  const { visible: shown, sentinelRef } = useProgressiveList(previews, `${search}|${view}`);
+  const select = (id: string) => !loading && setSelectedId((cur) => (cur === id ? null : id));
+  const { openAsset, lightbox } = useAssetLightbox({
+    action: ({ id }) => {
+      const selected = selectedId === id;
+      return (
+        <button
+          type="button"
+          aria-pressed={selected}
+          onClick={() => select(id)}
+          className={`lmb-btn shrink-0 ${selected ? 'lmb-btn-solid' : 'lmb-btn-primary'}`}
+        >
+          {selected && <MIcon name="check" className="text-base" />}
+          {t(selected ? 'intel.dist.marked' : 'intel.dist.mark')}
+        </button>
+      );
+    },
+  });
 
   const handleGrant = async () => {
     if (!selectedId || targets.length === 0) return;
@@ -162,71 +269,70 @@ function AchievementDeliverPane({
 
   return (
     <DeliverShell title={t('deliver.kind.achievements')} targets={targets} onClose={loading ? undefined : onClose}>
-      <div className="px-6 py-3 border-b border-border-subtle">
+      <div className="flex items-center gap-3 border-b border-border-subtle px-4 py-3">
         <input
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('deliver.searchAchievement')}
-          className="w-full bg-black/50 px-4 py-2.5 text-[10px] font-display font-bold uppercase tracking-wider text-bone placeholder:text-ash-500 outline-none focus:bg-accent-10"
+          aria-label={t('deliver.searchAchievementLabel')}
+          placeholder={t('deliver.searchAchievementLabel')}
+          className="lmb-field min-w-0 flex-1"
         />
+        <AssetViewToggle value={view} onChange={setView} />
       </div>
-      <div className="flex-1 overflow-y-auto custom-scrollbar divide-y divide-white/5">
-        {filtered.map((a) => (
-          <button
-            key={a.id}
-            type="button"
-            onClick={() => setSelectedId(a.id)}
-            className={`w-full flex items-center gap-4 px-6 py-3 text-left transition-colors ${
-              selectedId === a.id ? 'bg-primary/10' : 'hover:bg-white/5'
-            }`}
-          >
-            <img src={a.icon} alt="" className="w-10 h-10 object-cover rounded-sm shrink-0" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[11px] font-display font-bold uppercase tracking-wider text-bone truncate">
-                {a.title}
-              </p>
-              <p className="text-[10px] font-mono text-ash-500 truncate mt-0.5">{a.id}</p>
-            </div>
-            {selectedId === a.id && (
-              <MIcon name="check_circle" className="text-primary text-lg" />
-            )}
-          </button>
-        ))}
+      <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-3 sm:p-4">
+        {view === 'cover' ? (
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {shown.map((preview) => (
+              <AssetCover
+                key={preview.id}
+                preview={preview}
+                selected={selectedId === preview.id}
+                onSelect={() => select(preview.id)}
+                onOpen={() => openAsset(previews, preview.id)}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            {shown.map((preview) => (
+              <AssetRow
+                key={preview.id}
+                single
+                preview={preview}
+                selected={selectedId === preview.id}
+                onSelect={() => select(preview.id)}
+                onOpen={() => openAsset(previews, preview.id)}
+              />
+            ))}
+          </div>
+        )}
+        <div ref={sentinelRef} aria-hidden />
         {filtered.length === 0 && (
-          <p className="p-12 text-center text-[10px] font-display font-bold uppercase tracking-wider text-ash-500">
-            {t('live.deliver.noAchievements')}
-          </p>
+          <p className="p-12 text-center text-[13px] text-ash-400">{t('live.deliver.noAchievements')}</p>
         )}
       </div>
-      <div className="p-4 border-t border-border-subtle bg-black/30 flex justify-end gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-subtle bg-surface-raised p-3 sm:px-4">
+        {picked && (
+          <div className="flex min-w-0 basis-full items-center gap-2.5 sm:flex-1 sm:basis-0">
+            <AssetThumb preview={picked} size="sm" onOpen={() => openAsset([picked], picked.id)} />
+            <p title={picked.title} className="truncate text-[13px] font-semibold text-bone">{picked.title}</p>
+          </div>
+        )}
+        <button type="button" disabled={loading} onClick={onClose} className="lmb-btn lmb-btn-ghost flex-1 sm:flex-none">
+          {t('common.cancel')}
+        </button>
         <button
           type="button"
-          disabled={loading}
-          onClick={onClose}
-          className="px-4 py-2 text-[10px] font-display font-bold uppercase tracking-wider text-ash-500 hover:text-bone"
-        >
-          {t('accounts.cancel')}
-        </button>
-        <motion.button
-          type="button"
           disabled={loading || !selectedId}
-          onClick={handleGrant}
-          whileTap={{ scale: 0.97 }}
-          animate={loading ? { scale: [1, 0.98, 1] } : { scale: 1 }}
-          transition={loading ? { repeat: Infinity, duration: 0.8 } : ADMIN_SPRING}
-          className="px-5 py-2 bg-primary text-black text-[10px] font-display font-black uppercase tracking-wider disabled:opacity-30 flex items-center gap-2"
+          onClick={() => void handleGrant()}
+          className="lmb-btn lmb-btn-solid flex-2 sm:flex-none"
         >
-          {loading ? (
-            <>
-              <MIcon name="progress_activity" className="text-sm animate-spin" />
-              {t('live.deliver.awarding')}
-            </>
-          ) : (
-            t('live.deliver.awardTo', { n: targets.length })
-          )}
-        </motion.button>
+          {loading && <MIcon name="progress_activity" className="text-base motion-safe:animate-spin" />}
+          {loading ? t('live.deliver.awarding') : t('live.deliver.awardTo', { n: targets.length })}
+        </button>
       </div>
+      {lightbox}
     </DeliverShell>
   );
 }

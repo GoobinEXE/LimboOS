@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { SPRING_SNAP } from '../../../lib/motion';
@@ -24,6 +24,13 @@ import type { Selection } from '../../hooks/useSelection';
 import type { IntelSortKey } from '../../hooks/useIntelCatalog';
 import MIcon from '../MIcon';
 import { useAdminScope } from '../../context/AdminScopeContext';
+import { previewFromCatalog } from '../assets/previews';
+import AssetCover from '../assets/AssetCover';
+import AssetThumb from '../assets/AssetThumb';
+import AssetAudioButton from '../assets/AssetAudioButton';
+import AssetViewToggle, { useAssetView } from '../assets/AssetViewToggle';
+import { useAssetLightbox } from '../assets/AssetLightbox';
+import { useProgressiveList } from '../assets/useProgressiveList';
 
 interface IntelCatalogPaneProps {
   items: IntelItem[];
@@ -51,7 +58,6 @@ interface IntelCatalogPaneProps {
   onBulkLink: (items: IntelItem[], campaignId: string | null) => void;
   onDeleteFile: (item: IntelItem) => void;
   onQr: (item: IntelItem) => void;
-  onPlayAudio: (item: IntelItem) => void;
 }
 
 export default function IntelCatalogPane({
@@ -79,7 +85,6 @@ export default function IntelCatalogPane({
   onBulkLink,
   onDeleteFile,
   onQr,
-  onPlayAudio,
 }: IntelCatalogPaneProps) {
   const { t } = useTranslation('admin');
   const { isCoGm } = useAdminScope();
@@ -93,6 +98,17 @@ export default function IntelCatalogPane({
     { value: 'type', label: t('list.sort.type', { defaultValue: 'Tipo' }) },
     { value: 'id', label: t('list.sort.id', { defaultValue: 'ID' }) },
   ];
+  const [view, setView] = useAssetView('intel-catalog');
+  const { openAsset, lightbox } = useAssetLightbox();
+  const previews = useMemo(
+    () => items.map((item) => previewFromCatalog(item, mediaAssetMap[item.id])),
+    [items, mediaAssetMap],
+  );
+  const previewById = useMemo(() => new Map(previews.map((p) => [p.id, p])), [previews]);
+  const { visible: shown, sentinelRef } = useProgressiveList(
+    items,
+    `${search}|${filterType}|${statusFilter}|${campaignScope}|${sortKey}|${view}`,
+  );
   const linkableCampaigns = campaigns.filter((c) => c.status !== 'Arquivada');
 
   useEffect(() => {
@@ -100,6 +116,18 @@ export default function IntelCatalogPane({
     const el = rowRefs.current[focusedId];
     el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [focusedId, items]);
+
+  const actionsFor = (item: IntelItem) => (
+    <>
+      <IconBtn icon="qr_code_2" title="QR" onClick={() => onQr(item)} />
+      <IconBtn icon="edit_note" title={t('intel.catalog.edit')} onClick={() => onEdit(item)} />
+      <IconBtn icon="content_copy" title={t('intel.catalog.duplicate', { defaultValue: 'Duplicar' })} onClick={() => onDuplicate(item)} />
+      {mediaAssetMap[item.id]?.storagePath && (
+        <IconBtn icon="folder_delete" title={t('intel.catalog.removeFile')} onClick={() => onDeleteFile(item)} tone="amber" />
+      )}
+      <IconBtn icon="delete" title={t('jukebox.removeAction')} onClick={() => onDelete(item)} tone="red" />
+    </>
+  );
 
   return (
     <motion.aside
@@ -143,7 +171,10 @@ export default function IntelCatalogPane({
             </button>
           ))}
         </div>
-        <SortSelect value={sortKey} onChange={onSortKey} options={sortOptions} />
+        <div className="flex items-center gap-2">
+          <SortSelect value={sortKey} onChange={onSortKey} options={sortOptions} className="flex-1" />
+          <AssetViewToggle value={view} onChange={setView} />
+        </div>
         <div className="relative group">
           <MIcon name="search" className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ash-500 text-sm group-focus-within:text-primary" />
           <input
@@ -241,9 +272,51 @@ export default function IntelCatalogPane({
             >
               {t('intel.catalog.empty')}
             </motion.div>
+          ) : view === 'cover' ? (
+            <motion.div key="covers" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2 p-2">
+              {shown.map((item) => {
+                const preview = previewById.get(item.id) ?? previewFromCatalog(item, mediaAssetMap[item.id]);
+                const catalogStatus = getIntelCatalogStatus(item, mediaAssetMap[item.id]);
+                const campaignName =
+                  item.campaignId && campaignScope === 'all'
+                    ? campaigns.find((c) => c.id === item.campaignId)?.name || item.campaignId
+                    : null;
+                return (
+                  <div
+                    key={item.id}
+                    ref={(el) => {
+                      rowRefs.current[item.id] = el;
+                    }}
+                    className="flex min-w-0"
+                  >
+                    <AssetCover
+                      preview={preview}
+                      selected={selection.isSelected(item.id)}
+                      onSelect={() => selection.toggle(item.id)}
+                      onOpen={() => openAsset(previews, item.id)}
+                      className={`w-full ${focusedId === item.id ? 'shadow-[inset_0_-2px_0_0_var(--color-accent)]' : ''}`}
+                      badge={
+                        catalogStatus === 'catalogued' ? undefined : (
+                          <span className={`block truncate rounded-inset bg-black/75! px-1.5 py-1 text-[11px] font-semibold leading-tight ${intelCatalogStatusClass(catalogStatus)}`}>
+                            {intelCatalogStatusLabel(catalogStatus)}
+                          </span>
+                        )
+                      }
+                      footer={
+                        <>
+                          {campaignName && <p title={campaignName} className="truncate text-[11px] text-primary/80">{campaignName}</p>}
+                          <div className="-mx-1 flex justify-between">{actionsFor(item)}</div>
+                        </>
+                      }
+                    />
+                  </div>
+                );
+              })}
+            </motion.div>
           ) : (
-            items.map((item, index) => {
+            shown.map((item, index) => {
               const asset = mediaAssetMap[item.id];
+              const preview = previewById.get(item.id) ?? previewFromCatalog(item, asset);
               const catalogStatus = getIntelCatalogStatus(item, asset);
               const isOrphan = catalogStatus === 'orphan';
               const focused = focusedId === item.id;
@@ -272,7 +345,7 @@ export default function IntelCatalogPane({
                       aria-label={item.title}
                       className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-primary"
                     />
-                    <MIcon name={INTEL_TYPE_OPTIONS.find((t) => t.value === item.type)?.icon || 'description'} className=" text-base text-ash-500 group-hover:text-primary mt-0.5" />
+                    <AssetThumb preview={preview} size="md" onOpen={() => openAsset(previews, item.id)} />
                     <div className="min-w-0 flex-1">
                       <p className="text-[11px] font-display font-bold text-bone uppercase tracking-wide truncate">
                         {item.title}
@@ -313,24 +386,20 @@ export default function IntelCatalogPane({
                       )}
                     </div>
                   </div>
-                  <div className="flex justify-end gap-0.5 mt-2 opacity-70 group-hover:opacity-100">
-                    {item.type === 'AUDIO' && item.mediaUrl && (
-                      <IconBtn icon="play_arrow" title={t('intel.catalog.preview')} onClick={() => onPlayAudio(item)} />
-                    )}
-                    <IconBtn icon="qr_code_2" title="QR" onClick={() => onQr(item)} />
-                    <IconBtn icon="edit_note" title={t('intel.catalog.edit')} onClick={() => onEdit(item)} />
-                    <IconBtn icon="content_copy" title={t('intel.catalog.duplicate', { defaultValue: 'Duplicar' })} onClick={() => onDuplicate(item)} />
-                    {asset?.storagePath && (
-                      <IconBtn icon="folder_delete" title={t('intel.catalog.removeFile')} onClick={() => onDeleteFile(item)} tone="amber" />
-                    )}
-                    <IconBtn icon="delete" title={t('jukebox.removeAction')} onClick={() => onDelete(item)} tone="red" />
+                  <div className="flex items-center justify-end gap-0.5 mt-2">
+                    <span className="mr-auto">
+                      <AssetAudioButton preview={preview} />
+                    </span>
+                    {actionsFor(item)}
                   </div>
                 </motion.div>
               );
             })
           )}
         </AnimatePresence>
+        <div ref={sentinelRef} aria-hidden />
       </div>
+      {lightbox}
     </motion.aside>
   );
 }
@@ -356,6 +425,7 @@ function IconBtn({
     <button
       type="button"
       title={title}
+      aria-label={title}
       onClick={onClick}
       className={`p-1.5 text-ash-500 rounded-sm transition text-base ${toneClass}`}
     ><MIcon name={icon} /></button>

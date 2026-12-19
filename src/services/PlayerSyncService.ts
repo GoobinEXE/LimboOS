@@ -68,11 +68,19 @@ export interface PlayerSyncError {
   at: number;
 }
 
+/** Documento que outro agente entregou (`source: 'transfer'` no registro de intel). */
+export interface TransferArrival {
+  intelId: string;
+  fromCodinome: string;
+}
+
 export interface PlayerSyncCallbacks {
   /** Um listener encerrou com erro; o Firestore não o reabre sozinho. */
   onError?: (error: PlayerSyncError) => void;
   /** Um snapshot chegou com sucesso; limpa o aviso de erro. */
   onHealthy?: () => void;
+  /** Chegou cópia de outro agente com a sessão aberta; o que já estava no inventário não conta. */
+  onTransferReceived?: (arrival: TransferArrival) => void;
 }
 
 export class PlayerSyncService {
@@ -121,6 +129,7 @@ export class PlayerSyncService {
     // 1. Intel Listener — reads the unified 'intel' subcollection.
 
     let latestIntelIds: string[] = [];
+    let intelLoaded = false;
 
     const emitIntelUpdate = () => {
       onPlayerDataUpdate({
@@ -133,6 +142,17 @@ export class PlayerSyncService {
         reportHealthy();
         latestIntelIds = snapshot.docs.map((d) => d.id).sort();
         emitIntelUpdate();
+        if (intelLoaded) {
+          for (const change of snapshot.docChanges()) {
+            const data = change.doc.data();
+            if (change.type !== 'added' || data.source !== 'transfer') continue;
+            callbacks.onTransferReceived?.({
+              intelId: change.doc.id,
+              fromCodinome: typeof data.fromCodinome === 'string' ? data.fromCodinome : '',
+            });
+          }
+        }
+        intelLoaded = true;
       },
       (error) => reportError('intel', error)
     );

@@ -25,6 +25,13 @@ import { resolveCampaignPlatform } from '../../data/campaigns';
 import { extractSpotifyEmbedUrl, isValidSpotifyPlaylistInput } from '../../lib/spotify';
 import { getScopedDocs } from '../../lib/tenantScope';
 import MIcon from './MIcon';
+import type { AssetPreview } from './assets/types';
+import { previewFromIntel, previewFromMediaAsset } from './assets/previews';
+import { useRemoteIntelAssets } from '../hooks/useRemoteIntelAssets';
+import AssetThumb from './assets/AssetThumb';
+import AssetCover from './assets/AssetCover';
+import AssetViewToggle, { useAssetView } from './assets/AssetViewToggle';
+import { useAssetLightbox } from './assets/AssetLightbox';
 
 interface AgentDossierViewProps {
   uid: string;
@@ -66,6 +73,9 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
   []);
 
   const { showConfirm, modal } = useModal();
+  const remoteAssets = useRemoteIntelAssets((details?.intel ?? []).map((i) => i.id));
+  const [inventoryView, setInventoryView] = useAssetView('dossier-inventory');
+  const { openAsset, lightbox } = useAssetLightbox();
   const { achievements } = useAchievementCatalog();
 
   useEffect(() => {
@@ -189,7 +199,11 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
   };
 
   const handleRemoveIntel = async (intelId: string) => {
-    const ok = await showConfirm(t('dossier.removeItemTitle'), t('dossier.removeItemBody'), t('jukebox.removeAction'));
+    const ok = await showConfirm(
+      t('dossier.removeItemTitle'),
+      t('dossier.removeItemBodyNamed', { title: intelTitleLabel(intelId, allAudios) }),
+      t('jukebox.removeAction')
+    );
     if (!ok) return;
     await intelService.revokeIntel(uid, character.id, intelId);
     activityLogger.logAdmin('mestre', 'inventory_remove', `Removeu intel ${intelId} de ${character.codinome}`, { uid, charId: character.id, intelId });
@@ -503,55 +517,88 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
                    <div className="w-1.5 h-1.5 rounded-full bg-primary animate-led" />
                    <h3 className="text-[11px] font-black text-bone uppercase tracking-[0.12em]">{t('dossier.evidenceVault')}</h3>
                 </div>
-                <span className="text-[10px] font-bold text-ash-500 uppercase tracking-wider">{t('dossier.totalRecords')} {details?.intel.length}</span>
+                <div className="flex items-center gap-4">
+                  <span className="text-[10px] font-bold text-ash-500 uppercase tracking-wider">{t('dossier.totalRecords')} {details?.intel.length}</span>
+                  <AssetViewToggle value={inventoryView} onChange={setInventoryView} />
+                </div>
              </div>
 
-             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {details?.intel.map(item => {
-                  const intel = intelRegistry.get(item.id);
-                  const label = intelTitleLabel(item.id, allAudios);
-                  const type = intel ? intel.type : 'AUDIO';
-                  const plays = details?.playCounts.find(pc => pc.tapeId === item.id)?.count || 0;
-                  return (
-                    <div key={item.id} className="group relative bg-seam p-6 transition rounded-card shadow-panel overflow-hidden active:scale-98 hover:bg-accent-10">
-                       <div className="absolute top-0 right-0 w-10 h-10 bg-primary/5 rotate-45 translate-x-5 -translate-y-5 border-b border-primary/10" />
-                       <div className="flex items-start justify-between mb-4">
-                          <div className={`p-3 rounded-sm bg-black text-xs transition group-hover:bg-accent-10${
-                            type === 'AUDIO' ? 'text-amber-500' :
-                            type === 'VISUAL' ? 'text-tube-500' :
-                            type === 'TEXT' ? 'text-phosphor-500' : 'text-primary'
-                          }`}>
-                             <MIcon name={type === 'AUDIO' ? 'album' : 
-                                type === 'VISUAL' ? 'photo_library' : 
-                                type === 'TEXT' ? 'description' : 'shield'} className="text-[20px]" />
+             {(() => {
+                const rows = (details?.intel ?? []).map((item) => {
+                  const known = intelRegistry.get(item.id);
+                  const remote = remoteAssets[item.id];
+                  const preview: AssetPreview = known
+                    ? previewFromIntel(known)
+                    : remote
+                    ? previewFromMediaAsset(remote)
+                    : {
+                        id: item.id,
+                        title: intelTitleLabel(item.id, allAudios),
+                        kind: 'file',
+                        icon: 'description',
+                        typeLabel: t('entity.intelUnknown'),
+                      };
+                  return { item, preview };
+                });
+                if (rows.length === 0) return null;
+                const previews = rows.map((r) => r.preview);
+                return (
+                  <div
+                    className={
+                      inventoryView === 'cover'
+                        ? 'grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-4 mb-6'
+                        : 'flex flex-col gap-2 mb-6'
+                    }
+                  >
+                    {rows.map(({ item, preview }) => {
+                      const plays = details?.playCounts.find((pc) => pc.tapeId === item.id)?.count || 0;
+                      const remove = (
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveIntel(item.id)}
+                          aria-label={t('dossier.removeItemNamed', { title: preview.title })}
+                          className="p-1.5 min-w-9 min-h-9 inline-flex items-center justify-center text-ash-500 hover:text-red-500 hover:bg-red-500/10 rounded-sm transition"
+                        >
+                          <MIcon name="delete" className="text-sm" />
+                        </button>
+                      );
+                      if (inventoryView === 'cover') {
+                        return (
+                          <AssetCover
+                            key={item.id}
+                            preview={preview}
+                            footer={
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-black text-amber-500 uppercase tracking-tighter">
+                                  {plays > 0 ? `Plays: ${plays}` : ''}
+                                </span>
+                                {remove}
+                              </div>
+                            }
+                            onOpen={() => openAsset(previews, item.id)}
+                          />
+                        );
+                      }
+                      return (
+                        <div key={item.id} className="flex items-center gap-3 bg-seam p-2 rounded-card transition hover:bg-accent-10">
+                          <AssetThumb preview={preview} size="md" onOpen={() => openAsset(previews, item.id)} />
+                          <div className="min-w-0 flex-1">
+                            <h4 className="text-[12px] font-black text-bone uppercase truncate">{preview.title}</h4>
+                            <p className="font-mono text-[10px] text-ash-500 font-bold uppercase truncate">
+                              {preview.typeLabel}{plays > 0 ? ` · Plays: ${plays}` : ''}
+                            </p>
                           </div>
-                          <div className="flex items-center gap-2">
-                            {plays > 0 && (
-                               <div className="bg-black/60 px-2 py-1 rounded-sm flex items-center gap-1.5">
-                                 <div className="w-1 h-1 bg-amber-500 rounded-full animate-led" />
-                                 <span className="text-[10px] font-black text-amber-500 uppercase tracking-tighter">Plays: {plays}</span>
-                               </div>
-                            )}
-                            <button 
-                              onClick={() => handleRemoveIntel(item.id)}
-                              className="p-1.5 text-ash-800 pointer-coarse:text-ash-500 hover:text-red-500 hover:bg-red-500/10 rounded-sm transition"
-                            >
-                              <MIcon name="delete" className="text-sm" />
-                            </button>
-                          </div>
-                       </div>
-                       <h4 className="text-[12px] font-black text-bone uppercase truncate mb-1 group-hover:text-primary transition-colors">{label}</h4>
-                       <p className="font-mono text-[10px] text-ash-500 font-bold uppercase truncate mb-4">ID: {item.id}</p>
-                       <div className="flex justify-between items-center text-[10px] font-black text-ash-500 uppercase tracking-wider border-t border-border-subtle pt-4">
-                          <span className="truncate max-w-[120px]">{intel?.metadata?.npc || allAudios.find((a) => a.id === item.id)?.artist || t('common.system')}</span>
-                          <span className="text-primary/40">LVL_{intel?.level || 1}</span>
-                       </div>
-                    </div>
-                  );
-                })}
+                          {remove}
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+             })()}
 
+             <div>
                 {details?.intel.length === 0 && (
-                  <div className="col-span-full p-32 text-center rounded-panel text-ash-500 flex flex-col items-center justify-center">
+                  <div className="p-32 text-center rounded-panel text-ash-500 flex flex-col items-center justify-center">
                     <MIcon name="folder_off" className="text-6xl mb-4 text-ash-700" />
                     <p className="text-[12px] font-black uppercase tracking-[0.12em]">{t('dossier.inventoryIdle')}</p>
                   </div>
@@ -604,6 +651,7 @@ export default function AgentDossierView({ uid, character, masterAccount, onClos
         )}
 
         {modal}
+      {lightbox}
       </motion.div>
     </div>
     </OverlayPortal>

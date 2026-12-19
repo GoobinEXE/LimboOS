@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'motion/react';
 import { Info, LogOut } from 'lucide-react';
@@ -16,6 +17,9 @@ interface AdminNavDrawerProps {
   playAsAgentHref: string;
   onPlayAsAgent: (e: React.MouseEvent<HTMLAnchorElement>) => void;
   onLogout: () => void;
+  /** Pedidos de entrega entre jogadores à espera do mestre, em todas as mesas. */
+  pendingTransfers?: number;
+  pendingTransfersHref?: string;
 }
 
 const ITEM =
@@ -32,6 +36,8 @@ export default function AdminNavDrawer({
   playAsAgentHref,
   onPlayAsAgent,
   onLogout,
+  pendingTransfers = 0,
+  pendingTransfersHref,
 }: AdminNavDrawerProps) {
   const { t } = useTranslation('admin');
   const { t: tCommon } = useTranslation('common');
@@ -80,6 +86,12 @@ export default function AdminNavDrawer({
                 </div>
 
                 <div className="flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+                  {pendingTransfers > 0 && pendingTransfersHref && (
+                    <Link to={pendingTransfersHref} onClick={onClose} className={`${ITEM} bg-accent-10 text-primary`}>
+                      <MIcon name="swap_horiz" className="text-[20px]" />
+                      {t('table.transfers.waiting', { count: pendingTransfers })}
+                    </Link>
+                  )}
                   <a
                     href={playAsAgentHref}
                     onClick={(e) => {

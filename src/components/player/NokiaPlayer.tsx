@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE_OUT } from '../../lib/motion';
 import { IntelBase, AudioIntel, VideoIntel } from '../../services/IntelEngine';
+import IntelThumb from './IntelThumb';
+import { isTransferable } from '../transfer/isTransferable';
 import NokiaVideoSurface, { NokiaVideoSurfaceHandle } from './NokiaVideoSurface';
 import { audioEngine } from '../../services/AudioEngine';
 import { useLandscapeLayout } from '../../player/hooks/useLandscapeLayout';
@@ -12,6 +14,7 @@ import type { WalkmanStatus, CharacterData, Group } from '../../types/player';
 import { groupService } from '../../services/GroupService';
 import { pushService } from '../../services/PushService';
 import { analyticsTracker } from '../../services/AnalyticsTracker';
+import { whenScopeReady } from '../../player/lib/whenScopeReady';
 import { AGENT_KEYS, readAgentValue, writeAgentValue, removeAgentValue, type AgentRef } from '../../player/lib/agentPersistence';
 
 // Lazy loaded scanner to keep bundle optimized
@@ -32,6 +35,11 @@ const PixelIcon = {
   Rewind: () => (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
       <path d="M10 2h2v10h-2V2zM2 6h2v2H2V6zm2-2h2v2H4V4zm2-2h2v2H6V2zm0 8h2v2H6v-2zm-2-2h2v2H4V8z" />
+    </svg>
+  ),
+  Send: () => (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill="currentColor">
+      <path d="M1 6h8v2H1V6zm6-4h2v2H7V2zm2 2h2v2H9V4zm0 2h4v2H9V6zm0 2h2v2H9V8zm-2 2h2v2H7v-2z" />
     </svg>
   ),
   Close: () => (
@@ -89,6 +97,8 @@ interface NokiaPlayerProps {
   intelItems: IntelBase[];
   currentIntelId: string | null;
   onIntelSelect: (intel: IntelBase) => void;
+  /** Abre a entrega de uma cópia a outro agente; ausente quando a mesa não permite. */
+  onTransfer?: (intel: IntelBase) => void;
   onRewind: () => void;
   onVideoEnded: () => void;
   onEject: () => void;
@@ -106,6 +116,9 @@ interface NokiaPlayerProps {
   activeCharacter?: CharacterData;
   characterId?: string;
   uid?: string;
+  /** Mesas do agente, já assinadas pela sessão. */
+  groups: Group[];
+  groupsLoaded: boolean;
   onUpdatePhoneNumber?: (phoneNumber: string) => void;
 }
 
@@ -179,6 +192,7 @@ export default function NokiaPlayer({
   intelItems,
   currentIntelId,
   onIntelSelect,
+  onTransfer,
   onRewind,
   onVideoEnded,
   onEject,
@@ -196,6 +210,8 @@ export default function NokiaPlayer({
   activeCharacter,
   characterId: characterIdProp,
   uid,
+  groups: userGroups,
+  groupsLoaded,
   onUpdatePhoneNumber,
 }: NokiaPlayerProps) {
   const { t } = useTranslation('player');
@@ -236,8 +252,6 @@ export default function NokiaPlayer({
     else removeAgentValue(agentRef, AGENT_KEYS.nokiaConv, 'session');
   }, [activeConversationId, agentRef]);
 
-  const [userGroups, setUserGroups] = useState<Group[]>([]);
-  const [groupsLoaded, setGroupsLoaded] = useState(false);
   const [groupMessages, setGroupMessages] = useState<any[]>([]);
   const [newMessageText, setNewMessageText] = useState('');
   const intelListRef = useRef<HTMLDivElement | null>(null);
@@ -265,6 +279,7 @@ export default function NokiaPlayer({
   }, [activeConversationId, markConversationRead]);
 
   const resolvedCharacterId = characterIdProp || activeCharacter?.id;
+  const workspaceId = activeCharacter?.workspaceId;
 
   // Contatos bloqueados somem da caixa de entrada só para esta conta.
   const [blockedContacts, setBlockedContacts] = useState<ReadonlySet<string>>(() => new Set());
@@ -354,41 +369,23 @@ export default function NokiaPlayer({
     });
   }, [groupMessages, activeCharacter, resolvedCharacterId, blockedContacts, t]);
 
-  // Subscribe to character's groups
-  useEffect(() => {
-    if (!resolvedCharacterId) {
-      setUserGroups([]);
-      setGroupsLoaded(false);
-      return;
-    }
-    setGroupsLoaded(false);
-    const unsub = groupService.subscribeToGroupsForCharacter(
-      resolvedCharacterId,
-      (groups) => {
-        setUserGroups(groups);
-        setGroupsLoaded(true);
-      },
-      uid
-    );
-    return unsub;
-  }, [resolvedCharacterId, uid]);
-
   // Subscribe to messages from all groups (paridade com mobile)
   useEffect(() => {
     const groupIds = userGroups.map(g => g.id);
-    if (groupIds.length === 0) {
+    if (groupIds.length === 0 || !workspaceId) {
       setGroupMessages([]);
       return;
     }
-    const unsub = groupService.subscribeToMessagesForGroups(groupIds, msgs => {
-      setGroupMessages(msgs);
-      // Primeira fala recebida (NPC ou outro agente) é o momento de pedir push (P06).
-      if (resolvedCharacterId && msgs.some(m => m.senderId !== resolvedCharacterId)) {
-        pushService.markPushMoment();
-      }
-    });
-    return unsub;
-  }, [userGroups, resolvedCharacterId]);
+    return whenScopeReady(workspaceId, () =>
+      groupService.subscribeToMessagesForGroups(groupIds, msgs => {
+        setGroupMessages(msgs);
+        // Primeira fala recebida (NPC ou outro agente) é o momento de pedir push (P06).
+        if (resolvedCharacterId && msgs.some(m => m.senderId !== resolvedCharacterId)) {
+          pushService.markPushMoment();
+        }
+      }),
+    );
+  }, [userGroups, resolvedCharacterId, workspaceId]);
 
   const scrollMessagesToBottom = useCallback((force = false) => {
     const container = messagesContainerRef.current;
@@ -574,6 +571,11 @@ export default function NokiaPlayer({
   const handleItemTap = (item: IntelBase) => {
     getSfx().playConfirm();
     onIntelSelect(item);
+  };
+
+  const handleTransferTap = (item: IntelBase) => {
+    getSfx().playBeep();
+    onTransfer?.(item);
   };
 
   const handlePlayToggle = () => {
@@ -1267,40 +1269,59 @@ export default function NokiaPlayer({
                     const videoFormat = isVideo && item instanceof VideoIntel ? item.format : null;
 
                     return (
-                      // div com papel de botão: o tema LCD reescreve <button> com !important
-                      <div
-                        key={item.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => handleItemTap(item)}
-                        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleItemTap(item); } }}
-                        aria-current={isCurrent ? 'true' : undefined}
-                        className={`text-[12px] py-2 px-3 cursor-pointer flex items-center gap-3 font-bold transition border-2 shadow-[1px_1px_0px_#111e14] active:translate-y-[1px] active:shadow-none ${
-                          isCurrent
-                            ? 'bg-lcd-ink text-lcd-paper border-lcd-ink'
-                            : 'bg-lcd-paper text-lcd-ink border-lcd-ink hover:bg-lcd-ink/5'
-                        }`}
-                      >
-                        <div className="shrink-0 scale-90">
-                          {isAudio ? <PixelIcon.Audio /> : isVideo ? (videoFormat === 'DVD' ? <PixelIcon.DVD /> : <PixelIcon.VHS />) : <PixelIcon.Doc />}
-                        </div>
-                        <div className="flex flex-col min-w-0 flex-1">
-                          <span className="truncate uppercase tracking-tight">{item.title}</span>
-                          {isVideo && videoFormat && (
-                            <span className="text-[8px] opacity-60 uppercase tracking-widest">{videoFormat}</span>
+                      <div key={item.id} className="flex items-stretch gap-1.5">
+                        {/* div com papel de botão: o tema LCD reescreve <button> com !important */}
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => handleItemTap(item)}
+                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleItemTap(item); } }}
+                          aria-current={isCurrent ? 'true' : undefined}
+                          className={`flex-1 min-w-0 text-[12px] py-2 px-3 cursor-pointer flex items-center gap-3 font-bold transition border-2 shadow-[1px_1px_0px_#111e14] active:translate-y-[1px] active:shadow-none ${
+                            isCurrent
+                              ? 'bg-lcd-ink text-lcd-paper border-lcd-ink'
+                              : 'bg-lcd-paper text-lcd-ink border-lcd-ink hover:bg-lcd-ink/5'
+                          }`}
+                        >
+                          <div className="shrink-0 scale-90">
+                            {isAudio ? <PixelIcon.Audio /> : isVideo ? (videoFormat === 'DVD' ? <PixelIcon.DVD /> : <PixelIcon.VHS />) : (
+                              <IntelThumb
+                                intel={item}
+                                fallback={<PixelIcon.Doc />}
+                                className="w-8 h-8 border border-lcd-ink grayscale contrast-150"
+                              />
+                            )}
+                          </div>
+                          <div className="flex flex-col min-w-0 flex-1">
+                            <span className="truncate uppercase tracking-tight">{item.title}</span>
+                            {isVideo && videoFormat && (
+                              <span className="text-[8px] opacity-60 uppercase tracking-widest">{videoFormat}</span>
+                            )}
+                          </div>
+                          {isCurrent && (
+                            <div className="ml-auto shrink-0 flex items-center gap-1">
+                              {isPlaying ? (
+                                <div className="flex gap-[1px]">
+                                  {[1, 2, 3].map(i => (
+                                    <div key={i} className={`w-1 h-3 bg-current animate-led`} style={{ animationDelay: `${i * 0.2}s` }} />
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-[10px]">&gt;&gt;</span>
+                              )}
+                            </div>
                           )}
                         </div>
-                        {isCurrent && (
-                          <div className="ml-auto shrink-0 flex items-center gap-1">
-                            {isPlaying ? (
-                              <div className="flex gap-[1px]">
-                                {[1, 2, 3].map(i => (
-                                  <div key={i} className={`w-1 h-3 bg-current animate-led`} style={{ animationDelay: `${i * 0.2}s` }} />
-                                ))}
-                              </div>
-                            ) : (
-                              <span className="text-[10px]">&gt;&gt;</span>
-                            )}
+                        {onTransfer && isTransferable(item) && (
+                          <div
+                            role="button"
+                            tabIndex={0}
+                            aria-label={t('transfer.actionAria', { title: item.title })}
+                            onClick={() => handleTransferTap(item)}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleTransferTap(item); } }}
+                            className="flex min-h-11 w-11 shrink-0 cursor-pointer items-center justify-center border-2 border-lcd-ink bg-lcd-paper text-lcd-ink shadow-[1px_1px_0px_#111e14] transition hover:bg-lcd-ink/5 active:translate-y-[1px] active:shadow-none"
+                          >
+                            <PixelIcon.Send />
                           </div>
                         )}
                       </div>

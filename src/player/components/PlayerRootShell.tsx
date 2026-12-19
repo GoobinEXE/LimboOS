@@ -1,16 +1,19 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence } from 'motion/react';
 import { useSwipeable } from 'react-swipeable';
 import { useTranslation } from 'react-i18next';
 import ToastNotification from '../../components/ToastNotification';
 import RetroLoading from '../../components/player/RetroLoading';
+import { isTransferable } from '../../components/transfer/isTransferable';
 import { isNative } from '../../lib/native/platform';
 import { useOnlineStatus } from '../../lib/connectivity';
-import { AudioIntel } from '../../services/IntelEngine';
+import { transferPolicyOf } from '../../lib/tableSettings';
+import { AudioIntel, type IntelBase } from '../../services/IntelEngine';
 import type { SafetyTarget } from '../../services/SafetyService';
 
 const EvidenceReader = React.lazy(() => import('../../components/EvidenceReader'));
 const SafetyDialog = React.lazy(() => import('../../components/safety/SafetyDialog'));
+const TransferDialog = React.lazy(() => import('../../components/transfer/TransferDialog'));
 const PushPermissionPrompt = React.lazy(() => import('../../components/campaign/PushPermissionPrompt'));
 import NokiaSessionLayout from './NokiaSessionLayout';
 import PlayerScreenRouter from './PlayerScreenRouter';
@@ -38,6 +41,9 @@ export default function PlayerRootShell() {
     exitMiniApp,
     openOverlay,
     closeOverlay,
+    tables,
+    sentTransfers,
+    device,
     syncError,
     syncRetrying,
     retrySync,
@@ -48,6 +54,20 @@ export default function PlayerRootShell() {
 
   const [reportTarget, setReportTarget] = useState<SafetyTarget | null>(null);
   const wsId = playerData?.character.workspaceId;
+
+  // Entrega a outro agente, pelo leitor ou pela lista do aparelho: só com mesa na missão
+  // ativa e para item da biblioteca que o agente tem.
+  const evidenceId = playback.activeEvidence?.id;
+  const [transferItem, setTransferItem] = useState<IntelBase | null>(null);
+  const transferTables = useMemo(() => tables.filter((table) => transferPolicyOf(table) !== 'off'), [tables]);
+  const characterId = playerData?.activeCharacterId;
+  const campaignId = playerData?.character?.campaignId;
+  // Outro documento, outro agente ou outra tela: a entrega aberta perde o assunto.
+  useEffect(() => setTransferItem(null), [evidenceId, characterId, screen]);
+  const tableTransfers = Boolean(wsId && characterId && campaignId) && transferTables.length > 0;
+  const canTransfer = (intel: IntelBase) =>
+    tableTransfers && isTransferable(intel) && Boolean(playerData?.unlockedIntelIds?.includes(intel.id));
+  const listTransfer = tableTransfers ? setTransferItem : undefined;
 
   const closeEvidence = useCallback(() => {
     if (playback.activeEvidence) playback.setActiveEvidence(null);
@@ -124,7 +144,7 @@ export default function PlayerRootShell() {
         <div className="absolute inset-0 bg-[#0a0f0c] z-0" aria-hidden />
       )}
 
-      {showNokiaShell && playerData ? <NokiaSessionLayout /> : <PlayerScreenRouter />}
+      {showNokiaShell && playerData ? <NokiaSessionLayout onTransfer={listTransfer} /> : <PlayerScreenRouter onTransfer={listTransfer} />}
 
       <AnimatePresence>
         {playback.activeEvidence && (
@@ -136,6 +156,27 @@ export default function PlayerRootShell() {
                 const { id, title } = playback.activeEvidence!;
                 setReportTarget({ kind: 'intel', wsId, targetId: id, label: title });
               } : undefined}
+              onTransfer={canTransfer(playback.activeEvidence) ? () => setTransferItem(playback.activeEvidence) : undefined}
+              transfersPending={
+                sentTransfers.filter((transfer) => transfer.intelId === evidenceId && transfer.status === 'pending').length
+              }
+            />
+          </React.Suspense>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {transferItem && canTransfer(transferItem) && (
+          <React.Suspense fallback={null}>
+            <TransferDialog
+              evidence={transferItem}
+              wsId={wsId!}
+              characterId={characterId!}
+              campaignId={campaignId!}
+              tables={transferTables}
+              sent={sentTransfers.filter((transfer) => transfer.intelId === transferItem.id)}
+              device={device}
+              onClose={() => setTransferItem(null)}
             />
           </React.Suspense>
         )}

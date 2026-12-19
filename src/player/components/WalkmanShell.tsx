@@ -34,6 +34,7 @@ interface WalkmanShellProps {
   onCancelScan: () => void;
   onQrDetected: (code: string) => void;
   onIntelSelect: (intel: IntelBase) => void;
+  onTransfer?: (intel: IntelBase) => void;
   onModeChange: (dir: 'up' | 'down') => void;
   onProfileOpen: () => void;
   onCharacterSwitch: () => void;
@@ -58,6 +59,7 @@ function WalkmanShell({
   onCancelScan,
   onQrDetected,
   onIntelSelect,
+  onTransfer,
   onModeChange,
   onProfileOpen,
   onCharacterSwitch,
@@ -168,6 +170,7 @@ function WalkmanShell({
                 isPlaying={isPlaying}
                 displayMode={displayMode}
                 onIntelSelect={onIntelSelect}
+                onTransfer={onTransfer}
                 landscape
               />
               <BottomControls
@@ -215,6 +218,7 @@ function WalkmanShell({
               isPlaying={isPlaying}
               displayMode={displayMode}
               onIntelSelect={onIntelSelect}
+              onTransfer={onTransfer}
             />
             <SideControls
               volume={volume}

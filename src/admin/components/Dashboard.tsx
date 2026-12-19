@@ -22,6 +22,8 @@ import { clearUnsavedChanges, hasUnsavedChanges } from '../lib/unsavedChanges';
 import AdminNavDrawer from './AdminNavDrawer';
 import AdminTabBar from './AdminTabBar';
 import { useModal } from './ConfirmModal';
+import { useToast } from './ToastProvider';
+import { usePendingTransfers } from '../hooks/usePendingTransfers';
 import i18n from '../../i18n';
 import { motion } from 'motion/react';
 import { ADMIN_FADE } from '../lib/motion';
@@ -44,6 +46,7 @@ import {
 
 const SIDEBAR_COLLAPSED_KEY = 'limbo.admin.sidebarCollapsed';
 const PLAY_AS_AGENT_URL = '/?mode=play';
+const NO_GROUPS: Group[] = [];
 
 const CampaignsPanel = React.lazy(() => import('./CampaignsPanel'));
 const ContentPanel = React.lazy(() => import('./ContentPanel'));
@@ -170,7 +173,9 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     motionHintRef.current = { key: locationKey, hint: adminMotionHint(prevRouteRef.current, route) };
   }
   const { session: activeSession, setSession: setActiveSession } = useAdminActiveSession();
-  const [spotlightGroups, setSpotlightGroups] = useState<Group[]>([]);
+  /** null até a primeira leitura, para a página da mesa não confundir espera com mesa apagada. */
+  const [tableGroups, setTableGroups] = useState<Group[] | null>(null);
+  const spotlightGroups = tableGroups ?? NO_GROUPS;
   const [spotlightCampaigns, setSpotlightCampaigns] = useState<Campaign[]>([]);
   const [agentMetrics, setAgentMetrics] = useState<AgentMetrics>({
     active: 0,
@@ -209,7 +214,6 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
   const [spotlightOpen, setSpotlightOpen] = useState(false);
   const [allAccounts, setAllAccounts] = useState<MasterAccount[]>([]);
   const [allCharacters, setAllCharacters] = useState<{ uid: string; char: CharacterData }[]>([]);
-  const [onlineCount, setOnlineCount] = useState(0);
   const mainRef = useRef<HTMLElement>(null);
   const scrollByKeyRef = useRef(new Map<string, number>());
   const locationKeyRef = useRef(locationKey);
@@ -277,14 +281,6 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         suspended: users.filter((u) => u.suspended).length,
         dormant: countDormantUsers(users),
       }));
-      const now = Date.now();
-      const ONLINE_MS = 15 * 60 * 1000;
-      setOnlineCount(
-        users.filter((u) => {
-          const ms = u.lastLogin?.toMillis?.() ?? 0;
-          return ms > 0 && now - ms <= ONLINE_MS;
-        }).length
-      );
       void countActiveUsers7d(users);
     });
 
@@ -302,7 +298,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
       setSpotlightCampaigns(campaigns);
     });
 
-    const unsubGroups = groupService.subscribeToGroups(setSpotlightGroups);
+    const unsubGroups = groupService.subscribeToGroups(setTableGroups);
 
     const unsubActivityLog = subscribeScoped(
       'activityLog',
@@ -433,13 +429,31 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         agentName: (uid, charId) =>
           allCharacters.find((c) => c.uid === uid && c.char.id === charId)?.char.codinome ||
           t('entity.agentNoCodename'),
+        tableName: (groupId) => spotlightGroups.find((g) => g.id === groupId)?.name || t('header.squadFallback'),
       }),
-    [route, t, spotlightCampaigns, allAccounts, allCharacters]
+    [route, t, spotlightCampaigns, allAccounts, allCharacters, spotlightGroups]
   );
 
   useEffect(() => {
     document.title = `${[...breadcrumb].reverse().map((c) => c.label).join(' · ')} · LimboOS`;
   }, [breadcrumb]);
+
+  const toast = useToast();
+  const pendingTransfers = usePendingTransfers(spotlightGroups, (transfer, groupId) => {
+    // Com a aba de trocas desta mesa à vista, o pedido já aparece na tela.
+    if (route.dest === 'mesa' && route.squadId === groupId && route.tableTab === 'trocas') return;
+    toast.info(
+      t('table.transfers.newRequest', {
+        from: transfer.fromCodinome,
+        to: transfer.toCodinome,
+        title: transfer.intelTitle,
+      }),
+      { action: { label: t('table.transfers.open'), onClick: () => nav.go(adminPath.squad(groupId, 'trocas')) } },
+    );
+  });
+  /** Primeira mesa com pedido à espera: destino do atalho na gaveta do celular. */
+  const pendingGroupId = spotlightGroups.find((g) => pendingTransfers.byGroup.get(g.id)?.length)?.id;
+  const navBadges = useMemo(() => ({ mesa: pendingTransfers.total }), [pendingTransfers.total]);
 
   // Rascunho só se perde saindo do app (recarga, fechar aba, logout, modo jogador)
   useEffect(() => {
@@ -503,6 +517,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         hrefFor={hrefFor}
         isCollapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
+        badges={navBadges}
       />
 
       <div className="flex-1 flex flex-col overflow-hidden relative z-10">
@@ -548,7 +563,9 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                   <LiveWorkspace
                     accounts={allAccounts}
                     characters={allCharacters}
-                    onlineCount={onlineCount}
+                    groups={spotlightGroups}
+                    campaigns={spotlightCampaigns}
+                    pendingByGroup={pendingTransfers.byGroup}
                     errors24h={healthMetrics.errors24h}
                     limboSeized={healthMetrics.limboSeized}
                     activeSession={activeSession}
@@ -582,8 +599,14 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
                 <AdminTabPanel active={route.dest === 'mesa'}>
                   <MesaPanel
                     route={routeOf('mesa')!}
-                    locationKey={route.dest === 'mesa' ? locationKey : routeByDest.mesa?.key ?? ''}
                     isAdmin={isAdmin}
+                    groups={tableGroups}
+                    campaigns={spotlightCampaigns}
+                    accounts={allAccounts}
+                    characters={allCharacters}
+                    pendingByGroup={pendingTransfers.byGroup}
+                    activeSession={activeSession}
+                    onSessionChange={setActiveSession}
                   />
                 </AdminTabPanel>
               )}
@@ -609,6 +632,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
           activeDest={route.dest}
           hrefFor={hrefFor}
           onReselect={() => mainRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+          badges={navBadges}
         />
 
         <footer className="h-8 border-t border-seam bg-surface-container-lowest hidden lg:flex items-center justify-end gap-6 px-4 sm:px-6 shrink-0">
@@ -643,6 +667,8 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
         playAsAgentHref={PLAY_AS_AGENT_URL}
         onPlayAsAgent={(e) => void handlePlayAsAgent(e)}
         onLogout={() => void handleLogout()}
+        pendingTransfers={pendingTransfers.total}
+        pendingTransfersHref={pendingGroupId ? adminPath.squad(pendingGroupId, 'trocas') : undefined}
       />
     </div>
   );

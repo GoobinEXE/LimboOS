@@ -13,6 +13,9 @@ import { useModal } from './ConfirmModal';
 import { useToast } from './ToastProvider';
 import Screw from '../../components/player/Screw';
 import MIcon from './MIcon';
+import type { AssetPreview } from './assets/types';
+import AssetThumb from './assets/AssetThumb';
+import { useAssetLightbox } from './assets/AssetLightbox';
 
 /* ── Types ─────────────────────────────────────────────── */
 interface JukeboxTrack {
@@ -39,6 +42,20 @@ function extractYoutubeId(url: string): string | null {
 
 function isYoutubeUrl(url: string): boolean {
   return extractYoutubeId(url) !== null;
+}
+
+/** Miniatura da faixa. O ampliado abre com a pré-escuta da tela pausada (ela é local, nada chega aos jogadores). */
+function trackPreview(track: JukeboxTrack, typeLabel: string): AssetPreview {
+  const youtubeId = track.type === 'youtube' ? extractYoutubeId(track.url) : null;
+  return {
+    id: track.id,
+    title: track.title,
+    kind: youtubeId ? 'youtube' : 'audio',
+    url: track.url,
+    youtubeId: youtubeId ?? undefined,
+    icon: youtubeId ? 'smart_display' : 'album',
+    typeLabel,
+  };
 }
 
 /* ── Component ─────────────────────────────────────────── */
@@ -268,6 +285,20 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
     if (audioRef.current) { audioRef.current.pause(); audioRef.current.src = ''; }
   };
 
+  /* ── Ampliar faixa: pausa a pré-escuta local para não somar dois sons ── */
+  const { openAsset, lightbox } = useAssetLightbox();
+  const openTrack = (id: string) => {
+    if (isPlaying) {
+      if (currentTrack?.type === 'youtube') ytPlayerRef.current?.pauseVideo?.();
+      else audioRef.current?.pause();
+      setIsPlaying(false);
+    }
+    openAsset(
+      tracks.map((tr) => trackPreview(tr, tr.type === 'youtube' ? 'YouTube' : t('jukebox.localAudio'))),
+      id
+    );
+  };
+
   /* ── Pause / Resume ──────────────────────────────────── */
   const togglePause = () => {
     if (!currentTrack) return;
@@ -285,6 +316,7 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
   return (
     <section className="space-y-6">
       {modal}
+      {lightbox}
       <audio ref={audioRef} preload="auto" className="hidden" />
 
       <MediaSelectorModal 
@@ -448,6 +480,11 @@ export default function JukeboxPanel({ embedded = false }: { embedded?: boolean 
                       }`}>
                       <MIcon name={isActive && isPlaying ? 'equalizer' : 'play_arrow'} className="text-xl" fill />
                     </button>
+                    <AssetThumb
+                      preview={trackPreview(track, track.type === 'youtube' ? 'YouTube' : t('jukebox.localAudio'))}
+                      size="md"
+                      onOpen={() => openTrack(track.id)}
+                    />
                     <div className="min-w-0 flex-1">
                       <p className={`font-black text-sm tracking-tight truncate uppercase ${isActive ? 'text-bone' : 'text-ash-500 group-hover:text-ash-300'}`}>
                         {track.title}

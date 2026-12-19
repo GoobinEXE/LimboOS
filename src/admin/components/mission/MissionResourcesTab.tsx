@@ -12,6 +12,9 @@ import {
 } from '../../lib/campaignResources';
 import { INTEL_TYPE_OPTIONS, accessLevelLabel } from '../../lib/intelDisplay';
 import MIcon from '../MIcon';
+import { previewFromIntel } from '../assets/previews';
+import AssetThumb from '../assets/AssetThumb';
+import { useAssetLightbox } from '../assets/AssetLightbox';
 
 interface MissionResourcesTabProps {
   campaign: Partial<Campaign>;
@@ -49,6 +52,7 @@ export default function MissionResourcesTab({
   const { done, total } = readinessScore(checks);
   const usesSms = campaign.playerType === 'nokia';
   const [query, setQuery] = useState('');
+  const { openAsset, lightbox } = useAssetLightbox();
   const q = query.trim().toLocaleLowerCase('pt-BR');
   const has = (...parts: (string | undefined)[]) =>
     !q || parts.some((p) => (p || '').toLocaleLowerCase('pt-BR').includes(q));
@@ -56,6 +60,11 @@ export default function MissionResourcesTab({
     () => summary.intel.filter((i) => has(i.title, i.id)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [summary.intel, q],
+  );
+  // Só as linhas visíveis entram no leitor, na mesma ordem da coluna.
+  const intelPreviews = useMemo(
+    () => intelShown.slice(0, LIST_LIMIT).map(previewFromIntel),
+    [intelShown],
   );
   const achievementsShown = useMemo(
     () => summary.achievements.filter((a) => has(a.title, a.id)),
@@ -130,6 +139,7 @@ export default function MissionResourcesTab({
 
   return (
     <div className="space-y-8">
+      {lightbox}
       <section aria-labelledby="mission-readiness-title" className="space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -220,10 +230,17 @@ export default function MissionResourcesTab({
             onCreate={() => onOpenScoped('intel', true)}
             createLabel={t('missions.resources.action.createIntel')}
           >
-            {intelShown.slice(0, LIST_LIMIT).map((item) => (
+            {intelShown.slice(0, LIST_LIMIT).map((item, idx) => (
               <ResourceRow
                 key={item.id}
                 icon={INTEL_TYPE_OPTIONS.find((o) => o.value === item.type)?.icon || 'description'}
+                thumb={
+                  <AssetThumb
+                    preview={intelPreviews[idx]}
+                    size="sm"
+                    onOpen={() => openAsset(intelPreviews, item.id)}
+                  />
+                }
                 title={item.title || item.id}
                 meta={accessLevelLabel(item.level)}
               />
@@ -373,6 +390,7 @@ function ResourceColumn({
 
 function ResourceRow({
   icon,
+  thumb,
   title,
   meta,
   muted,
@@ -380,6 +398,8 @@ function ResourceRow({
   warn,
 }: {
   icon: string;
+  /** Miniatura clicável no lugar do ícone. */
+  thumb?: React.ReactNode;
   title: string;
   meta: string;
   muted?: boolean;
@@ -387,8 +407,8 @@ function ResourceRow({
   warn?: boolean;
 }) {
   return (
-    <li className={`flex items-center gap-2 min-h-7 ${muted ? 'opacity-50' : ''}`}>
-      <MIcon name={icon} className="text-base text-ash-500 w-5 shrink-0" />
+    <li className={`flex items-center gap-2 min-h-7 ${thumb ? "py-0.5" : ""} ${muted ? 'opacity-50' : ''}`}>
+      {thumb ?? <MIcon name={icon} className="text-base text-ash-500 w-5 shrink-0" />}
       <span className="text-[12px] text-ash-200 truncate flex-1 min-w-0">{title}</span>
       {muted && mutedLabel && (
         <span className="text-[10px] uppercase tracking-[0.12em] text-ash-500 shrink-0">{mutedLabel}</span>

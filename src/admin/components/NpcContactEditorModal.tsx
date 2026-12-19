@@ -1,9 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Campaign } from '../../data/campaigns';
 import type { NpcContact } from '../../types/npcSms';
 import CampaignBindingPicker from './CampaignBindingPicker';
 import MIcon from './MIcon';
+import { previewFromImage } from './assets/previews';
+import { useAssetLightbox } from './assets/AssetLightbox';
 import OverlayPortal from './OverlayPortal';
 import { NpcContactPreview } from './intel/IntelPlayerPreview';
 
@@ -41,12 +43,26 @@ export default function NpcContactEditorModal({
   onSave,
 }: NpcContactEditorModalProps) {
   const { t } = useTranslation('admin');
+  const { openAsset, lightbox } = useAssetLightbox();
   const [previewOpen, setPreviewOpen] = useState(false);
+  // Uma URL por arquivo escolhido, revogada ao trocar e ao desmontar.
+  const [avatarObjectUrl, setAvatarObjectUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!avatarFile) {
+      setAvatarObjectUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(avatarFile);
+    setAvatarObjectUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [avatarFile]);
+  const avatarSrc = avatarFile ? avatarObjectUrl : contact.avatarUrl;
 
   return (
     <OverlayPortal open onClose={onClose}>
+    {lightbox}
     <div
-      className="fixed inset-0 z-[9000] flex items-center justify-center bg-surface-scrim p-4"
+      className="fixed inset-0 z-[300] flex items-center justify-center bg-surface-scrim p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !saving) onClose();
       }}
@@ -72,12 +88,26 @@ export default function NpcContactEditorModal({
           <div className="flex gap-4">
             <div className="shrink-0 space-y-2">
               <div className="w-16 h-16 rounded-lg overflow-hidden bg-black flex items-center justify-center">
-                {avatarFile || contact.avatarUrl ? (
-                  <img
-                    src={avatarFile ? URL.createObjectURL(avatarFile) : contact.avatarUrl}
-                    alt=""
-                    className="w-full h-full object-cover"
-                  />
+                {avatarSrc ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // Mostra o arquivo escolhido no formulário, ainda não salvo.
+                      const url = avatarSrc!;
+                      openAsset(
+                        [previewFromImage({ id: 'npc-avatar', title: contact.name || t('npcSms.avatar'), url, typeLabel: t('npcSms.avatar'), icon: 'person' })],
+                        'npc-avatar'
+                      );
+                    }}
+                    aria-label={t('assetsE.enlargeNamed', { title: t('npcSms.avatar') })}
+                    className="block w-full h-full cursor-zoom-in"
+                  >
+                    <img
+                      src={avatarSrc}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                  </button>
                 ) : (
                   <MIcon name="person" className="text-ash-500" />
                 )}

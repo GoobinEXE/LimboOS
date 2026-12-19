@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import RetroLoading from '../../components/player/RetroLoading';
 import { usePlayerSession } from '../context/PlayerProviders';
 import { usePlayerPlayback } from '../context/PlayerProviders';
+import type { IntelBase } from '../../services/IntelEngine';
 
 const WalkmanShell = React.lazy(() => import('./WalkmanShell'));
 const MiniAppsOverlay = React.lazy(() => import('./MiniAppsOverlay'));
@@ -35,7 +36,12 @@ const screenMotion = {
   },
 };
 
-export default function PlayerScreenRouter() {
+interface PlayerScreenRouterProps {
+  /** Abre a entrega de uma cópia a outro agente; ausente quando a mesa não permite. */
+  onTransfer?: (intel: IntelBase) => void;
+}
+
+export default function PlayerScreenRouter({ onTransfer }: PlayerScreenRouterProps) {
   const { t } = useTranslation('player');
   const session = usePlayerSession();
   const playback = usePlayerPlayback();
@@ -55,6 +61,8 @@ export default function PlayerScreenRouter() {
     updateSpotify,
     updatePhone,
     selectCampaign,
+    agentGroups,
+    deviceReady,
     goBack,
     exitMiniApp,
     isAdminOperator,
@@ -90,7 +98,7 @@ export default function PlayerScreenRouter() {
             />
           </React.Suspense>
         </motion.div>
-      ) : playerData === null ? (
+      ) : playerData === null || (!deviceReady && (screen === 'player' || screen === 'profile')) ? (
         <RetroLoading fullScreen message={t('app.loading.sync')} />
       ) : screen === 'profile' ? (
         <motion.div
@@ -151,6 +159,7 @@ export default function PlayerScreenRouter() {
                   : undefined
               }
               playerData={playerData}
+              agentGroups={agentGroups}
             />
           </React.Suspense>
         </motion.div>
@@ -170,6 +179,7 @@ export default function PlayerScreenRouter() {
             onCancelScan={playback.handleCancelScan}
             onQrDetected={playback.handleQrDetected}
             onIntelSelect={playback.handleIntelSelect}
+            onTransfer={onTransfer}
             onModeChange={playback.handleModeChange}
             onProfileOpen={playback.handleProfileOpen}
             onCharacterSwitch={handleCharacterSwitch}

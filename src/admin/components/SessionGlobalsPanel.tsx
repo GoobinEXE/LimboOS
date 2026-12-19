@@ -60,7 +60,7 @@ export default function SessionGlobalsPanel({ campaignId }: { campaignId?: strin
   const readCount = (limboState.readThreadIds || []).length;
 
   return (
-    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-card md:grid-cols-2 md:gap-4 md:overflow-visible md:rounded-none">
+    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-card md:grid-cols-[repeat(auto-fit,minmax(15rem,1fr))] md:gap-4 md:overflow-visible md:rounded-none">
       <div
         className={`min-w-0 bg-surface-container-low p-4 md:p-5 md:rounded-sm flex flex-col gap-3 md:gap-4 transition ${
           limboState.seized

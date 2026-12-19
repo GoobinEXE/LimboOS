@@ -1,4 +1,7 @@
 import { Timestamp } from 'firebase/firestore';
+import type { PlayerDeviceType } from '../data/campaigns';
+import type { TransferPolicy } from './table';
+import type { CampaignFeatures } from './workspace';
 
 // --- UI & App State Types ---
 export type AppScreen = 'login' | 'characterSelection' | 'player' | 'profile' | 'bios' | 'limbo' | 'diskRepair' | 'macos' | 'windows95' | 'campaignSelection' | 'agentDossier';
@@ -157,6 +160,12 @@ export interface Group {
   unlockedCampaigns?: string[];
   /** Derivado: campaignId ∪ unlockedCampaigns (escopo de co-mestre nas regras). */
   campaignIds?: string[];
+  /** Aparelho desta mesa; ausente ou null = segue a missão (`Campaign.playerType`). */
+  playerType?: PlayerDeviceType | null;
+  /** Mini-apps desta mesa por cima dos da missão; chave ausente = segue a missão. */
+  features?: Partial<CampaignFeatures>;
+  /** Entrega de documentos entre jogadores; ausente = `approval`. */
+  transferPolicy?: TransferPolicy;
   sessions: string[];
   createdAt: Timestamp;
   updatedAt: Timestamp;

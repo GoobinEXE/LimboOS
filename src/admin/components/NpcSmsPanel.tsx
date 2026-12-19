@@ -19,6 +19,8 @@ import type { CampaignScopeRequest, NpcViewId } from '../lib/adminNavigation';
 import { useListControls } from '../hooks/useListControls';
 import SortSelect from './SortSelect';
 import MIcon from './MIcon';
+import { previewFromImage } from './assets/previews';
+import { useAssetLightbox } from './assets/AssetLightbox';
 
 type TabId = 'contacts' | 'dialogues';
 
@@ -56,6 +58,7 @@ export default function NpcSmsPanel({
   onScopeConsumed,
 }: NpcSmsPanelProps) {
   const { t } = useTranslation('admin');
+  const { openAsset, lightbox } = useAssetLightbox();
   const toast = useToast();
   const { showConfirm, showAlert, modal } = useModal();
   const { contacts, dialogues, isRemote, hasRemoteContacts, hasRemoteDialogues, getContact } =
@@ -331,6 +334,7 @@ export default function NpcSmsPanel({
   return (
     <section className="space-y-8">
       {modal}
+      {lightbox}
       {!embedded && (
         <div className="flex items-center gap-4">
           <div className="w-2 h-8 bg-secondary rounded-full animate-led shadow-[0_0_10px_rgba(198,198,198,0.4)]" />
@@ -431,7 +435,17 @@ export default function NpcSmsPanel({
               >
                 <div className="w-12 h-12 rounded-lg overflow-hidden bg-black shrink-0 flex items-center justify-center">
                   {c.avatarUrl ? (
-                    <img src={c.avatarUrl} alt="" className="w-full h-full object-cover" />
+                    <button
+                      type="button"
+                      onClick={() => openAsset(
+                        [previewFromImage({ id: 'npc-avatar', title: c.name, url: c.avatarUrl!, typeLabel: t('npcSms.avatar'), icon: 'person' })],
+                        'npc-avatar'
+                      )}
+                      aria-label={t('assetsE.enlargeNamed', { title: c.name })}
+                      className="block w-full h-full cursor-zoom-in"
+                    >
+                      <img src={c.avatarUrl} alt="" className="w-full h-full object-cover" />
+                    </button>
                   ) : (
                     <MIcon name="person" className="text-ash-500" />
                   )}

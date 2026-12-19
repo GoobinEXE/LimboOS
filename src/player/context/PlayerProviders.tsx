@@ -3,6 +3,10 @@ import { usePlayerAuth, usePlayerAuthLoginHandler } from '../hooks/usePlayerAuth
 import { usePlayerIntel } from '../hooks/usePlayerIntel';
 import { useProfileUpdates } from '../hooks/useProfileUpdates';
 import { useActiveCampaign, useShowNokiaShell } from '../hooks/useActiveCampaign';
+import { useActiveTable } from '../hooks/useActiveTable';
+import { useTablePresence } from '../hooks/useTablePresence';
+import { useSentTransfers } from '../hooks/useSentTransfers';
+import { useReceivedTransfers } from '../hooks/useReceivedTransfers';
 import { usePlayerServicesSync, usePlayerScreenAnalytics } from '../hooks/usePlayerSync';
 import { useToasts } from '../hooks/useToasts';
 import { useWalkmanPlayback } from '../hooks/useWalkmanPlayback';
@@ -10,8 +14,10 @@ import { useAppScreenHistory } from '../hooks/useAppScreenHistory';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { achievementCatalogService } from '../../services/AchievementCatalogService';
 import { openAdminConsole } from '../../lib/adminAccess';
+import { resolveFeatures } from '../../lib/tableSettings';
+import type { IntelBase } from '../../services/IntelEngine';
 import type { PlayerSessionValue, PlayerPlaybackValue } from '../types';
-import { DEFAULT_CAMPAIGN_FEATURES, type CampaignFeatures } from '../../types/workspace';
+import type { CampaignFeatures } from '../../types/workspace';
 import type { AppScreen } from '../../types/player';
 
 /** Telas de mini-app e o recurso da campanha que as libera. */
@@ -35,9 +41,13 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
 
   const playbackRef = React.useRef<{ resetPlayback: () => void } | null>(null);
 
+  const leaveTablesRef = React.useRef<() => Promise<void>>(async () => undefined);
+  const handleSessionLeave = useCallback(() => leaveTablesRef.current(), []);
+
   const auth = usePlayerAuth({
     addToast,
     onPlaybackReset: () => playbackRef.current?.resetPlayback(),
+    onSessionLeave: handleSessionLeave,
   });
 
   const {
@@ -59,12 +69,21 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
     handleLogout,
   } = auth;
 
-  const { activeCampaign, isNokiaTheme, deviceCapabilities } = useActiveCampaign(rawPlayerData);
+  const { agentGroups, groupsReady, tables, activeTable } = useActiveTable(rawPlayerData);
+  const { activeCampaign, device, deviceReady, isNokiaTheme, deviceCapabilities } = useActiveCampaign(
+    rawPlayerData,
+    activeTable,
+    groupsReady
+  );
+  const leaveTables = useTablePresence(rawPlayerData, tables);
+  leaveTablesRef.current = leaveTables;
+  const sentTransfers = useSentTransfers(rawPlayerData, tables, addToast);
 
-  // Mini-apps são ligados por missão: sem o recurso, o atalho some e a tela fecha.
+  // Mini-apps são ligados por missão, com as exceções da mesa: sem o recurso, o atalho
+  // some e a tela fecha.
   const features = useMemo<CampaignFeatures>(
-    () => ({ ...DEFAULT_CAMPAIGN_FEATURES, ...(activeCampaign?.features || {}) }),
-    [activeCampaign?.features]
+    () => resolveFeatures(activeCampaign, activeTable),
+    [activeCampaign, activeTable]
   );
   const playerData = useMemo(
     () =>
@@ -77,8 +96,8 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
   );
   useEffect(() => {
     const feature = SCREEN_FEATURE[screen];
-    if (feature && activeCampaign && !features[feature]) setScreen('player');
-  }, [screen, activeCampaign, features, setScreen]);
+    if (feature && activeCampaign && deviceReady && !features[feature]) setScreen('player');
+  }, [screen, activeCampaign, deviceReady, features, setScreen]);
 
   const playback = useWalkmanPlayback({
     playerData,
@@ -88,15 +107,17 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
     setScreen,
     addToast,
     deviceCapabilities,
+    deviceReady,
   });
 
   playbackRef.current = { resetPlayback: playback.resetPlayback };
 
   useEffect(() => {
     const pending = playerData?.character?.pendingVideoPlay;
-    if (!pending?.intelId || !pending?.requestId) return;
+    // Antes do aparelho definido, o vídeo abriria pelo caminho do Runman.
+    if (!deviceReady || !pending?.intelId || !pending?.requestId) return;
     playback.handleRemoteVideoPlay(pending.intelId, pending.requestId);
-  }, [playerData?.character?.pendingVideoPlay?.requestId, playback.handleRemoteVideoPlay]);
+  }, [playerData?.character?.pendingVideoPlay?.requestId, playback.handleRemoteVideoPlay, deviceReady]);
 
   const {
     walkmanStatus,
@@ -137,6 +158,20 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
     setWalkmanStatus
   );
 
+  const openReceivedIntel = useCallback(
+    (intel: IntelBase) => {
+      setScreen('player');
+      handleIntelSelect(intel);
+    },
+    [setScreen, handleIntelSelect]
+  );
+  const handleTransferReceived = useReceivedTransfers(
+    rawPlayerData?.activeCharacterId,
+    intelManager,
+    addToast,
+    openReceivedIntel
+  );
+
   const showNokiaShell = useShowNokiaShell(isNokiaTheme, screen);
 
   const { updateSpotify, updatePhone, selectCampaign } = useProfileUpdates(
@@ -165,7 +200,11 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
     handleCharacterSelect,
     handleCharacterSwitch,
   });
-  const { syncError, syncRetrying, retrySync } = usePlayerServicesSync(auth, addToast);
+  const { syncError, syncRetrying, retrySync } = usePlayerServicesSync(
+    auth,
+    addToast,
+    handleTransferReceived
+  );
   usePlayerScreenAnalytics(screen);
 
   const sessionValue = useMemo<PlayerSessionValue>(
@@ -179,6 +218,13 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
       setScreen,
       limboStatus,
       activeCampaign,
+      agentGroups,
+      groupsReady,
+      tables,
+      activeTable,
+      sentTransfers,
+      device,
+      deviceReady,
       intelManager,
       visualGalleryImages,
       isNokiaTheme,
@@ -211,6 +257,13 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
       setScreen,
       limboStatus,
       activeCampaign,
+      agentGroups,
+      groupsReady,
+      tables,
+      activeTable,
+      sentTransfers,
+      device,
+      deviceReady,
       intelManager,
       visualGalleryImages,
       isNokiaTheme,

@@ -10,6 +10,8 @@ import { ACHIEVEMENT_CATEGORY_LABELS, ACHIEVEMENT_TIER_LABELS, PLATFORM_LABELS }
 import { useAdminCampaigns } from '../hooks/useAdminCampaigns';
 import CampaignBindingPicker from './CampaignBindingPicker';
 import MIcon from './MIcon';
+import { previewFromImage } from './assets/previews';
+import { useAssetLightbox } from './assets/AssetLightbox';
 import OverlayPortal from './OverlayPortal';
 import { useTranslation } from 'react-i18next';
 import { adminT } from '../lib/adminText';
@@ -204,6 +206,7 @@ export default function AchievementEditorModal({
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const { t } = useTranslation('admin');
+  const { openAsset, lightbox } = useAssetLightbox();
   /** Formulário já carregado de `initial`: o guarda só tira o snapshot depois disso. */
   const [syncedFor, setSyncedFor] = useState<AchievementEditorForm | null>(null);
 
@@ -267,9 +270,10 @@ export default function AchievementEditorModal({
 
   return (
     <OverlayPortal open onClose={requestClose}>
+    {lightbox}
     {guard.modal}
     <div
-      className="fixed inset-0 z-[9000] flex items-center justify-center bg-surface-scrim p-4"
+      className="fixed inset-0 z-[300] flex items-center justify-center bg-surface-scrim p-4"
       onMouseDown={(e) => {
         if (e.target === e.currentTarget && !saving) requestClose();
       }}
@@ -292,7 +296,19 @@ export default function AchievementEditorModal({
             <div className="shrink-0 space-y-2">
               <div className="w-20 h-20 rounded-lg overflow-hidden bg-black">
                 {iconSrc ? (
-                  <img src={iconSrc} alt="" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAsset(
+                        [previewFromImage({ id: 'achievement-icon', title: form.title || t('assetsE.achievementIcon'), url: iconSrc, typeLabel: t('assetsE.achievementIcon'), icon: 'military_tech' })],
+                        'achievement-icon'
+                      )
+                    }
+                    aria-label={t('assetsE.enlargeNamed', { title: t('assetsE.achievementIcon') })}
+                    className="block w-full h-full cursor-zoom-in"
+                  >
+                    <img src={iconSrc} alt="" className="w-full h-full object-cover" />
+                  </button>
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-ash-700">
                     <MIcon name="military_tech" className="text-3xl" />

@@ -11,7 +11,12 @@ import type { IntelBase } from '../../services/IntelEngine';
 
 const EMPTY_INTEL: IntelBase[] = [];
 
-export default function NokiaSessionLayout() {
+interface NokiaSessionLayoutProps {
+  /** Abre a entrega de uma cópia a outro agente; ausente quando a mesa não permite. */
+  onTransfer?: (intel: IntelBase) => void;
+}
+
+export default function NokiaSessionLayout({ onTransfer }: NokiaSessionLayoutProps) {
   const { t } = useTranslation('player');
   const session = usePlayerSession();
   const playback = usePlayerPlayback();
@@ -54,6 +59,7 @@ export default function NokiaSessionLayout() {
             intelItems={session.intelManager?.getAll() || EMPTY_INTEL}
             currentIntelId={playback.currentIntel?.id ?? null}
             onIntelSelect={playback.handleIntelSelect}
+            onTransfer={onTransfer}
             onRewind={playback.handleRewind}
             onVideoEnded={playback.handleVideoEnded}
             onEject={playback.handleEject}
@@ -71,6 +77,8 @@ export default function NokiaSessionLayout() {
             activeCharacter={playerData.character}
             characterId={playerData.activeCharacterId}
             uid={playerData.uid}
+            groups={session.agentGroups}
+            groupsLoaded={session.groupsReady}
             onUpdatePhoneNumber={session.updatePhone}
           />
         </React.Suspense>

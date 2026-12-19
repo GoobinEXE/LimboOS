@@ -8,7 +8,6 @@ import { auth, db } from '../../lib/firebase';
 import { mediaService } from '../../services/MediaService';
 import { mediaFolderService } from '../../services/MediaFolderService';
 import { MediaAsset, MediaFolder, MediaType } from '../../types/media';
-import type { IntelItem } from '../../types/intel';
 import { Campaign } from '../../data/campaigns';
 import { useAdminCampaigns } from '../hooks/useAdminCampaigns';
 import type { CampaignScopeRequest } from '../lib/adminNavigation';
@@ -19,7 +18,6 @@ import {
   getIntelCatalogStatus,
   intelCatalogStatusClass,
   intelCatalogStatusLabel,
-  accessLevelClass,
   accessLevelLabel,
 } from '../lib/intelDisplay';
 import MediaUploadZone, { type UploadJob } from './media/MediaUploadZone';
@@ -37,6 +35,15 @@ import { useToast } from './ToastProvider';
 import SortSelect from './SortSelect';
 import BulkActionBar from './BulkActionBar';
 import { campaignService } from '../../services/CampaignService';
+import type { AssetPreview } from './assets/types';
+import { previewFromCatalog, previewFromMediaAsset } from './assets/previews';
+import AssetCover from './assets/AssetCover';
+import AssetRow from './assets/AssetRow';
+import AssetThumb from './assets/AssetThumb';
+import AssetAudioButton from './assets/AssetAudioButton';
+import AssetViewToggle, { useAssetView } from './assets/AssetViewToggle';
+import { useAssetLightbox } from './assets/AssetLightbox';
+import { useProgressiveList } from './assets/useProgressiveList';
 import MIcon from './MIcon';
 
 interface MediaLibraryPanelProps {
@@ -362,8 +369,8 @@ export default function MediaLibraryPanel({
         .join(' ')
         .toLowerCase();
       return (
-        a.filename.toLowerCase().includes(q) ||
-        (a.metadata.title || '').toLowerCase().includes(q) ||
+        (a.filename || '').toLowerCase().includes(q) ||
+        (a.metadata?.title || '').toLowerCase().includes(q) ||
         folderNames.includes(q)
       );
     });
@@ -432,20 +439,66 @@ export default function MediaLibraryPanel({
   };
 
   const handleAssetClick = (asset: MediaAsset) => {
-    if (selectionMode) {
-      onSelect?.(asset);
-      return;
-    }
     setSelectedAssetId(asset.id);
     intel.focusAsset(asset.id);
   };
 
-  const playIntelAudio = (item: IntelItem) => {
-    if (item.mediaUrl) {
-      const a = new Audio(item.mediaUrl);
-      void a.play();
-    }
+  const [view, setView] = useAssetView(selectionMode ? 'media-picker' : 'media', 'cover');
+  const intelById = useMemo(() => new Map(intel.allItems.map((i) => [i.id, i])), [intel.allItems]);
+  const previews = useMemo<AssetPreview[]>(
+    () =>
+      filteredAssets.map((asset) => {
+        const item = intelById.get(asset.id);
+        if (!item) return previewFromMediaAsset(asset);
+        const preview = previewFromCatalog(item, asset);
+        const size = asset.size ? formatFileSize(asset.size) : '';
+        if (!size || preview.detail?.includes(size)) return preview;
+        return { ...preview, detail: preview.detail ? `${preview.detail} · ${size}` : size };
+      }),
+    [filteredAssets, intelById],
+  );
+  const { visible: shownPreviews, sentinelRef } = useProgressiveList(
+    previews,
+    `${folderFilter}|${filter}|${searchQuery}|${mediaControls.sortKey}|${view}`,
+  );
+  const assetById = useMemo(() => new Map(filteredAssets.map((a) => [a.id, a])), [filteredAssets]);
+  const { openAsset, lightbox } = useAssetLightbox({
+    action: ({ id }) => {
+      const asset = selectionMode ? assetById.get(id) : undefined;
+      return asset ? (
+        <button type="button" onClick={() => onSelect?.(asset)} className="lmb-btn lmb-btn-solid shrink-0">
+          {t('media.useThis')}
+        </button>
+      ) : null;
+    },
+  });
+
+  const folderNamesOf = (asset: MediaAsset) =>
+    (asset.metadata?.tags || []).map((id) => folderNameById.get(id)).filter(Boolean).join(', ');
+  const statusChip = (asset: MediaAsset) => {
+    const item = intelById.get(asset.id);
+    if (!item || selectionMode) return undefined;
+    const status = getIntelCatalogStatus(item, asset);
+    return (
+      <span className={`block truncate rounded-inset bg-black/75! px-1.5 py-1 text-[11px] font-semibold leading-tight ${intelCatalogStatusClass(status)}`}>
+        {intelCatalogStatusLabel(status)}
+      </span>
+    );
   };
+  const assetActions = (asset: MediaAsset, title: string) => (
+    <>
+      <AssetAction icon="manage_search" label={t('media.showInCatalog', { name: title })} onClick={() => handleAssetClick(asset)} />
+      <AssetAction
+        icon="folder"
+        label={t('media.foldersOf', { name: title })}
+        onClick={() => {
+          setAssignFolderIds([...(asset.metadata?.tags || [])]);
+          setAssignAsset(asset);
+        }}
+      />
+      <AssetAction icon="delete" danger label={t('media.deleteNamed', { name: title })} onClick={() => void handleDelete(asset)} />
+    </>
+  );
 
   const showCatalog = !selectionMode;
 
@@ -458,6 +511,7 @@ export default function MediaLibraryPanel({
     >
       {intel.modal}
       {modal}
+      {lightbox}
 
       {!compact && (
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -578,16 +632,19 @@ export default function MediaLibraryPanel({
               <FilterTab label={t('media.filter.videos')} active={filter === 'video'} onClick={() => setFilter('video')} icon="videocam" />
             </div>
 
-            <SortSelect
-              value={mediaControls.sortKey}
-              onChange={mediaControls.setSortKey}
-              options={[
-                { value: 'recent', label: t('list.sort.recent', { defaultValue: 'Mais recentes' }) },
-                { value: 'title', label: t('list.sort.title', { defaultValue: 'Título (A-Z)' }) },
-                { value: 'type', label: t('list.sort.type', { defaultValue: 'Tipo' }) },
-              ]}
-              className="max-w-xs"
-            />
+            <div className="flex items-center justify-between gap-3">
+              <SortSelect
+                value={mediaControls.sortKey}
+                onChange={mediaControls.setSortKey}
+                options={[
+                  { value: 'recent', label: t('list.sort.recent', { defaultValue: 'Mais recentes' }) },
+                  { value: 'title', label: t('list.sort.title', { defaultValue: 'Título (A-Z)' }) },
+                  { value: 'type', label: t('list.sort.type', { defaultValue: 'Tipo' }) },
+                ]}
+                className="max-w-xs flex-1"
+              />
+              <AssetViewToggle value={view} onChange={setView} />
+            </div>
 
             {!selectionMode && (
               <BulkActionBar
@@ -636,155 +693,83 @@ export default function MediaLibraryPanel({
                 </motion.div>
               ) : (
                 <motion.div
-                  key={`${folderFilter}-${filter}`}
+                  key={`${folderFilter}-${filter}-${view}`}
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
-                  className={`grid gap-3 ${
-                    showCatalog
-                      ? 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-4'
-                      : 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5'
-                  }`}
+                  className={
+                    view === 'list'
+                      ? 'flex flex-col gap-1.5'
+                      : 'grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-2.5'
+                  }
                 >
-                  <AnimatePresence mode="popLayout">
-                    {filteredAssets.map((asset, index) => {
-                      const tags = asset.metadata?.tags || [];
-                      const intelItem = intel.allItems.find((i) => i.id === asset.id);
-                      const catalogStatus = intelItem
-                        ? getIntelCatalogStatus(intelItem, asset)
-                        : null;
-                      const selected = selectedAssetId === asset.id;
-                      return (
-                        <motion.div
-                          layout
-                          initial={{ opacity: 0, scale: 0.92 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.92 }}
-                          transition={{ delay: Math.min(index * 0.025, 0.25) }}
-                          key={asset.id}
-                          className={`group relative aspect-square bg-surface-container-low overflow-hidden transition cursor-pointer ${
-                            selected
-                              ? 'shadow-[0_0_20px_rgba(255,140,0,0.15)] bg-accent-10'
-                              : 'bg-accent-10 hover:bg-accent-10'
-                          }`}
-                          onClick={() => handleAssetClick(asset)}
-                        >
-                          <div className="absolute inset-0 z-0">
-                            {asset.type === 'image' ? (
-                              <img
-                                src={asset.url}
-                                alt={asset.filename}
-                                className="w-full h-full object-cover opacity-60 group-hover:opacity-100 transition-opacity"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex flex-col items-center justify-center bg-black/40">
-                                <MIcon name={asset.type === 'audio'
-                                    ? 'audiotrack'
-                                    : asset.type === 'video'
-                                      ? 'videocam'
-                                      : 'description'} className="text-4xl text-primary/20 group-hover:text-primary/60 transition-colors" />
-                              </div>
-                            )}
-                          </div>
-
-                          {!selectionMode && (
-                            <input
-                              type="checkbox"
-                              checked={assetSelection.isSelected(asset.id)}
-                              onClick={(e) => e.stopPropagation()}
-                              onChange={() => assetSelection.toggle(asset.id)}
-                              aria-label={asset.metadata.title || asset.filename}
-                              className={`absolute bottom-8 pointer-coarse:bottom-20 left-1 pointer-coarse:left-2 pointer-coarse:h-5 pointer-coarse:w-5 z-30 h-4 w-4 cursor-pointer accent-primary transition-opacity ${
-                                assetSelection.isSelected(asset.id) || assetSelection.count > 0
-                                  ? 'opacity-100'
-                                  : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100'
-                              }`}
-                            />
-                          )}
-
-                          {catalogStatus && !selectionMode && (
-                            <div className="absolute top-1 right-1 z-20 flex flex-col items-end gap-0.5">
-                              <span
-                                className={`text-[10px] font-display font-bold uppercase tracking-wider px-1 py-0.5 rounded-sm bg-black/70 ${intelCatalogStatusClass(catalogStatus)}`}
-                              >
-                                {intelCatalogStatusLabel(catalogStatus)}
-                              </span>
-                              {intelItem && (
-                                <span
-                                  className={`text-[10px] font-display font-bold uppercase tracking-wider px-1 py-0.5 rounded-sm bg-black/70 ${accessLevelClass(intelItem.level)}`}
-                                >
-                                  {accessLevelLabel(intelItem.level)}
-                                </span>
-                              )}
-                            </div>
-                          )}
-
-                          {tags.length > 0 && (
-                            <div className="absolute top-1 left-1 z-20 flex flex-wrap gap-0.5 max-w-[70%]">
-                              {tags.slice(0, 2).map((tid) => (
-                                <span
-                                  key={tid}
-                                  className="px-1 py-0.5 bg-black/70 text-[10px] font-display font-bold text-primary uppercase tracking-wider truncate max-w-18"
-                                >
-                                  {folderNameById.get(tid) || '…'}
-                                </span>
-                              ))}
-                            </div>
-                          )}
-
-                          <div className="absolute inset-0 z-10 bg-linear-to-t from-black via-transparent to-transparent opacity-0 group-hover:opacity-100 pointer-coarse:opacity-100 transition-opacity p-2 pointer-coarse:pb-11 flex flex-col justify-end">
-                            <p className="text-[10px] font-display font-bold text-bone uppercase truncate tracking-wider">
-                              {asset.metadata.title || asset.filename}
-                            </p>
-                            <p className="text-[10px] font-display text-ash-400 uppercase tracking-wider">
-                              {formatFileSize(asset.size)}
-                            </p>
-                          </div>
-
-                          {!selectionMode && (
-                            <div className="absolute bottom-1 right-1 z-20 opacity-0 group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100 transition-opacity flex gap-1">
-                              <button
-                                type="button"
-                                title={t('media.foldersTitle')}
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setAssignFolderIds([...(asset.metadata?.tags || [])]);
-                                  setAssignAsset(asset);
-                                }}
-                                className="p-1 pointer-coarse:p-2 bg-primary/20 hover:bg-primary text-primary hover:text-black rounded-sm transition"
-                              >
-                                <MIcon name="folder" className="text-sm" />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  void handleDelete(asset);
-                                }}
-                                className="p-1 pointer-coarse:p-2 bg-red-500/20 hover:bg-red-500 text-red-500 hover:text-bone rounded-sm transition"
-                              >
-                                <MIcon name="delete" className="text-sm" />
-                              </button>
-                            </div>
-                          )}
-
-                          {asset.type === 'audio' && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                const a = new Audio(asset.url);
-                                void a.play();
-                              }}
-                              className="absolute z-20 bottom-1 left-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 pointer-coarse:opacity-100 transition-opacity p-1 pointer-coarse:p-2 bg-primary/20 hover:bg-primary text-primary hover:text-black rounded-sm"
-                            >
-                              <MIcon name="play_arrow" className="text-sm" />
-                            </button>
-                          )}
-                        </motion.div>
+                  {shownPreviews.map((preview) => {
+                    const asset = assetById.get(preview.id);
+                    if (!asset) return null;
+                    const open = () => openAsset(previews, preview.id);
+                    const folderNames = folderNamesOf(asset);
+                    if (selectionMode) {
+                      return view === 'list' ? (
+                        <AssetRow key={asset.id} preview={preview} selected={false} hideMarker onSelect={() => onSelect?.(asset)} onOpen={open} />
+                      ) : (
+                        <AssetCover key={asset.id} preview={preview} hideMarker onSelect={() => onSelect?.(asset)} onOpen={open} />
                       );
-                    })}
-                  </AnimatePresence>
+                    }
+                    const checked = assetSelection.isSelected(asset.id);
+                    if (view === 'cover') {
+                      return (
+                        <AssetCover
+                          key={asset.id}
+                          preview={preview}
+                          selected={checked}
+                          badge={statusChip(asset)}
+                          onSelect={() => assetSelection.toggle(asset.id)}
+                          onOpen={open}
+                          className={selectedAssetId === asset.id ? 'shadow-[inset_0_-2px_0_0_var(--color-accent)]' : ''}
+                          footer={
+                            <>
+                              {folderNames && (
+                                <p title={folderNames} className="flex items-center gap-1 text-[11px] text-ash-400">
+                                  <MIcon name="folder" />
+                                  <span className="truncate">{folderNames}</span>
+                                </p>
+                              )}
+                              <div className="-mx-1 flex justify-between">{assetActions(asset, preview.title)}</div>
+                            </>
+                          }
+                        />
+                      );
+                    }
+                    return (
+                      <div
+                        key={asset.id}
+                        className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-control p-1.5 pl-3 transition-colors ${
+                          checked || selectedAssetId === asset.id ? 'bg-accent-10' : 'bg-surface-raised hover:bg-surface-panel'
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => assetSelection.toggle(asset.id)}
+                          aria-label={preview.title}
+                          className="h-4 w-4 shrink-0 cursor-pointer accent-primary pointer-coarse:h-5 pointer-coarse:w-5"
+                        />
+                        <AssetThumb preview={preview} size="md" onOpen={open} />
+                        <div className="min-w-0 flex-1 basis-32">
+                          <p title={preview.title} className="truncate text-[13px] font-semibold leading-snug text-bone">{preview.title}</p>
+                          <p className="truncate text-[12px] leading-snug text-ash-500">
+                            {[preview.typeLabel, preview.level ? accessLevelLabel(preview.level) : null, preview.detail, folderNames].filter(Boolean).join(' · ')}
+                          </p>
+                        </div>
+                        {statusChip(asset)}
+                        <div className="ml-auto flex items-center gap-0.5">
+                          <AssetAudioButton preview={preview} />
+                          {assetActions(asset, preview.title)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                  <div ref={sentinelRef} aria-hidden className="col-span-full" />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -817,7 +802,6 @@ export default function MediaLibraryPanel({
               onBulkLink={(items, campaignId) => void intel.handleBulkLink(items, campaignId)}
               onDeleteFile={(item) => void intel.handleDeleteFileOnly(item)}
               onQr={intel.setQrCodeModal}
-              onPlayAudio={playIntelAudio}
             />
           </div>
         )}
@@ -971,6 +955,22 @@ function UnifiedIntelCreateButton({
         )}
       </AnimatePresence>
     </div>
+  );
+}
+
+function AssetAction({ icon, label, onClick, danger = false }: { icon: string; label: string; onClick: () => void; danger?: boolean }) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={onClick}
+      className={`flex h-9 w-9 items-center justify-center rounded-control text-base text-ash-500 transition-colors ${
+        danger ? 'hover:bg-red-500/10 hover:text-red-400' : 'hover:bg-white/5 hover:text-primary'
+      }`}
+    >
+      <MIcon name={icon} />
+    </button>
   );
 }
 

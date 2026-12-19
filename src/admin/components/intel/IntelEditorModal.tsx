@@ -13,6 +13,9 @@ import {
 import type { IntelItem } from '../../../types/intel';
 import MIcon from '../MIcon';
 import IntelPlayerPreview from './IntelPlayerPreview';
+import { previewFromIntel } from '../assets/previews';
+import AssetThumb from '../assets/AssetThumb';
+import { useAssetLightbox } from '../assets/AssetLightbox';
 import { useSaveShortcut } from '../../hooks/useSaveShortcut';
 
 const SELECT_CLASS =
@@ -66,10 +69,33 @@ export default function IntelEditorModal({
   React.useEffect(() => {
     if (!open) setPreviewOpen(false);
   }, [open]);
+  const { openAsset, lightbox } = useAssetLightbox();
   const isNew = !editingItem;
   const activeCampaigns = campaigns.filter((c) => c.status !== 'Arquivada');
   // M05: ⌘S e ⌘Enter salvam; com dois modais empilhados só o do topo responde.
   useSaveShortcut(open && !saving && !mediaUploading, onSave);
+  /** Prévia do rascunho: vale o que está no formulário, ainda não salvo. */
+  const draftRow = () => {
+    const draftPreview = previewFromIntel({
+      ...formData,
+      title: formData.title.trim() || formData.id || t('intel.editor.untitled'),
+    } as IntelItem);
+    return (
+      <div className="flex items-center gap-3">
+        <AssetThumb
+          preview={draftPreview}
+          size="md"
+          onOpen={() => openAsset([draftPreview], draftPreview.id)}
+        />
+        <p className="text-[11px] text-ash-400 truncate min-w-0">
+          {draftPreview.title}
+          <span className="block font-mono text-[10px] text-ash-500 uppercase">
+            {draftPreview.typeLabel}
+          </span>
+        </p>
+      </div>
+    );
+  };
   const needsMedia = formData.type === 'AUDIO' || formData.type === 'VISUAL' || formData.type === 'VIDEO';
 
   return (
@@ -77,6 +103,7 @@ export default function IntelEditorModal({
       {open && (
         <div className="fixed inset-0 z-100 flex items-center justify-center bg-surface-scrim p-4 animate-fade-in" role="dialog" aria-modal="true">
           <div className="bg-surface-container-low w-full max-w-2xl rounded-sm shadow-panel flex flex-col max-h-[90dvh] relative">
+            {lightbox}
             {previewOpen && (
               <IntelPlayerPreview draft={formData} onClose={() => setPreviewOpen(false)} />
             )}
@@ -322,6 +349,8 @@ export default function IntelEditorModal({
                     className={`${INPUT_CLASS} font-mono text-sm`}
                     placeholder={t('intel.editor.urlPlaceholder')}
                   />
+
+                  {formData.mediaUrl && draftRow()}
 
                   {formData.mediaUrl && formData.type === 'VIDEO' && (
                     <>

@@ -13,7 +13,8 @@
       "dossier": "OPENING DOSSIER...",
       "mission": "SELECTING MISSION...",
       "deck": "INITIALIZING DECK...",
-      "handset": "LOADING HANDSET..."
+      "handset": "LOADING HANDSET...",
+      "standard": "Loading..."
     }
   },
   "login": {
@@ -112,7 +113,6 @@
     "linkActive": "Link active",
     "prevTape": "Previous tape",
     "nextTape": "Next tape",
-    "noTapes": "No authorized tapes",
     "signal": "Network Signal: Stabilized",
     "footerSys": "RM-SYS-093 // GRID PROTECTED",
     "progressAria": "Campaign navigation",
@@ -151,13 +151,15 @@
     "logoutSub": "End session on current terminal",
     "grid": "Grid: RM-NODE-ALPHA",
     "notices": "Notices",
-    "noticesUnread": "Notices ({{count}})"
+    "noticesUnread": "Notices ({{count}})",
+    "plainTitle": "Menu",
+    "plainLogout": "Sign out"
   },
   "metadata": {
     "title": "Agent Metadata",
     "loadingName": "LOADING...",
     "idLabel": "Registry ID",
-    "syncing": "SINC...",
+    "syncing": "SYNC...",
     "statusLabel": "Status",
     "lastOp": "Last Operation",
     "noRecord": "NO RECORD",
@@ -202,7 +204,7 @@
   "profile": {
     "header": {
       "agentFile": "Agent File",
-      "nokia": "FICHA AGENTE"
+      "nokia": "AGENT FILE"
     },
     "backAria": "Back to deck",
     "logoutAria": "Disconnect",
@@ -219,8 +221,8 @@
       "missionSub": "Change the active reality",
       "agent": "Switch Agent",
       "agentSub": "Assume new identity",
-      "missionNokia": "> ALVO / MISSÃO",
-      "agentNokia": "> TROCAR AGENTE",
+      "missionNokia": "> TARGET / MISSION",
+      "agentNokia": "> SWITCH AGENT",
       "dossier": "Agent Dossier",
       "dossierSub": "Codename, photo and records",
       "dossierNokia": "> DOSSIER / FILE",
@@ -232,7 +234,7 @@
     },
     "deck": {
       "title": "My Deck",
-      "nokia": "DECK / REDE SCN",
+      "nokia": "DECK / SCN NETWORK",
       "connect": "Connect",
       "edit": "Edit",
       "linkShort": "[LINK]",
@@ -250,19 +252,19 @@
     },
     "contact": {
       "title": "Contact Line",
-      "nokia": "CONTATO / SMS LINK",
-      "line": "LINHA:",
+      "nokia": "CONTACT / SMS LINK",
+      "line": "LINE:",
       "needUs": "You need a US phone number to send messages in the group.",
       "generate": "Generate Random Number",
       "generateNokia": "[GENERATE US NUMBER]"
     },
     "gallery": {
       "title": "Visual Archive",
-      "nokia": "ARQUIVOS VISUAIS"
+      "nokia": "VISUAL FILES"
     },
     "achievements": {
       "title": "Achievements",
-      "nokia": "REGISTROS OPERACIONAIS"
+      "nokia": "OPERATIONAL RECORDS"
     },
     "statusPrefix": "STATUS: {{status}}",
     "languageSection": "Preferences",
@@ -270,6 +272,20 @@
     "photoFail": "PHOTO UPLOAD FAILED"
   },
   "evidence": {
+    "standard": {
+      "close": "Close",
+      "type": "Type",
+      "level": "Level",
+      "voice": "Voice",
+      "author": "Author",
+      "source": "Source",
+      "category": "Category",
+      "chapter": "Chapter",
+      "artist": "Artist",
+      "duration": "Duration",
+      "condition": "Condition",
+      "hint": "Hint"
+    },
     "registry": "EVIDENCE LOG",
     "archive": "ARQ//{{id}}",
     "closeAria": "Close evidence",
@@ -317,7 +333,25 @@
     },
     "tapeLoadFail": "UNREADABLE TAPE",
     "tapeLoadFailSub": "The tape could not be read.",
-    "tapeLoadFailOffline": "No signal. Check your connection."
+    "tapeLoadFailOffline": "No signal. Check your connection.",
+    "standard": {
+      "offline": "No connection",
+      "online": "Connection restored",
+      "itemUnlocked": "Item unlocked",
+      "itemOpen": "Item opened",
+      "videoOpen": "Video opened",
+      "videoReceived": "Video received",
+      "audioResumed": "Audio resumed",
+      "audioResumedSub": "Continues where you left off.",
+      "audioLoadFail": "Audio did not open",
+      "audioLoadFailSub": "The file could not be read.",
+      "audioLoadFailOffline": "No connection. Check your network.",
+      "unknownCodeSub": "No item for: {{code}}",
+      "qrError": "Could not read the code",
+      "qrErrorSub": "Try again.",
+      "retry": "Try again",
+      "scanAgain": "Scan again"
+    }
   },
   "loading": {
     "default": "TUNING...",
@@ -817,16 +851,19 @@
     "reportAria": "Report {{name}}"
   },
   "transfer": {
+    "elsewhere": "On another mission: {{names}}.",
+    "isOnline": "Online",
+    "isAway": "Not in the app",
     "action": "Hand over copy",
     "actionPending": "Waiting for the GM: {{n}}",
     "title": "Hand over copy",
     "close": "Close handover",
     "copyNote": "The agent gets a copy. Your file stays with you.",
     "approvalNote": "The GM decides before delivery.",
-    "online": "Agents online",
+    "mates": "Agents at the table",
     "searching": "Looking for agents...",
-    "empty": "Nobody at the table is online in this mission.",
-    "choose": "Choose an agent",
+    "empty": "No other agent at the table is on this mission.",
+    "choose": "Pick who gets it",
     "submit": "Hand over to {{name}}",
     "sending": "Sending...",
     "requests": "Requests for this file",
@@ -837,8 +874,12 @@
       "denied": "Denied by the GM"
     },
     "result": {
-      "pending": "Request sent. The GM decides whether {{name}} gets the copy.",
-      "approved": "Copy delivered to {{name}}."
+      "pending": "Request sent. The GM decides the handover to {{name}}.",
+      "approved": "Copy delivered to {{name}}.",
+      "waits_one": "{{name}} will find the copy when they open the app.",
+      "waits_other": "{{name}} will find the copy when they open the app.",
+      "waitsPending_one": "If approved, {{name}} will find the copy when they open the app.",
+      "waitsPending_other": "If approved, {{name}} will find the copy when they open the app."
     },
     "error": {
       "transfers-off": "The GM turned off handovers between agents at this table.",
@@ -862,6 +903,11 @@
       "receivedSub": "{{name}} handed over: {{title}}",
       "open": "Open"
     },
-    "actionAria": "Hand over a copy of {{title}}"
+    "actionAria": "Hand over a copy of {{title}}",
+    "pickAll": "Select all",
+    "clear": "Clear all",
+    "submitMany_one": "Hand over to {{count}} agent",
+    "submitMany_other": "Hand over to {{count}} agents",
+    "sendingOf": "Sending {{at}} of {{of}}..."
   }
 }

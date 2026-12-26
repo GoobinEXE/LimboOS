@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Toast } from '../../components/ToastNotification';
+import type { PlayerDeviceType } from '../../data/campaigns';
 import { haptic } from '../../lib/native/haptics';
 import type { IntelBase, IntelManager } from '../../services/IntelEngine';
 import type { TransferArrival } from '../../services/PlayerSyncService';
@@ -14,11 +15,14 @@ export function useReceivedTransfers(
   intelManager: IntelManager | null,
   addToast: (toast: Omit<Toast, 'id'>) => void,
   onOpen: (intel: IntelBase) => void,
+  device: PlayerDeviceType,
 ): (arrival: TransferArrival) => void {
   const { t } = useTranslation('player');
   const [arrivals, setArrivals] = useState<TransferArrival[]>([]);
   const onOpenRef = useRef(onOpen);
   onOpenRef.current = onOpen;
+  const deviceRef = useRef(device);
+  deviceRef.current = device;
 
   useEffect(() => setArrivals([]), [characterId]);
 
@@ -38,7 +42,7 @@ export function useReceivedTransfers(
         subtitle: arrival.fromCodinome
           ? t('transfer.toast.receivedSub', { name: arrival.fromCodinome, title: intel.title })
           : intel.title,
-        icon: '[+]',
+        ...(deviceRef.current === 'standard' ? { variant: 'neutral' as const } : { icon: '[+]' }),
         action: { label: t('transfer.toast.open'), onClick: () => onOpenRef.current(intel) },
       });
     }

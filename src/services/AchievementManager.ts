@@ -5,7 +5,36 @@ import type { AchievementDef, AchievementRuleSpec } from '../types/achievement';
 export type AchievementCategory = 'progression' | 'exploration' | 'lore' | 'mechanics' | 'honor';
 export type AchievementTier = 'common' | 'rare' | 'legendary';
 /** Plataforma do device; `global` = qualquer device. */
-export type PlayerPlatform = 'walkman' | 'nokia' | 'global';
+export type PlayerPlatform = 'walkman' | 'nokia' | 'standard' | 'global';
+
+/**
+ * Conquistas embutidas gravadas só para um aparelho de época que também valem no layout
+ * padrão, porque a ação existe nele. Resolvido na leitura: os documentos já gravados nas
+ * pastas dos mestres não mudam. Ficam de fora as que dependem de peça do Runman:
+ * ACH-MECH-SCREW, ACH-MECH-MARRETA, ACH-MECH-INDECISIVE e ACH-MODE-FIDGET.
+ */
+const STANDARD_BUILTIN_IDS: ReadonlySet<string> = new Set([
+  // Áudios desbloqueados, tempo de escuta, volume e leitura
+  'ACH-FIRST', 'ACH-THREE', 'ACH-FIVE', 'ACH-ALL', 'ACH-FAST-SCAN',
+  'ACH-LISTENER', 'ACH-TIME-30', 'ACH-TIME-1', 'ACH-TIME-10', 'ACH-TIME-50', 'ACH-FULL-LISTEN',
+  'ACH-VOL-MAX', 'ACH-VOL-ZERO', 'ACH-ARCHIVE-OPEN',
+  // Outorgadas pelo mestre em cenas da história
+  'ACH-LR-WAKES', 'ACH-LR-DEMO', 'ACH-LR-CLOCK', 'ACH-LR-BENCH', 'ACH-LR-CAB', 'ACH-LR-STAGE',
+  // Primeira conversa de SMS aberta
+  'ACH-SB-SIGNAL',
+]);
+
+export function isStandardBuiltin(achievementId: string): boolean {
+  return STANDARD_BUILTIN_IDS.has(achievementId);
+}
+
+/** Aparelhos em que a conquista vale: os gravados e, nas embutidas compatíveis, o padrão. */
+export function effectivePlatforms(achievementId: string, platforms: PlayerPlatform[]): PlayerPlatform[] {
+  if (platforms.includes('global') || platforms.includes('standard') || !isStandardBuiltin(achievementId)) {
+    return platforms;
+  }
+  return [...platforms, 'standard'];
+}
 
 export const ACHIEVEMENT_CATEGORY_ORDER: AchievementCategory[] = [
   'progression',
@@ -192,7 +221,7 @@ export function achievementFromDef(def: AchievementDef): Achievement {
     def.category,
     def.tier,
     def.isSecret !== false,
-    def.platforms?.length ? def.platforms : ['global'],
+    effectivePlatforms(def.id, def.platforms?.length ? def.platforms : ['global']),
     def.campaignIds ?? 'global',
   );
 }
@@ -243,7 +272,13 @@ export class Achievement {
   get primaryPlatform(): PlayerPlatform {
     if (this.platforms.includes('walkman')) return 'walkman';
     if (this.platforms.includes('nokia')) return 'nokia';
+    if (this.platforms.includes('standard')) return 'standard';
     return 'global';
+  }
+
+  /** Plataforma a mostrar em `device`: no layout padrão, o rótulo não cita o aparelho de época. */
+  displayPlatform(device: PlayerPlatform): PlayerPlatform {
+    return device === 'standard' && this.platforms.includes('standard') ? 'standard' : this.primaryPlatform;
   }
 
   matchesScope(campaignId: string, platform: PlayerPlatform): boolean {

@@ -85,6 +85,7 @@
     "platform": {
       "walkman": "Runman",
       "nokia": "Nokaute",
+      "standard": "Padrão",
       "global": "Agência"
     },
     "category": {
@@ -123,7 +124,8 @@
     },
     "achievement": {
       "header": "REGISTRO // MEDALHA DESBLOQUEADA",
-      "class": "CLASSE // {{tier}}"
+      "class": "CLASSE // {{tier}}",
+      "plain": "Conquista"
     },
     "action": {
       "retry": "TENTAR DE NOVO",
@@ -137,7 +139,7 @@
     "reload": "Reiniciar Protocolos",
     "miniApp": {
       "title": "CONEXÃO PERDIDA",
-      "body": "O sistema caiu. Sua fita continua intacta no aparelho.",
+      "body": "O sistema caiu. Seus arquivos continuam salvos.",
       "back": "Voltar ao aparelho"
     }
   },
@@ -562,12 +564,19 @@
     },
     "privacy": "Avisos somem sozinhos em 180 dias. Notificações de cada tipo se ajustam no dossiê do agente, em Notificações; novidades só chegam se você ligar."
   },
+  "textZoom": {
+    "label": "Tamanho do texto",
+    "smaller": "Diminuir o texto",
+    "larger": "Aumentar o texto"
+  },
   "imageViewer": {
+    "fit": "Ajustar à tela",
     "zoomIn": "Aproximar",
     "zoomOut": "Afastar",
     "fail": "A imagem não abriu."
   },
   "pdfViewer": {
+    "zoom": "Ampliar",
     "label": "PDF: {{title}}",
     "loading": "Abrindo o PDF",
     "progress": "Abrindo o PDF: {{percent}}%",

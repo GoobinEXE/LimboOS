@@ -5,9 +5,11 @@ import LanguageDetector from 'i18next-browser-languagedetector';
 import commonPt from './locales/pt-BR/common.json';
 import playerPt from './locales/pt-BR/player.json';
 import adminPt from './locales/pt-BR/admin.json';
+import standardPt from './locales/pt-BR/standard.json';
 import commonEn from './locales/en/common.json';
 import playerEn from './locales/en/player.json';
 import adminEn from './locales/en/admin.json';
+import standardEn from './locales/en/standard.json';
 
 export const I18N_STORAGE_KEY = 'limboos_lang';
 export const SUPPORTED_LANGS = ['pt-BR', 'en'] as const;
@@ -18,11 +20,13 @@ const resources = {
     common: commonPt,
     player: playerPt,
     admin: adminPt,
+    standard: standardPt,
   },
   en: {
     common: commonEn,
     player: playerEn,
     admin: adminEn,
+    standard: standardEn,
   },
 };
 
@@ -45,7 +49,7 @@ void i18n
     // Resources são bundlados; init sync evita race com o primeiro paint.
     initAsync: false,
     defaultNS: 'common',
-    ns: ['common', 'player', 'admin'],
+    ns: ['common', 'player', 'admin', 'standard'],
     interpolation: { escapeValue: false },
     react: {
       useSuspense: false,

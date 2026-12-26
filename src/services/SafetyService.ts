@@ -11,7 +11,16 @@ export type ReportReason = (typeof REPORT_REASONS)[number];
 /** O que a pessoa pode denunciar: a mesa, um contato do SMS ou um item recebido. */
 export type SafetyTarget =
   | { kind: 'table'; wsId: string; label: string }
-  | { kind: 'contact'; wsId: string; label: string; targetId: string; groupId: string; characterId?: string }
+  | {
+      kind: 'contact';
+      wsId: string;
+      label: string;
+      targetId: string;
+      groupId: string;
+      characterId?: string;
+      /** Conversa entre jogadores; sem ele, o trecho vem do SMS da história. */
+      channel?: 'chat';
+    }
   | { kind: 'intel'; wsId: string; label: string; targetId: string };
 
 export interface Block {

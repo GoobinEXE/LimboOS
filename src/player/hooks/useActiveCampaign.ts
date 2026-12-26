@@ -17,6 +17,8 @@ export interface DeviceCapabilities {
 const DEVICE_CAPABILITIES: Record<PlayerDeviceType, DeviceCapabilities> = {
   walkman: { supportsVideo: false },
   nokia: { supportsVideo: true },
+  // Vídeo abre no leitor, como imagem e documento.
+  standard: { supportsVideo: false },
 };
 
 /** Teto da espera por missão e mesas: sem rede, o aparelho da missão (ou o Runman) abre assim mesmo. */
@@ -67,7 +69,8 @@ export function useActiveCampaign(
 
   // Ao trocar de missão, a anterior não pode emprestar aparelho nem mini-apps à nova.
   const activeCampaign = loadedCampaign?.id === campaignId ? loadedCampaign : null;
-  const device = resolveDevice(activeCampaign, activeTable);
+  // Agente ainda sem missão não tem época nem aparelho: fica no layout padrão.
+  const device = campaignId ? resolveDevice(activeCampaign, activeTable) : 'standard';
   const campaignSettled = Boolean(activeCampaign) || missingId === campaignId;
   const deviceReady = useSettledOrExpired(
     playerData && campaignId ? `${playerData.activeCharacterId}:${campaignId}` : null,

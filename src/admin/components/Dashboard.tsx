@@ -8,7 +8,7 @@ import { adminAnalyticsService } from '../../services/AdminAnalyticsService';
 import { campaignService } from '../../services/CampaignService';
 import { MasterAccount, CharacterData, Group } from '../../types/player';
 import { campaignStateDoc, subscribeScoped } from '../../lib/tenantScope';
-import { Campaign } from '../../data/campaigns';
+import { normalizeDevice, type Campaign } from '../../data/campaigns';
 import { groupService } from '../../services/GroupService';
 import SpotlightSearch, { buildSearchItems } from './SpotlightSearch';
 import Sidebar from './Sidebar';
@@ -72,6 +72,7 @@ interface CampaignMetrics {
   ativa: number;
   bloqueada: number;
   arquivada: number;
+  standard: number;
   walkman: number;
   nokia: number;
 }
@@ -136,6 +137,7 @@ function computeCampaignMetrics(campaigns: Campaign[]): CampaignMetrics {
     ativa: 0,
     bloqueada: 0,
     arquivada: 0,
+    standard: 0,
     walkman: 0,
     nokia: 0,
   };
@@ -144,8 +146,7 @@ function computeCampaignMetrics(campaigns: Campaign[]): CampaignMetrics {
     if (c.status === 'Ativa') metrics.ativa++;
     else if (c.status === 'Bloqueada') metrics.bloqueada++;
     else if (c.status === 'Arquivada') metrics.arquivada++;
-    if (c.playerType === 'walkman') metrics.walkman++;
-    else if (c.playerType === 'nokia') metrics.nokia++;
+    metrics[normalizeDevice(c.playerType)]++;
   });
 
   return metrics;
@@ -189,6 +190,7 @@ export default function Dashboard({ user, onLogout }: DashboardProps) {
     ativa: 0,
     bloqueada: 0,
     arquivada: 0,
+    standard: 0,
     walkman: 0,
     nokia: 0,
   });

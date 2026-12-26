@@ -32,6 +32,14 @@ import {
   type AgentRef,
 } from '../lib/agentPersistence';
 import { normalizeQrPayload } from '../../lib/qrCode';
+import type { PlayerDeviceType } from '../../data/campaigns';
+
+/** Chaves de `toast.standard` que substituem o texto de época no aparelho Padrão. */
+interface NeutralCopy {
+  title?: string;
+  subtitle?: string;
+  action?: string;
+}
 export interface UseWalkmanPlaybackOptions {
   playerData: PlayerData | null;
   localStats: PlayerStats | null;
@@ -40,12 +48,13 @@ export interface UseWalkmanPlaybackOptions {
   setScreen: Dispatch<SetStateAction<AppScreen>>;
   addToast: (toast: Omit<Toast, 'id'>) => void;
   deviceCapabilities: DeviceCapabilities;
+  device: PlayerDeviceType;
   /** Falso enquanto a missão e a mesa não definiram o aparelho. */
   deviceReady: boolean;
 }
 
 export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
-  const { playerData, localStats, playerDataRef, setPlayerData, setScreen, addToast, deviceCapabilities, deviceReady } = options;
+  const { playerData, localStats, playerDataRef, setPlayerData, setScreen, addToast, deviceCapabilities, deviceReady, device } = options;
 
   const [walkmanStatus, setWalkmanStatus] = useState<WalkmanStatus>('IDLE');
   const [currentIntel, setCurrentIntel] = useState<IntelBase | null>(null);
@@ -70,6 +79,23 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
   capabilitiesRef.current = deviceCapabilities;
   const addToastRef = useRef(addToast);
   addToastRef.current = addToast;
+  const deviceRef = useRef(device);
+  deviceRef.current = device;
+
+  // No Padrão o aviso sai sem ícone ASCII e sem o vocabulário de fita e transmissão.
+  const showToast = useCallback((toast: Omit<Toast, 'id'>, copy: NeutralCopy = {}) => {
+    if (deviceRef.current !== 'standard') return addToastRef.current(toast);
+    const { icon: _icon, title, subtitle, action, ...rest } = toast;
+    const neutral = (key: string, params?: Record<string, string>) =>
+      i18n.t(`toast.standard.${key}`, { ns: 'player', ...params });
+    addToastRef.current({
+      ...rest,
+      variant: 'neutral',
+      title: copy.title ? neutral(copy.title) : title,
+      subtitle: copy.subtitle ? neutral(copy.subtitle) : subtitle,
+      action: action && copy.action ? { ...action, label: neutral(copy.action) } : action,
+    });
+  }, []);
   const activeEvidenceRef = useRef<IntelBase | null>(null);
   activeEvidenceRef.current = activeEvidence;
 
@@ -152,7 +178,7 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
     lastErrorToastAtRef.current = audioError.at;
     const intel = currentIntelRef.current;
     const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
-    addToastRef.current({
+    showToast({
       type: 'error',
       title: i18n.t('toast.tapeLoadFail', { ns: 'player' }),
       subtitle: i18n.t(offline ? 'toast.tapeLoadFailOffline' : 'toast.tapeLoadFailSub', { ns: 'player' }),
@@ -167,7 +193,7 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
               },
             }
           : undefined,
-    });
+    }, { title: 'audioLoadFail', subtitle: offline ? 'audioLoadFailOffline' : 'audioLoadFailSub', action: 'retry' });
   }, [audioError]);
 
   // Retomar de onde parou (J12): ao carregar metadados, volta à posição guardada desta fita
@@ -178,7 +204,7 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
       if (!intel || !saved || saved.intelId !== intel.id || duration <= 0) return;
       if (saved.t < 5 || saved.t > duration - 5) return;
       audioEngine.seekTo(saved.t);
-      addToastRef.current({
+      showToast({
         type: 'tape',
         title: i18n.t('toast.resumeTape', { ns: 'player' }),
         subtitle: i18n.t('toast.resumeTapeSub', { ns: 'player' }),
@@ -190,7 +216,7 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
             clearTapePosition(agentRef.current);
           },
         },
-      });
+      }, { title: 'audioResumed', subtitle: 'audioResumedSub' });
     });
     return () => audioEngine.setOnLoadedMetadata(null);
   }, []);
@@ -307,13 +333,13 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
           // Autoplay bloqueado ou mídia indisponível: não deixa a UI presa em PLAYING
           setWalkmanStatus('LOADED');
           lastErrorToastAtRef.current = Date.now();
-          addToast({
+          showToast({
             type: 'error',
             title: i18n.t('toast.playbackFail', { ns: 'player' }),
             subtitle: i18n.t('toast.playbackFailSub', { ns: 'player' }),
             icon: '[!]',
             action: { label: i18n.t('toast.action.retry', { ns: 'common' }), onClick: () => setWalkmanStatus('PLAYING') },
-          });
+          }, { action: 'retry' });
         });
       return () => {
         cancelled = true;
@@ -325,7 +351,7 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
       audioEngine.pause();
       analyticsTracker.pausePlayback();
     }
-  }, [walkmanStatus, currentIntel?.id, addToast]);
+  }, [walkmanStatus, currentIntel?.id, showToast]);
 
   useEffect(() => {
     if (!(currentIntel instanceof AudioIntel)) {
@@ -361,7 +387,7 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
     async (rawCode: string) => {
       const currentPD = playerDataRef.current;
       if (!currentPD || !localStats) {
-        return addToast({ type: 'error', title: i18n.t('toast.wait', { ns: 'player' }), subtitle: i18n.t('toast.waitSub', { ns: 'player' }), icon: '[..]' });
+        return showToast({ type: 'error', title: i18n.t('toast.wait', { ns: 'player' }), subtitle: i18n.t('toast.waitSub', { ns: 'player' }), icon: '[..]' });
       }
       setWalkmanStatus('IDLE');
 
@@ -371,13 +397,15 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
         const rawIntel = await intelService.resolve(code);
         if (!rawIntel) {
           firebaseAnalytics.logQrScan('fail');
-          return addToast({
+          return showToast({
             type: 'error',
             title: i18n.t('toast.unknownCode', { ns: 'player' }),
-            subtitle: i18n.t('toast.unknownCodeSub', { ns: 'player', code }),
+            subtitle: deviceRef.current === 'standard'
+              ? i18n.t('toast.standard.unknownCodeSub', { ns: 'player', code })
+              : i18n.t('toast.unknownCodeSub', { ns: 'player', code }),
             icon: '[X]',
             action: { label: i18n.t('toast.action.scanAgain', { ns: 'common' }), onClick: () => setWalkmanStatus('SCANNING') },
-          });
+          }, { action: 'scanAgain' });
         }
 
         const intel = IntelFactory.getInstance().create(rawIntel);
@@ -398,12 +426,12 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
           // Walkman / desktop: reproduz vídeo via EvidenceReader (overlay)
           hasPlayedCurrentTape.current = false;
           setActiveEvidence(intel);
-          addToast({
+          showToast({
             type: 'tape',
             title: alreadyOwned ? i18n.t('toast.transmissionOpen', { ns: 'player' }) : i18n.t('toast.intelUnlocked', { ns: 'player' }),
             subtitle: intel.title,
             icon: '[▶]',
-          });
+          }, { title: alreadyOwned ? 'videoOpen' : 'itemUnlocked' });
           activityLogger.logAction(
             alreadyOwned ? 'video_select' : 'tape_unlock',
             `${alreadyOwned ? 'Abriu vídeo' : 'Desbloqueou vídeo'}: ${intel.title}`,
@@ -417,12 +445,12 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
         scheduleTimer(() => {
           setCurrentIntel(intel);
           setWalkmanStatus('LOADED');
-          addToast({
+          showToast({
             type: 'tape',
             title: alreadyOwned ? i18n.t('toast.intelInserted', { ns: 'player' }) : i18n.t('toast.intelUnlocked', { ns: 'player' }),
             subtitle: intel.title,
             icon: '[=]',
-          });
+          }, { title: alreadyOwned ? 'itemOpen' : 'itemUnlocked' });
         }, 400);
         activityLogger.logAction(
           alreadyOwned ? 'tape_insert' : 'tape_unlock',
@@ -430,16 +458,16 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
           { tapeId: intel.id }
         );
       } catch {
-        addToast({
+        showToast({
           type: 'error',
           title: i18n.t('toast.qrError', { ns: 'player' }),
           subtitle: i18n.t('toast.qrErrorSub', { ns: 'player' }),
           icon: '[!]',
           action: { label: i18n.t('toast.action.retry', { ns: 'common' }), onClick: () => void handleQrDetectedRef.current(rawCode) },
-        });
+        }, { title: 'qrError', subtitle: 'qrErrorSub', action: 'retry' });
       }
     },
-    [localStats, scanTimes, addToast, playerDataRef, setPlayerData, scheduleTimer]
+    [localStats, scanTimes, showToast, playerDataRef, setPlayerData, scheduleTimer]
   );
 
   handleQrDetectedRef.current = handleQrDetected;
@@ -477,7 +505,7 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
         );
       }
     },
-    [currentIntel, playerDataRef, addToast, scheduleTimer]
+    [currentIntel, playerDataRef, scheduleTimer]
   );
 
   const handleEject = useCallback(() => {
@@ -578,12 +606,12 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
           await clearPendingVideoPlay(currentPD.uid, currentPD.activeCharacterId);
           setScreen('player');
           setActiveEvidence(intel);
-          addToast({
+          showToast({
             type: 'tape',
             title: i18n.t('toast.transmissionReceived', { ns: 'player' }),
             subtitle: intel.title,
             icon: '[▶]',
-          });
+          }, { title: 'videoReceived' });
           return;
         }
 
@@ -593,12 +621,12 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
         scheduleTimer(() => {
           setCurrentIntel(intel);
           setWalkmanStatus('PLAYING');
-          addToast({
+          showToast({
             type: 'tape',
             title: i18n.t('toast.transmissionReceived', { ns: 'player' }),
             subtitle: intel.title,
             icon: '[▶]',
-          });
+          }, { title: 'videoReceived' });
         }, 400);
 
         await clearPendingVideoPlay(currentPD.uid, currentPD.activeCharacterId);
@@ -614,7 +642,7 @@ export function useWalkmanPlayback(options: UseWalkmanPlaybackOptions) {
         console.error('[WalkmanPlayback] Remote video play failed:', err);
       }
     },
-    [playerDataRef, setPlayerData, setScreen, addToast, scheduleTimer]
+    [playerDataRef, setPlayerData, setScreen, showToast, scheduleTimer]
   );
 
   return {

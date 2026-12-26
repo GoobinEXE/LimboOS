@@ -63,6 +63,8 @@ export const AGENT_KEYS = {
   position: 'walkman.position',
   nokiaTab: 'nokia.activeTab',
   nokiaConv: 'nokia.activeConv',
+  standardTab: 'standard.activeTab',
+  chatRead: 'standard.chatRead',
 } as const;
 
 export interface TapePosition {

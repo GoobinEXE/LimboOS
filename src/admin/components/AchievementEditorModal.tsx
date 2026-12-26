@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import type { AchievementDef, AchievementRuleSpec } from '../../types/achievement';
 import type { PlayerStats } from '../../types/player';
 import {
+  effectivePlatforms,
+  isStandardBuiltin,
   type AchievementCategory,
   type AchievementTier,
   type PlayerPlatform,
@@ -107,7 +109,7 @@ export function formFromDef(def: AchievementDef): AchievementEditorForm {
     iconUrl: def.iconUrl,
     category: def.category,
     tier: def.tier,
-    platforms: [...def.platforms],
+    platforms: [...effectivePlatforms(def.id, def.platforms)],
     campaignMode: def.campaignIds === 'global' ? 'global' : 'list',
     campaignIds: def.campaignIds === 'global' ? [] : [...def.campaignIds],
     isSecret: def.isSecret,
@@ -442,10 +444,13 @@ export default function AchievementEditorModal({
           <div>
             <label className={labelClass}>{t('achievements.editor.platforms')}</label>
             <div className="flex flex-wrap gap-2">
-              {(['walkman', 'nokia', 'global'] as PlayerPlatform[]).map((p) => (
+              {(['standard', 'walkman', 'nokia', 'global'] as PlayerPlatform[]).map((p) => (
                 <button
                   key={p}
                   type="button"
+                  aria-pressed={form.platforms.includes(p)}
+                  // Embutida compatível sempre vale no layout padrão; desmarcar não teria efeito.
+                  disabled={p === 'standard' && !form.platforms.includes('global') && isStandardBuiltin(form.id)}
                   onClick={() => togglePlatform(p)}
                   className={`text-[10px] font-black uppercase tracking-wider px-3 py-1.5 rounded-sm ${
                     form.platforms.includes(p)

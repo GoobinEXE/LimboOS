@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Campaign } from '../../../data/campaigns';
+import { normalizeDevice, type Campaign } from '../../../data/campaigns';
 import { MediaAsset } from '../../../types/media';
 import MediaSelectorModal from '../MediaSelectorModal';
 import MIcon from '../MIcon';
@@ -133,12 +133,13 @@ export default function MissionDataTab({
                 {t('missions.data.playerType')}
               </label>
               <select
-                value={campaign.playerType || 'walkman'}
+                value={normalizeDevice(campaign.playerType)}
                 onChange={(e) =>
                   onChange({ ...campaign, playerType: e.target.value as Campaign['playerType'] })
                 }
                 className="w-full bg-surface-container-lowest border-none text-primary text-[10px] font-display font-bold px-4 py-4 outline-none rounded-sm uppercase cursor-pointer shadow-inner appearance-none"
               >
+                <option value="standard">{t('missions.data.standard')}</option>
                 <option value="walkman">{t('missions.data.walkman')}</option>
                 <option value="nokia">{t('missions.data.nokia')}</option>
               </select>

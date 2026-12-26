@@ -177,6 +177,8 @@
       "selected": "Selected"
     },
     "presence": {
+      "absent": "Not in the app: {{names}}.",
+      "silent": "Never sent a signal: {{names}}. Their app may be outdated; presence needs version 1.2 or newer.",
       "title": "Live Table",
       "subtitleOnline": "{{n}} online // select and deliver",
       "subtitleSession": "{{n}} from session online // {{group}}",
@@ -267,7 +269,8 @@
       "send": "Distribute SMS",
       "sending": "Sending...",
       "squadLine": "Squad: {{name}}",
-      "noTargets": "No linked agents to receive SMS"
+      "noTargets": "No linked agents to receive SMS",
+      "noSms": "Table without SMS: these agents will not see the messages for now."
     },
     "searchAchievementLabel": "Search achievements"
   },
@@ -302,6 +305,7 @@
       "inField": "{{n}} in field"
     },
     "playerType": {
+      "standard": "STANDARD",
       "deck": "DECK",
       "handset": "HANDSET LCD"
     },
@@ -358,6 +362,7 @@
       "rpgSystem": "Rules system",
       "year": "Year",
       "playerType": "Player interface (theme)",
+      "standard": "STANDARD",
       "walkman": "RETRO DECK",
       "nokia": "BLUE HANDSET",
       "description": "Sector description",
@@ -431,7 +436,8 @@
           "noDialogues": "NPCs without dialogue ({{count}})",
           "partial": "Global NPCs only ({{count}})",
           "missing": "No NPCs",
-          "na": "SMS only reach the Nokaute"
+          "na": "The Runman receives no SMS",
+          "naStandard": "Messages is off for this mission"
         },
         "squads": {
           "label": "Squads",
@@ -457,9 +463,11 @@
         "intel": "No intel linked. Create one here, or upload the file in Content and pick this mission in the editor.",
         "achievements": "No achievements of its own. Global ones still apply.",
         "npcs": "No NPCs of its own. Create a contact and write the dialogues it sends.",
-        "npcsWalkman": "This mission uses the Runman, which receives no SMS. Switch the device to Nokaute in Data to use texts."
+        "npcsWalkman": "This mission uses the Runman, which receives no SMS. In Data, switch the device to Nokaute, or to Standard and turn on Messages in Mini-apps.",
+        "npcsStandard": "Messages is off for this mission. Turn it on in the Mini-apps tab so NPCs can send SMS."
       },
-      "walkmanSmsNote": "This mission uses the Runman: linked NPCs only send SMS in Nokaute missions.",
+      "walkmanSmsNote": "This mission uses the Runman: linked NPCs only send SMS in Nokaute missions, or Standard missions with Messages on.",
+      "standardSmsNote": "Messages is off for this mission: turn it on in the Mini-apps tab so linked NPCs can send SMS.",
       "globalsNote": "+{{count}} global also apply here",
       "more": "and {{count}} more",
       "disabled": "Off",
@@ -1040,6 +1048,7 @@
       "activeCampaigns": "Active",
       "blocked": "Blocked",
       "archivedCampaigns": "Archived",
+      "standard": "Standard",
       "deck": "Deck",
       "handset": "Handset",
       "suspended": "Suspended",
@@ -1402,7 +1411,8 @@
       "win95": "Doors 95",
       "terminal": "DOS terminal",
       "mac": "Sweet OS",
-      "diskRepair": "Disk repair"
+      "diskRepair": "Disk repair",
+      "sms": "Messages"
     },
     "featureHint": {
       "bios": "Boot and diagnostics screen.",
@@ -1410,7 +1420,8 @@
       "win95": "Doors 95 desktop.",
       "terminal": "DOS shortcut on the player's device.",
       "mac": "Sweet OS desktop.",
-      "diskRepair": "Repair of the corrupted floppy."
+      "diskRepair": "Repair of the corrupted floppy.",
+      "sms": "SMS conversations with NPCs."
     }
   },
   "team": {
@@ -1956,10 +1967,9 @@
     "noMission": "No active mission",
     "notFound": "This table no longer exists",
     "notFoundBody": "It was deleted or you don't have access to it.",
-    "online": "Online now",
     "onlineOf": "{{n}} of {{total}} online",
     "seen": "Seen {{when}}",
-    "lastLogin": "Signed in {{when}}",
+    "lastLogin": "No signal. Signed in {{when}}",
     "neverSeen": "No signal yet",
     "saveFail": "Couldn't save. Try again.",
     "tab": {
@@ -1977,6 +1987,7 @@
     "device": {
       "label": "Table device",
       "follow": "From mission",
+      "standard": "Standard",
       "now": "Device now: {{device}}"
     },
     "status": {
@@ -2020,7 +2031,8 @@
       "docsLoading": "Documents…",
       "docsFail": "Inventory unavailable",
       "dossier": "Dossier",
-      "saveFail": "Couldn't update {{name}}."
+      "saveFail": "Couldn't update {{name}}.",
+      "noSms": "This table has no SMS: players will not see what you send."
     },
     "docs": {
       "deliverTitle": "Deliver documents",
@@ -2086,7 +2098,7 @@
       },
       "policyEffect": {
         "approval": "Players ask, and the document reaches the other agent only after you approve.",
-        "free": "The document reaches the other agent right away if they are online. The delivery stays in the history.",
+        "free": "The document reaches the other agent right away; if they are not in the app, they find the copy when they come back. The delivery stays in the history.",
         "off": "Players can't hand documents to each other."
       },
       "pending": "Waiting requests",
@@ -2170,6 +2182,13 @@
     "create": {
       "action": "Create table",
       "fail": "Couldn't create the table."
+    },
+    "inSession": "In the session",
+    "elsewhere": "Online, outside the session",
+    "presenceCount": {
+      "session": "{{n}} in the session",
+      "table": "{{n}} online outside the session",
+      "away": "{{n}} not in the app"
     }
   }
 }

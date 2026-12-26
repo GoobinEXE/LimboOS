@@ -142,11 +142,13 @@ function DeviceSwitch({ table: { group, campaign }, className }: { table: TableV
   const { t } = useTranslation('admin');
   const patchTable = usePatchTable(group);
   const names: Record<PlayerDeviceType, string> = {
+    standard: t('table.device.standard'),
     walkman: t('achievements.platform.walkman'),
     nokia: t('achievements.platform.nokia'),
   };
   const options: SegmentOption<PlayerDeviceType | typeof FOLLOW>[] = [
     { value: FOLLOW, label: t('table.device.follow'), icon: 'rocket_launch' },
+    { value: 'standard', label: names.standard, icon: 'devices' },
     { value: 'walkman', label: names.walkman, icon: 'headphones' },
     { value: 'nokia', label: names.nokia, icon: 'smartphone' },
   ];
@@ -165,6 +167,7 @@ function DeviceSwitch({ table: { group, campaign }, className }: { table: TableV
         }
         ariaLabel={t('table.device.label')}
         className="w-full max-w-md sm:w-auto"
+        iconsFromSm
       />
     </div>
   );

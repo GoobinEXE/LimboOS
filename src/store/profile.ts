@@ -452,12 +452,15 @@ export async function resendVerificationEmail(): Promise<{ ok: boolean; message?
   }
 }
 
-/** Registra o aceite das versões atuais dos termos e da política (Function acceptLegalTerms). */
+/**
+ * Registra o aceite das versões atuais dos termos e da política (Function acceptLegalTerms).
+ * Sem a data, vale a faixa já gravada, e o servidor só aceita isso de quem consta como adulto.
+ */
 export async function recordLegalAcceptance(opts: {
-  birthDay: number;
-  birthMonth: number;
-  birthYear: number;
-  guardianConsent: boolean;
+  birthDay?: number;
+  birthMonth?: number;
+  birthYear?: number;
+  guardianConsent?: boolean;
   displayName?: string;
 }): Promise<void> {
   const { callFunction } = await import('../lib/functions');

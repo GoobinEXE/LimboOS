@@ -7,6 +7,7 @@ import { analyticsTracker } from '../../services/AnalyticsTracker';
 import { activityLogger } from '../../services/ActivityLogger';
 import type { WalkmanStatus } from '../../types/player';
 import { walkmanSfx } from '../../services/WalkmanSfx';
+import { useOverlay } from '../../lib/overlayStack';
 
 // Tecla física: filete claro no topo, sombra projetada; pressionada afunda (translate + inset)
 const KEYCAP =
@@ -48,6 +49,7 @@ export default React.memo(function BottomControls({
   const terminalAccess = !!hasTerminalAccess;
   const macAccess = !!hasMacAccess;
   const appCount = (terminalAccess ? 1 : 0) + (macAccess ? 1 : 0);
+  useOverlay(showMenu && appCount > 1, () => setShowMenu(false), { id: 'walkman-systems' });
 
   const appSfx = () => { if (appCount > 0) walkmanSfx.button(); else walkmanSfx.dead(); };
 

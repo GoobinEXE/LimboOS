@@ -179,7 +179,7 @@ export default function CharacterSelectionScreen({ account, onSelect, onLogout, 
                       <div className="flex items-center gap-1.5">
                         <span className={`lmb-led ${char.agentStatus === 'vivo' ? 'text-phosphor-400 animate-led' : char.agentStatus === 'morto' ? 'text-red-500' : 'text-yellow-500'}`} aria-hidden />
                         <span className={`text-protocol ${char.agentStatus === 'vivo' ? 'text-phosphor-500' : char.agentStatus === 'morto' ? 'text-red-500' : 'text-yellow-500'}`}>
-                          {char.agentStatus}
+                          {char.agentStatus ? t(`status.${char.agentStatus}`, { ns: 'standard' }) : null}
                         </span>
                       </div>
                       {char.agentId && <span className="text-mono-ui text-ash-500">RM-{char.agentId}</span>}

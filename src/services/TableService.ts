@@ -1,7 +1,8 @@
 import { limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, where } from 'firebase/firestore';
 import { callFunction } from '../lib/functions';
+import { observeServerTime } from '../lib/serverClock';
 import { requireWsId, wsCollection, wsDoc } from '../lib/tenantScope';
-import type { IntelTransfer, IntelTransferStatus, TablePresence } from '../types/table';
+import type { IntelTransfer, IntelTransferStatus, TableMateInfo, TablePresence } from '../types/table';
 
 const TRANSFER_HISTORY_LIMIT = 80;
 
@@ -19,14 +20,35 @@ class TableService {
 
   /** Presença por `characterId`. Quem já saiu continua no mapa com `online: false`. */
   subscribePresence(groupId: string, callback: (byCharacter: Map<string, TablePresence>) => void): () => void {
+    let first = true;
     return onSnapshot(
       wsCollection('groups', groupId, 'presence'),
-      (snap) =>
-        callback(new Map(snap.docs.map((d) => [d.id, { ...d.data(), characterId: d.id } as TablePresence]))),
+      (snap) => {
+        // O primeiro retrato traz sinais antigos; os seguintes acabaram de ser gravados.
+        if (!first && !snap.metadata.fromCache) {
+          for (const change of snap.docChanges()) {
+            const seenAt = (change.doc.data() as TablePresence).lastSeenAt;
+            if (change.type !== 'removed' && !change.doc.metadata.hasPendingWrites && seenAt) observeServerTime(seenAt.toMillis());
+          }
+        }
+        if (!snap.metadata.fromCache) first = false;
+        callback(new Map(snap.docs.map((d) => [d.id, { ...d.data(), characterId: d.id } as TablePresence])));
+      },
       (err) => {
         console.warn('[TableService] presence:', err);
         callback(new Map());
       },
+    );
+  }
+
+  /** Avisa quando o servidor passa a dar o agente como fora, por este aparelho ou por outro da mesma conta. */
+  watchOwnAbsence(groupId: string, characterId: string, onAbsent: () => void): () => void {
+    return onSnapshot(
+      wsDoc('groups', groupId, 'presence', characterId),
+      (snap) => {
+        if (!snap.metadata.hasPendingWrites && !snap.metadata.fromCache && snap.data()?.online === false) onAbsent();
+      },
+      (err) => console.warn('[TableService] ownPresence:', err),
     );
   }
 
@@ -80,6 +102,12 @@ class TableService {
         callback([]);
       },
     );
+  }
+
+  /** Jogador: colegas da mesa pelo nome, inclusive os que nunca deram sinal. */
+  async listMates(groupId: string, characterId: string): Promise<TableMateInfo[]> {
+    const { mates } = await callFunction<unknown, { mates: TableMateInfo[] }>('listTableMates', { wsId: requireWsId(), groupId, characterId });
+    return mates;
   }
 
   /** Jogador: pede para entregar uma cópia. Volta `approved` quando a mesa libera direto. */

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { Campaign } from '../../../data/campaigns';
+import { normalizeDevice, type Campaign } from '../../../data/campaigns';
 import { DEFAULT_CAMPAIGN_FEATURES, type CampaignFeatures } from '../../../types/workspace';
 import { campaignAdminService } from '../../../services/CampaignAdminService';
 import { useToast } from '../ToastProvider';
 import MIcon from '../MIcon';
 
-const FEATURE_ORDER: (keyof CampaignFeatures)[] = ['bios', 'limbo', 'win95', 'terminal', 'mac', 'diskRepair'];
+const FEATURE_ORDER: (keyof CampaignFeatures)[] = ['bios', 'limbo', 'win95', 'terminal', 'mac', 'diskRepair', 'sms'];
 
 /**
  * Mini-apps narrativos ligados nesta missão. Desligado, o jogador da campanha
@@ -17,6 +17,9 @@ export default function MissionAppsTab({ campaign }: { campaign: Campaign }) {
   const toast = useToast();
   const [saving, setSaving] = useState<keyof CampaignFeatures | null>(null);
   const features: CampaignFeatures = { ...DEFAULT_CAMPAIGN_FEATURES, ...(campaign.features || {}) };
+
+  // SMS só é escolha no layout padrão: o Nokaute sempre tem e o Runman nunca.
+  const visible = FEATURE_ORDER.filter((key) => key !== 'sms' || normalizeDevice(campaign.playerType) === 'standard');
 
   const toggle = async (key: keyof CampaignFeatures) => {
     setSaving(key);
@@ -34,7 +37,7 @@ export default function MissionAppsTab({ campaign }: { campaign: Campaign }) {
     <div className="space-y-4">
       <p className="text-[11px] text-ash-500 leading-relaxed max-w-prose">{t('apps.body')}</p>
       <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {FEATURE_ORDER.map((key) => {
+        {visible.map((key) => {
           const on = features[key];
           return (
             <li key={key}>

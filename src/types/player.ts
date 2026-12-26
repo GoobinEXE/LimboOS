@@ -125,6 +125,8 @@ export interface PlayerData extends MasterAccount {
   achievementIds: string[];
   /** Intel IDs from the 'intel' subcollection. */
   unlockedIntelIds: string[];
+  /** Quando cada item chegou ao agente, em ms; sem carimbo, a chave não existe. */
+  unlockedIntelAt?: Record<string, number>;
   stats: PlayerStats;
 }
 

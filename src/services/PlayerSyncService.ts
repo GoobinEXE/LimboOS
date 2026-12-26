@@ -129,11 +129,13 @@ export class PlayerSyncService {
     // 1. Intel Listener — reads the unified 'intel' subcollection.
 
     let latestIntelIds: string[] = [];
+    let latestIntelAt: Record<string, number> = {};
     let intelLoaded = false;
 
     const emitIntelUpdate = () => {
       onPlayerDataUpdate({
         unlockedIntelIds: latestIntelIds,
+        unlockedIntelAt: latestIntelAt,
       });
     };
 
@@ -141,6 +143,13 @@ export class PlayerSyncService {
       (snapshot) => {
         reportHealthy();
         latestIntelIds = snapshot.docs.map((d) => d.id).sort();
+        latestIntelAt = Object.fromEntries(
+          snapshot.docs.flatMap((d) => {
+            // 'estimate': item recém-lido entra no topo antes do carimbo do servidor.
+            const at = d.data({ serverTimestamps: 'estimate' }).unlockedAt;
+            return typeof at?.toMillis === 'function' ? [[d.id, at.toMillis() as number]] : [];
+          }),
+        );
         emitIntelUpdate();
         if (intelLoaded) {
           for (const change of snapshot.docChanges()) {

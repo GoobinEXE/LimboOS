@@ -8,6 +8,8 @@ import { usePlayerPlayback } from '../context/PlayerProviders';
 import type { IntelBase } from '../../services/IntelEngine';
 
 const WalkmanShell = React.lazy(() => import('./WalkmanShell'));
+const StandardDossier = React.lazy(() => import('../standard/StandardDossier'));
+const StandardShell = React.lazy(() => import('../standard/StandardShell'));
 const MiniAppsOverlay = React.lazy(() => import('./MiniAppsOverlay'));
 const LoginScreen = React.lazy(() => import('../../components/LoginScreen'));
 const CharacterSelectionScreen = React.lazy(() => import('../../components/CharacterSelectionScreen'));
@@ -62,6 +64,7 @@ export default function PlayerScreenRouter({ onTransfer }: PlayerScreenRouterPro
     updatePhone,
     selectCampaign,
     agentGroups,
+    device,
     deviceReady,
     goBack,
     exitMiniApp,
@@ -100,7 +103,7 @@ export default function PlayerScreenRouter({ onTransfer }: PlayerScreenRouterPro
         </motion.div>
       ) : playerData === null || (!deviceReady && (screen === 'player' || screen === 'profile')) ? (
         <RetroLoading fullScreen message={t('app.loading.sync')} />
-      ) : screen === 'profile' ? (
+      ) : screen === 'profile' && device !== 'standard' ? (
         <motion.div
           key="profile"
           {...screenMotion}
@@ -119,6 +122,12 @@ export default function PlayerScreenRouter({ onTransfer }: PlayerScreenRouterPro
               onUpdateSpotify={updateSpotify}
               onUpdatePhoneNumber={updatePhone}
             />
+          </React.Suspense>
+        </motion.div>
+      ) : screen === 'agentDossier' && device === 'standard' ? (
+        <motion.div key="standardDossier" {...screenMotion} className="relative w-full h-full">
+          <React.Suspense fallback={<RetroLoading message={t('app.loading.standard')} />}>
+            <StandardDossier profile={playerData} onClose={() => goBack('player')} />
           </React.Suspense>
         </motion.div>
       ) : screen === 'agentDossier' ? (
@@ -163,6 +172,10 @@ export default function PlayerScreenRouter({ onTransfer }: PlayerScreenRouterPro
             />
           </React.Suspense>
         </motion.div>
+      ) : (screen === 'player' || screen === 'profile') && device === 'standard' ? (
+        <React.Suspense key="standard" fallback={<RetroLoading message={t('app.loading.standard')} />}>
+          <StandardShell onTransfer={onTransfer} />
+        </React.Suspense>
       ) : screen === 'player' ? (
         <React.Suspense fallback={<RetroLoading message={t('app.loading.deck')} />}>
           <WalkmanShell

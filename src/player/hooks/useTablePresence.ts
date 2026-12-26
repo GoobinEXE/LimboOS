@@ -4,14 +4,17 @@ import { PRESENCE_HEARTBEAT_MS } from '../../lib/tableSettings';
 import { getTenantScope, onTenantScopeChange } from '../../lib/tenantScope';
 import { tableService } from '../../services/TableService';
 import type { Group, PlayerData } from '../../types/player';
+import { whenScopeReady } from '../lib/whenScopeReady';
 import { isAppVisible, onAppVisibilityChange } from '../lib/appVisibility';
 
 /** Sem rede a gravação de saída só confirma quando o sinal volta; sair não pode esperar por isso. */
 const LEAVE_TIMEOUT_MS = 1500;
 
 /**
- * Sinal de presença do agente nas mesas da missão ativa: ao entrar, a cada
- * `PRESENCE_HEARTBEAT_MS` com o app na tela, e `online: false` ao sair.
+ * Sinal de presença do agente em todas as mesas dele, com a missão em que está (ou
+ * nenhuma): ao entrar, a cada `PRESENCE_HEARTBEAT_MS` com o app na tela, e
+ * `online: false` ao sair. A mesma conta aberta em dois aparelhos continua presente
+ * quando um deles fecha.
  *
  * Devolve `leave`, que publica a saída na hora. Trocar de agente e sair da conta
  * chamam antes de soltar a pasta e o login: no cleanup do efeito já não há permissão.
@@ -21,12 +24,12 @@ export function useTablePresence(playerData: PlayerData | null, tables: readonly
   const characterId = playerData?.activeCharacterId;
   const codinome = playerData?.character?.codinome;
   const wsId = playerData?.character?.workspaceId;
-  const campaignId = playerData?.character?.campaignId;
+  const campaignId = playerData?.character?.campaignId ?? null;
   const tableKey = tables.map((table) => table.id).join(',');
   const leaveRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
-    if (!uid || !characterId || !wsId || !campaignId || !tableKey) return;
+    if (!uid || !characterId || !wsId || !tableKey) return;
     const groupIds = tableKey.split(',');
     let visible = isAppVisible();
     let announced = false;
@@ -49,6 +52,15 @@ export function useTablePresence(playerData: PlayerData | null, tables: readonly
       if (!left && visible && getOnlineStatus()) void publish(true);
     };
 
+    // Outro aparelho da conta saiu e marcou o agente como fora. O intervalo evita que
+    // dois aparelhos se respondam sem parar.
+    let lastAgain = 0;
+    const announceAgain = () => {
+      if (!announced || Date.now() - lastAgain < 5_000) return;
+      lastAgain = Date.now();
+      announce();
+    };
+
     const stopVisibility = onAppVisibilityChange((next) => {
       if (left || next === visible) return;
       visible = next;
@@ -60,8 +72,15 @@ export function useTablePresence(playerData: PlayerData | null, tables: readonly
       if (!announced) announce();
     });
     window.addEventListener('online', announce);
-    const heartbeat = setInterval(announce, PRESENCE_HEARTBEAT_MS);
+    const heartbeat = setInterval(() => {
+      // Aviso de volta perdido (o ouvinte nativo chega depois): vale o que está na tela.
+      visible = visible || isAppVisible();
+      announce();
+    }, PRESENCE_HEARTBEAT_MS);
     announce();
+    const stopWatching = groupIds.map((groupId) =>
+      whenScopeReady(wsId, () => tableService.watchOwnAbsence(groupId, characterId, announceAgain)),
+    );
 
     const leave = async (): Promise<void> => {
       if (left) return;
@@ -75,6 +94,7 @@ export function useTablePresence(playerData: PlayerData | null, tables: readonly
       window.removeEventListener('online', announce);
       stopScope();
       stopVisibility();
+      stopWatching.forEach((stop) => stop());
       if (leaveRef.current === leave) leaveRef.current = null;
       void leave();
     };

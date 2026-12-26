@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AnimatePresence, motion } from 'motion/react';
-import { Maximize2, Send } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { Maximize2, Send, X } from 'lucide-react';
 import { EASE_ENTER, EASE_EXIT } from '../lib/motion';
 import { IntelBase, VisualIntel, TextIntel, AudioIntel, MetaIntel, VideoIntel } from '../services/IntelEngine';
 import { analyticsTracker } from '../services/AnalyticsTracker';
@@ -9,6 +9,11 @@ import { useOverlay } from '../lib/overlayStack';
 import IntelTypeIcon from './player/IntelTypeIcon';
 import ImageZoomOverlay from './player/ImageZoomOverlay';
 import PdfDocument from './media/PdfDocument';
+import { TextZoomButtons, useTextZoom } from './media/TextZoom';
+import { usePinchOpen, type PinchPoint } from './media/usePinch';
+import { useOptionalPlayerDevice } from '../player/context/PlayerDeviceContext';
+import { Field, LevelMark, TYPE_ICON, formatClock } from '../player/standard/ui';
+import '../player/standard/standard.css';
 
 interface EvidenceReaderProps {
   evidence: IntelBase;
@@ -40,8 +45,15 @@ function CorruptedTextRenderer({ text }: { text: string }) {
   const [glitchOffset, setGlitchOffset] = useState(0);
   const [flickerOpacity, setFlickerOpacity] = useState(1);
 
+  const reduceMotion = useReducedMotion();
+
   // Random glitch flicker effect
   useEffect(() => {
+    if (reduceMotion) {
+      setGlitchOffset(0);
+      setFlickerOpacity(1);
+      return;
+    }
     const interval = setInterval(() => {
       // Random chromatic aberration offset
       setGlitchOffset(Math.random() > 0.7 ? (Math.random() * 4 - 2) : 0);
@@ -49,7 +61,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
       setFlickerOpacity(Math.random() > 0.85 ? 0.3 + Math.random() * 0.4 : 1);
     }, 100);
     return () => clearInterval(interval);
-  }, []);
+  }, [reduceMotion]);
 
   // Split text into lines for per-line glitch offsets
   const lines = text.split('\n');
@@ -124,11 +136,16 @@ function CorruptedTextRenderer({ text }: { text: string }) {
           left: -2px;
           z-index: -1;
         }
+        @media (prefers-reduced-motion: reduce) {
+          .corrupted-line, .corrupted-warning { animation: none; }
+          .corrupted-scanbar { display: none; }
+          .corrupted-chromatic::before, .corrupted-chromatic::after { content: none; }
+        }
       `}</style>
 
       {/* Corrupted scan bar */}
       <div
-        className="absolute left-0 right-0 h-8 pointer-events-none z-10"
+        className="corrupted-scanbar absolute left-0 right-0 h-8 pointer-events-none z-10"
         style={{
           background: 'linear-gradient(transparent, rgba(255, 0, 0, 0.08), rgba(0, 255, 255, 0.04), transparent)',
           animation: 'corrupted-scan 4s linear infinite',
@@ -145,7 +162,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
 
       {/* Main corrupted text */}
       <div
-        className="font-mono text-xs leading-loose tracking-wider whitespace-pre-wrap break-all relative z-5"
+        className="font-mono text-[length:calc(12px*var(--text-zoom,1))] leading-loose tracking-wider whitespace-pre-wrap break-all relative z-5"
         style={{ transform: `translateX(${glitchOffset}px)` }}
       >
         {lines.map((line, i) => (
@@ -166,7 +183,7 @@ function CorruptedTextRenderer({ text }: { text: string }) {
       </div>
 
       {/* Bottom warning bar */}
-      <div className="mt-4 flex items-center gap-2 text-red-500/60 text-[10px] font-mono uppercase tracking-[0.12em] animate-led">
+      <div className="corrupted-warning mt-4 flex items-center gap-2 text-red-500/60 text-[10px] font-mono uppercase tracking-[0.12em] animate-led">
         <span>⚠</span>
         <span>{t('evidence.crcError')}</span>
         <span>⚠</span>
@@ -188,6 +205,12 @@ function CorruptedTextRenderer({ text }: { text: string }) {
 export default function EvidenceReader({ evidence, onClose, onReport, onTransfer, transfersPending = 0 }: EvidenceReaderProps) {
   const { t } = useTranslation('player');
   const [zoomOpen, setZoomOpen] = useState(false);
+  const [zoomFocus, setZoomFocus] = useState<PinchPoint | null>(null);
+  const openZoom = (focus?: PinchPoint) => {
+    setZoomFocus(focus ?? null);
+    setZoomOpen(true);
+  };
+  const device = useOptionalPlayerDevice();
   useOverlay(true, onClose, { id: 'evidence-reader', allowZoom: true });
   const isVisual = evidence instanceof VisualIntel;
   const isText = evidence instanceof TextIntel;
@@ -206,6 +229,22 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
   
   const levelLabel = evidence.getFormattedLevel();
   const details = evidence.getDetails();
+
+  if (device === 'standard') {
+    return (
+      <StandardReader
+        evidence={evidence}
+        onClose={onClose}
+        onReport={onReport}
+        onTransfer={onTransfer}
+        transfersPending={transfersPending}
+        zoomOpen={zoomOpen}
+        zoomFocus={zoomFocus}
+        onZoom={openZoom}
+        onZoomClose={() => setZoomOpen(false)}
+      />
+    );
+  }
 
   // Color scheme per type — corrupted text gets a red/danger scheme
   const isCorrupted = isText && (evidence as TextIntel).isCorrupted();
@@ -292,7 +331,7 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
         </div>
       </div>
       {/* Content */}
-      <div className="flex-1 overflow-y-auto overscroll-contain pr-2 custom-scrollbar">
+      <ReaderScroll className="flex-1 overflow-y-auto overscroll-contain pr-2 custom-scrollbar" sizable={Boolean(evidence.description || (isText && details.body))}>
         <style>{`
           .custom-scrollbar::-webkit-scrollbar { width: 4px; }
           .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
@@ -323,7 +362,7 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
               )}
             </div>
             {evidence.description && (
-              <div className={`w-full text-sm leading-relaxed whitespace-pre-wrap ${scheme.selBg} ${scheme.selText} opacity-80`}>
+              <div className={`w-full text-[length:calc(14px*var(--text-zoom,1))] leading-relaxed whitespace-pre-wrap wrap-anywhere ${scheme.selBg} ${scheme.selText} opacity-80`}>
                 {evidence.description}
               </div>
             )}
@@ -338,9 +377,8 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
                 playsInline
               />
             ) : (
-              <button
-                type="button"
-                onClick={() => setZoomOpen(true)}
+              <ZoomButton
+                onOpen={openZoom}
                 aria-label={t('evidence.zoomAria', { title: evidence.title })}
                 className="relative block w-full cursor-zoom-in focus-visible:outline-1 focus-visible:outline-current"
               >
@@ -356,10 +394,10 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
                   <Maximize2 size={12} />
                   {t('evidence.zoom')}
                 </span>
-              </button>
+              </ZoomButton>
             )}
             {evidence.description && (
-              <div className={`w-full text-sm leading-relaxed whitespace-pre-wrap ${scheme.selBg} ${scheme.selText} text-tube-300/90`}>
+              <div className={`w-full text-[length:calc(14px*var(--text-zoom,1))] leading-relaxed whitespace-pre-wrap wrap-anywhere ${scheme.selBg} ${scheme.selText} text-tube-300/90`}>
                 {evidence.description}
               </div>
             )}
@@ -381,7 +419,7 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
               </p>
             )}
             {evidence.description && (
-              <div className={`w-full text-sm leading-relaxed whitespace-pre-wrap ${scheme.selBg} ${scheme.selText} opacity-80`}>
+              <div className={`w-full text-[length:calc(14px*var(--text-zoom,1))] leading-relaxed whitespace-pre-wrap wrap-anywhere ${scheme.selBg} ${scheme.selText} opacity-80`}>
                 {evidence.description}
               </div>
             )}
@@ -409,7 +447,7 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
           <>
             {/* Com arquivo, o texto vem antes: no fim de um PDF longo ninguém o acharia */}
             {details.pdfUrl && evidence.description && evidence.description !== details.body && (
-              <div className={`text-sm leading-relaxed whitespace-pre-wrap pt-4 ${scheme.selBg} ${scheme.selText}`}>
+              <div className={`text-[length:calc(14px*var(--text-zoom,1))] leading-relaxed whitespace-pre-wrap wrap-anywhere pt-4 ${scheme.selBg} ${scheme.selText}`}>
                 {evidence.description}
               </div>
             )}
@@ -417,7 +455,7 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
               <CorruptedTextRenderer text={details.body || ''} />
             ) : (
               details.body && (
-                <div className={`text-sm leading-relaxed whitespace-pre-wrap py-4 ${scheme.selBg} ${scheme.selText}`}>
+                <div className={`text-[length:calc(14px*var(--text-zoom,1))] leading-relaxed whitespace-pre-wrap wrap-anywhere py-4 ${scheme.selBg} ${scheme.selText}`}>
                   {details.body}
                 </div>
               )
@@ -435,7 +473,7 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
             {t('safety.reportAction')}
           </button>
         )}
-      </div>
+      </ReaderScroll>
       {onTransfer && (
         <div className="relative z-30 mt-3 flex shrink-0 items-center justify-between gap-3">
           <button
@@ -461,7 +499,193 @@ export default function EvidenceReader({ evidence, onClose, onReport, onTransfer
       </div>
       <AnimatePresence>
         {zoomOpen && isVisual && details.url && !details.isVideo && (
-          <ImageZoomOverlay src={details.url} title={evidence.title} onClose={() => setZoomOpen(false)} />
+          <ImageZoomOverlay src={details.url} title={evidence.title} focus={zoomFocus} onClose={() => setZoomOpen(false)} />
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
+/** Miniatura que abre a ampliação por toque ou por pinça. */
+function ZoomButton({
+  onOpen,
+  children,
+  ...rest
+}: { onOpen: (focus?: PinchPoint) => void } & Omit<React.ComponentPropsWithoutRef<'button'>, 'onClick'>) {
+  const ref = useRef<HTMLButtonElement>(null);
+  usePinchOpen(ref, onOpen);
+  return (
+    <button {...rest} ref={ref} type="button" onClick={() => onOpen()}>
+      {children}
+    </button>
+  );
+}
+
+/** Quadro que rola nos leitores de época, com o tamanho do texto. */
+function ReaderScroll({ sizable, className, children }: { sizable: boolean; className: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const zoom = useTextZoom(ref);
+  return (
+    <>
+      {sizable && (
+        <TextZoomButtons
+          zoom={zoom}
+          className="relative z-30 -mt-4 flex shrink-0 justify-end"
+          buttonClassName="flex size-11 items-center justify-center opacity-80 transition-colors duration-150 hover:bg-current/15 active:bg-current/25 focus-visible:outline-1 focus-visible:outline-current disabled:opacity-30"
+        />
+      )}
+      <div ref={ref} className={`${className} [touch-action:pan-x_pan-y]`}>
+        {children}
+      </div>
+    </>
+  );
+}
+
+interface StandardReaderProps extends EvidenceReaderProps {
+  zoomOpen: boolean;
+  zoomFocus: PinchPoint | null;
+  onZoom: (focus?: PinchPoint) => void;
+  onZoomClose: () => void;
+}
+
+/** Folha de leitura do aparelho Padrão: a mesma para todo tipo de item, sem efeito de tela. */
+function StandardReader({
+  evidence,
+  onClose,
+  onReport,
+  onTransfer,
+  transfersPending = 0,
+  zoomOpen,
+  zoomFocus,
+  onZoom,
+  onZoomClose,
+}: StandardReaderProps) {
+  const { t } = useTranslation('player');
+  const { t: ts } = useTranslation('standard');
+  const reduceMotion = useReducedMotion();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const textZoom = useTextZoom(scrollRef);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => closeRef.current?.focus({ preventScroll: true }), []);
+
+  const video = evidence instanceof VideoIntel ? evidence : null;
+  const audioUrl = evidence instanceof AudioIntel ? evidence.mediaUrl : '';
+  const visual = evidence instanceof VisualIntel ? evidence : null;
+  const text = evidence instanceof TextIntel ? evidence : null;
+  // Os valores de getDetails() têm reservas como "Terminal"; aqui campo vazio não aparece.
+  const { npc, artist, chapter, duration, visualCategory, unlockCondition, hint } = evidence.metadata;
+  const npcLabel = text ? 'author' : evidence instanceof AudioIntel || video ? 'voice' : 'source';
+  const body = text ? text.content : evidence.description;
+  const lead = text?.pdfUrl && evidence.description !== text.content ? evidence.description : '';
+  const TypeIcon = TYPE_ICON[evidence.type];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: reduceMotion ? 0 : 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, transition: { duration: 0.18, ease: EASE_EXIT } }}
+      transition={{ duration: 0.28, ease: EASE_ENTER }}
+      role="dialog"
+      aria-modal="true"
+      aria-label={evidence.title}
+      className="std reader"
+    >
+      <header className="cell bar">
+        <span className="kind">
+          <TypeIcon size={20} strokeWidth={1.75} aria-hidden />
+          {ts(`type.${evidence.type}`)}
+        </span>
+        {(body || lead) && <TextZoomButtons zoom={textZoom} className="rsize" buttonClassName="act" />}
+        <button ref={closeRef} type="button" className="act" onClick={onClose} aria-label={t('evidence.standard.close')}>
+          <X size={22} aria-hidden />
+        </button>
+      </header>
+
+      <div ref={scrollRef} className="rscroll">
+        <div className={`slab rcol${visual || text?.pdfUrl || video ? ' wide' : ''}`}>
+          {video &&
+            (video.isYoutube() && video.youtubeId ? (
+              <iframe
+                title={evidence.title}
+                src={`https://www.youtube.com/embed/${video.youtubeId}?rel=0&modestbranding=1`}
+                className="rvideo"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+              />
+            ) : (
+              <video src={video.mediaUrl} controls autoPlay playsInline preload="metadata" className="rvideo" />
+            ))}
+          {visual?.mediaUrl &&
+            (visual.isVideo() ? (
+              <video src={visual.mediaUrl} controls playsInline className="rvideo" />
+            ) : (
+              <ZoomButton
+                className="rimg"
+                onOpen={onZoom}
+                aria-label={t('evidence.zoomAria', { title: evidence.title })}
+              >
+                <img src={visual.mediaUrl} alt="" />
+                <span aria-hidden>
+                  <Maximize2 size={16} />
+                  {t('evidence.zoom')}
+                </span>
+              </ZoomButton>
+            ))}
+
+          <div className="cell pt1">
+            <h3>{evidence.title}</h3>
+          </div>
+          {audioUrl && (
+            <div className="cell raudio">
+              <audio src={audioUrl} controls preload="metadata" />
+            </div>
+          )}
+          <div className="rfields">
+            <Field label={t('evidence.standard.level')}>
+              <LevelMark level={evidence.level} />
+            </Field>
+            <Field label={t(`evidence.standard.${npcLabel}`)}>{npc}</Field>
+            <Field label={t('evidence.standard.artist')}>{artist}</Field>
+            <Field label={t('evidence.standard.category')}>
+              {visualCategory ? ts(`category.${visualCategory}`) : null}
+            </Field>
+            <Field label={t('evidence.standard.chapter')}>{chapter}</Field>
+            <Field label={t('evidence.standard.duration')}>
+              {duration ? <span className="num">{formatClock(duration)}</span> : null}
+            </Field>
+            <Field label={t('evidence.standard.condition')}>{unlockCondition}</Field>
+            <Field label={t('evidence.standard.hint')}>{hint}</Field>
+          </div>
+          {lead && <div className="cell read">{lead}</div>}
+          {body && <div className="cell read">{body}</div>}
+          {text?.pdfUrl && (
+            <div className="cell rpdf">
+              <PdfDocument url={text.pdfUrl} title={evidence.title} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {(onTransfer || onReport) && (
+        <footer className="cell rfoot">
+          {onTransfer && (
+            <button type="button" className="btn" onClick={onTransfer}>
+              <Send size={18} strokeWidth={1.75} aria-hidden />
+              {t('transfer.action')}
+            </button>
+          )}
+          {onTransfer && transfersPending > 0 && <span>{t('transfer.actionPending', { n: transfersPending })}</span>}
+          {onReport && (
+            <button type="button" className="link" onClick={onReport} aria-label={t('safety.reportAria', { name: evidence.title })}>
+              {t('safety.reportAction')}
+            </button>
+          )}
+        </footer>
+      )}
+
+      <AnimatePresence>
+        {zoomOpen && visual?.mediaUrl && !visual.isVideo() && (
+          <ImageZoomOverlay src={visual.mediaUrl} title={evidence.title} focus={zoomFocus} onClose={onZoomClose} />
         )}
       </AnimatePresence>
     </motion.div>

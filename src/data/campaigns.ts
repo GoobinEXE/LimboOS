@@ -1,6 +1,21 @@
 import type { CampaignFeatures } from '../types/workspace';
 
-export type PlayerDeviceType = 'walkman' | 'nokia';
+/** `standard` é o layout genérico, para qualquer sistema; os outros dois são temas de época. */
+export type PlayerDeviceType = 'walkman' | 'nokia' | 'standard';
+
+export const PLAYER_DEVICES: readonly PlayerDeviceType[] = ['standard', 'walkman', 'nokia'];
+
+/** Aparelho das missões novas. As antigas sem `playerType` continuam no Runman. */
+export const DEFAULT_NEW_MISSION_DEVICE: PlayerDeviceType = 'standard';
+
+/**
+ * Valor gravado → aparelho conhecido por esta versão do app. Ausente é Runman (missões
+ * antigas); valor que esta versão não conhece abre no layout padrão em vez de quebrar.
+ */
+export function normalizeDevice(value: unknown): PlayerDeviceType {
+  if (value == null || value === '') return 'walkman';
+  return PLAYER_DEVICES.includes(value as PlayerDeviceType) ? (value as PlayerDeviceType) : 'standard';
+}
 
 export interface Campaign {
   id: string;
@@ -18,7 +33,7 @@ export interface Campaign {
 
 /**
  * Campanhas carregadas da pasta ativa (preenchido pelo CampaignService). Serve
- * para resoluções síncronas por id, como a plataforma (walkman/nokia) da missão.
+ * para resoluções síncronas por id, como o aparelho da missão.
  */
 const registry = new Map<string, Campaign>();
 
@@ -46,8 +61,7 @@ export function setSessionDevice(next: { campaignId: string; device: PlayerDevic
   sessionDevice = next;
 }
 
-export function resolveCampaignPlatform(campaignId: string | undefined): 'walkman' | 'nokia' {
+export function resolveCampaignPlatform(campaignId: string | undefined): PlayerDeviceType {
   if (sessionDevice && sessionDevice.campaignId === campaignId) return sessionDevice.device;
-  const c = getCampaignById(campaignId);
-  return c?.playerType === 'nokia' ? 'nokia' : 'walkman';
+  return normalizeDevice(getCampaignById(campaignId)?.playerType);
 }

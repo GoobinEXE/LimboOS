@@ -1,6 +1,7 @@
 import type { IntelItem, IntelType, AccessLevel, VisualCategory, VideoFormat } from '../types/intel';
 import { extractYoutubeId, isYoutubeUrl } from '../lib/youtube';
 import { isPdfUrl } from '../lib/pdfUrl';
+import i18n from '../i18n';
 
 /**
  * ARCHITECTURE: UNIFIED INTEL ENGINE (OOP)
@@ -35,14 +36,13 @@ export abstract class IntelBase {
   }
 
   public getFormattedLevel(): string {
-    const labels: Record<number, string> = { 1: 'RESTRITO', 2: 'CONFIDENCIAL', 3: 'SIGILOSO', 4: 'TOP SECRET' };
-    return labels[this.level] || 'DESCONHECIDO';
+    const keys: Record<number, string> = { 1: 'restrito', 2: 'confidencial', 3: 'sigiloso', 4: 'topSecret' };
+    return i18n.t(`access.${keys[this.level] ?? 'desconhecido'}`, { ns: 'common' });
   }
 
   public getTypeLabel(): string {
     // Sem emoji: a UI desenha o ícone vetorial (IntelTypeIcon) ao lado do rótulo
-    const labels: Record<string, string> = { AUDIO: 'Áudio', TEXT: 'Textos', VISUAL: 'Imagens', META: 'Conquistas', VIDEO: 'Vídeo' };
-    return labels[this.type] || 'Desconhecido';
+    return i18n.t(`type.${this.type}`, { ns: 'standard' });
   }
 
   public getTypeIcon(): string {

@@ -54,14 +54,17 @@ function AchievementCard({
   ach,
   earned,
   revealed,
+  device,
   campaignLabel,
 }: {
   ach: Achievement;
   earned: boolean;
   revealed: boolean;
+  device: PlayerPlatform;
   campaignLabel?: string;
 }) {
   const { t } = useTranslation('common');
+  const platform = ach.displayPlatform(device);
   const title = earned || revealed ? ach.title : t('achievement.locked');
   const description = earned
     ? revealed
@@ -75,8 +78,8 @@ function AchievementCard({
     <div
       className={`relative rounded-card p-3 flex flex-col gap-1.5 transition-colors ${
         earned
-          ? `bg-accent-05 ${platformBorder(ach.primaryPlatform, true)}`
-          : `bg-surface-raised ${platformBorder(ach.primaryPlatform, false)} opacity-75`
+          ? `bg-accent-05 ${platformBorder(platform, true)}`
+          : `bg-surface-raised ${platformBorder(platform, false)} opacity-75`
       }`}
     >
       <div className="flex items-center justify-between gap-1">
@@ -95,7 +98,7 @@ function AchievementCard({
       </p>
       {earned && (
         <p className="text-[10px] uppercase tracking-wider text-ash-500 font-mono">
-          {t(`achievement.platform.${ach.primaryPlatform}`)}
+          {t(`achievement.platform.${platform}`)}
           {campaignLabel ? ` · ${campaignLabel}` : ''}
         </p>
       )}
@@ -216,7 +219,7 @@ export function AchievementCatalog({
 
       <div className="flex items-center justify-between gap-2 px-0.5">
         <span className={`text-protocol text-[10px] uppercase tracking-[0.1em] ${platformChrome}`}>
-          {t(`achievement.platform.${platform === 'nokia' ? 'nokia' : platform === 'walkman' ? 'walkman' : 'global'}`)}
+          {t(`achievement.platform.${platform}`)}
           {campaign ? ` · ${campaign.year}` : ''}
         </span>
         <span className="text-mono-ui text-[10px] text-ash-500">
@@ -264,6 +267,7 @@ export function AchievementCatalog({
                     ach={ach}
                     earned={isAchievementEarned(grantDocIds, ach.id, activeCampaignId)}
                     revealed={!!revealed}
+                    device={platform}
                     campaignLabel={campaign?.name}
                   />
                 ))}

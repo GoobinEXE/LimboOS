@@ -15,6 +15,7 @@ export default function SegmentedControl<V extends string>({
   ariaLabel,
   disabled = false,
   className = '',
+  iconsFromSm = false,
 }: {
   value: V;
   options: readonly SegmentOption<V>[];
@@ -22,6 +23,8 @@ export default function SegmentedControl<V extends string>({
   ariaLabel: string;
   disabled?: boolean;
   className?: string;
+  /** Some com os ícones em telas estreitas, para os rótulos caberem. */
+  iconsFromSm?: boolean;
 }) {
   const name = useId();
   return (
@@ -48,7 +51,7 @@ export default function SegmentedControl<V extends string>({
               onChange={() => onChange(o.value)}
               className="absolute inset-0 cursor-pointer opacity-0"
             />
-            {o.icon && <MIcon name={o.icon} className="text-[14px]" />}
+            {o.icon && <MIcon name={o.icon} className={`text-[14px] ${iconsFromSm ? 'max-sm:hidden' : ''}`} />}
             <span className="truncate">{o.label}</span>
           </label>
         );

@@ -177,6 +177,8 @@
       "selected": "Selecionados"
     },
     "presence": {
+      "absent": "Fora do app: {{names}}.",
+      "silent": "Nunca deram sinal: {{names}}. O app deles pode estar numa versão antiga; a presença exige a 1.2 ou mais nova.",
       "title": "Mesa ao Vivo",
       "subtitleOnline": "{{n}} online // selecione e entregue",
       "subtitleSession": "{{n}} da sessão online // {{group}}",
@@ -267,7 +269,8 @@
       "send": "Distribuir SMS",
       "sending": "Enviando...",
       "squadLine": "Esquadrão: {{name}}",
-      "noTargets": "Nenhum agente vinculado para receber SMS"
+      "noTargets": "Nenhum agente vinculado para receber SMS",
+      "noSms": "Mesa sem SMS: estes agentes não verão as mensagens agora."
     },
     "searchAchievementLabel": "Buscar conquista"
   },
@@ -302,6 +305,7 @@
       "inField": "{{n}} em campo"
     },
     "playerType": {
+      "standard": "PADRÃO",
       "deck": "DECK",
       "handset": "HANDSET LCD"
     },
@@ -358,6 +362,7 @@
       "rpgSystem": "Sistema de Regras",
       "year": "Ano",
       "playerType": "Interface do Jogador (Tema)",
+      "standard": "PADRÃO",
       "walkman": "DECK RETRO",
       "nokia": "HANDSET AZUL",
       "description": "Descrição do Setor",
@@ -431,7 +436,8 @@
           "noDialogues": "NPCs sem diálogo ({{count}})",
           "partial": "Só NPCs globais ({{count}})",
           "missing": "Nenhum NPC",
-          "na": "SMS só chegam no Nokaute"
+          "na": "O Runman não recebe SMS",
+          "naStandard": "Mensagens desligadas nesta missão"
         },
         "squads": {
           "label": "Esquadrões",
@@ -457,9 +463,11 @@
         "intel": "Nenhuma intel vinculada. Crie uma aqui ou envie o arquivo em Conteúdo e escolha esta missão no editor.",
         "achievements": "Nenhuma conquista própria. As globais continuam valendo.",
         "npcs": "Nenhum NPC próprio. Crie um contato e escreva os diálogos que ele envia.",
-        "npcsWalkman": "Esta missão usa o Runman, que não recebe SMS. Troque o aparelho para Nokaute em Dados se quiser torpedos."
+        "npcsWalkman": "Esta missão usa o Runman, que não recebe SMS. Em Dados, troque o aparelho para Nokaute, ou para Padrão e ligue Mensagens em Mini-apps.",
+        "npcsStandard": "Mensagens está desligado nesta missão. Ligue na aba de Mini-apps para os NPCs enviarem SMS."
       },
-      "walkmanSmsNote": "Esta missão usa o Runman: os NPCs vinculados só enviam SMS em missões com o Nokaute.",
+      "walkmanSmsNote": "Esta missão usa o Runman: os NPCs vinculados só enviam SMS em missões com o Nokaute ou com o Padrão e Mensagens ligado.",
+      "standardSmsNote": "Mensagens está desligado nesta missão: ligue na aba de Mini-apps para os NPCs vinculados enviarem SMS.",
       "globalsNote": "+{{count}} globais também valem aqui",
       "more": "e mais {{count}}",
       "disabled": "Off",
@@ -1040,6 +1048,7 @@
       "activeCampaigns": "Ativas",
       "blocked": "Bloqueadas",
       "archivedCampaigns": "Arquivadas",
+      "standard": "Padrão",
       "deck": "Deck",
       "handset": "Handset",
       "suspended": "Suspensos",
@@ -1402,7 +1411,8 @@
       "win95": "Doors 95",
       "terminal": "Terminal DOS",
       "mac": "Doce OS",
-      "diskRepair": "Reparo de disco"
+      "diskRepair": "Reparo de disco",
+      "sms": "Mensagens"
     },
     "featureHint": {
       "bios": "Tela de boot e diagnóstico.",
@@ -1410,7 +1420,8 @@
       "win95": "Área de trabalho Doors 95.",
       "terminal": "Atalho do DOS no aparelho do jogador.",
       "mac": "Área de trabalho Doce OS.",
-      "diskRepair": "Reparo do disquete corrompido."
+      "diskRepair": "Reparo do disquete corrompido.",
+      "sms": "Conversas por SMS com os NPCs."
     }
   },
   "team": {
@@ -1956,10 +1967,9 @@
     "noMission": "Sem missão ativa",
     "notFound": "Esta mesa não existe mais",
     "notFoundBody": "Ela foi apagada ou está fora do seu acesso.",
-    "online": "Online agora",
     "onlineOf": "{{n}} de {{total}} online",
     "seen": "Visto {{when}}",
-    "lastLogin": "Login {{when}}",
+    "lastLogin": "Sem sinal. Login {{when}}",
     "neverSeen": "Sem sinal ainda",
     "saveFail": "Não foi possível salvar. Tente de novo.",
     "tab": {
@@ -1977,6 +1987,7 @@
     "device": {
       "label": "Aparelho da mesa",
       "follow": "Da missão",
+      "standard": "Padrão",
       "now": "Aparelho agora: {{device}}"
     },
     "status": {
@@ -2020,7 +2031,8 @@
       "docsLoading": "Documentos…",
       "docsFail": "Inventário indisponível",
       "dossier": "Dossiê",
-      "saveFail": "Não foi possível atualizar {{name}}."
+      "saveFail": "Não foi possível atualizar {{name}}.",
+      "noSms": "Esta mesa está sem SMS: o envio não aparece para os jogadores."
     },
     "docs": {
       "deliverTitle": "Entregar documentos",
@@ -2086,7 +2098,7 @@
       },
       "policyEffect": {
         "approval": "O jogador pede e o documento só chega ao colega depois da sua aprovação.",
-        "free": "O documento chega ao colega na hora, se ele estiver online. A entrega fica no histórico.",
+        "free": "O documento chega ao colega na hora; se ele estiver fora do app, encontra a cópia quando voltar. A entrega fica no histórico.",
         "off": "Os jogadores não podem entregar documentos entre si."
       },
       "pending": "Pedidos à espera",
@@ -2170,6 +2182,13 @@
     "create": {
       "action": "Criar mesa",
       "fail": "Não foi possível criar a mesa."
+    },
+    "inSession": "Na sessão",
+    "elsewhere": "Online, fora da sessão",
+    "presenceCount": {
+      "session": "{{n}} na sessão",
+      "table": "{{n}} online fora da sessão",
+      "away": "{{n}} fora do app"
     }
   }
 }

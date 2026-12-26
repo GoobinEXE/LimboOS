@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion, useMotionValue, useSpring, animate } from 'motion/react';
-import { Menu, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Menu, ChevronLeft, ChevronRight, Info } from 'lucide-react';
 import { Campaign } from '../data/campaigns';
 import { campaignService } from '../services/CampaignService';
 import { groupService } from '../services/GroupService';
@@ -9,6 +9,7 @@ import type { PlayerData, Group } from '../types/player';
 
 import { Barcode, AnalogLogo } from './campaign/Common';
 import { CassetteCard } from './campaign/CassetteCard';
+import { MissionCard } from './campaign/MissionCard';
 const SecurityMenu = React.lazy(() => import('./campaign/SecurityMenu').then(m => ({ default: m.SecurityMenu })));
 const MetadataOverlay = React.lazy(() => import('./campaign/MetadataOverlay').then(m => ({ default: m.MetadataOverlay })));
 import { TapeProgress } from './campaign/TapeProgress';
@@ -30,6 +31,8 @@ interface CampaignSelectionProps {
 }
 
 const NO_GROUPS: Group[] = [];
+/** Largura de projeto do carrossel: a fita sai sempre em 320x480. */
+const REF_STAGE_WIDTH = 460;
 
 export default function CampaignSelection({ 
   onSelect, 
@@ -41,29 +44,40 @@ export default function CampaignSelection({
   agentGroups = NO_GROUPS
 }: CampaignSelectionProps) {
   const { t } = useTranslation('player');
+  const { t: ts } = useTranslation('standard');
   const canGoBack = Boolean(onBack && playerData?.character.campaignId);
   const webkitLite = useWebkitLite();
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [loading, setLoading] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [overlays, setOverlays] = useState({ menu: false, metadata: false });
-  const [containerSize, setContainerSize] = useState({ width: 460, height: 0 });
-  // Mede só a área do carrossel (sem o navegador de fitas) para o cartucho nunca cobrir o controle.
+  // Área do carrossel, sem o navegador de missões: só o cartão do layout padrão se ajusta a ela.
+  const [stage, setStage] = useState({ width: 0, height: 0 });
   const mainRef = useRef<HTMLDivElement>(null);
 
-  const metrics = useMemo(() => getMetrics(containerSize.width, containerSize.height), [containerSize]);
+  const deviceOf = (c: Campaign) =>
+    resolveDevice(c, tablesForAgent(agentGroups, playerData?.activeCharacterId, c.id)[0]);
+  // Sem missão ou com alguma no layout padrão, o entorno não fala em fita.
+  const neutral = campaigns.length === 0 || campaigns.some((c) => deviceOf(c) === 'standard');
+  // Palco baixo (celular deitado no navegador): o cartão da missão deita junto.
+  const wideCards = neutral && stage.height > 0 && stage.height < 400 && stage.width > 560;
+  const metrics = useMemo(() => {
+    if (!wideCards) return getMetrics(REF_STAGE_WIDTH, 0);
+    const cardWidth = Math.min(560, stage.width - 144);
+    return { cardWidth, cardHeight: stage.height - 16, step: cardWidth + 32 };
+  }, [stage, wideCards]);
   const x = useMotionValue(0);
   const springX = useSpring(x, SNAP_SPRING);
 
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
-    const update = () => el.clientWidth > 0 && setContainerSize({ width: el.clientWidth, height: el.clientHeight });
+    const update = () => el.clientWidth > 0 && setStage({ width: el.clientWidth, height: el.clientHeight });
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [loading]);
 
   useEffect(() => {
     if (!playerData) return;
@@ -155,8 +169,12 @@ export default function CampaignSelection({
 
   return (
     <div className="w-full h-full flex flex-col relative overflow-hidden bg-surface">
-      <div className="noise-overlay" />
-      <div className="scanlines" />
+      {!neutral && (
+        <>
+          <div className="noise-overlay" />
+          <div className="scanlines" />
+        </>
+      )}
 
       <header className="flex justify-between items-center min-h-16 sm:min-h-20 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:py-0 px-4 sm:px-8 relative z-30 border-b border-border bg-surface-raised/95">
         <div className="flex items-center gap-3 sm:gap-5 min-w-0">
@@ -176,7 +194,7 @@ export default function CampaignSelection({
           )}
           <div className="min-w-0">
             <h1 className="text-display text-lg sm:text-2xl text-bone uppercase truncate">
-              {t('campaign.title')} <span className="text-primary">{t('campaign.titleAccent')}</span>
+              {neutral ? ts('missionArea.title') : <>{t('campaign.title')} <span className="text-primary">{t('campaign.titleAccent')}</span></>}
             </h1>
           </div>
           {canGoBack && (
@@ -191,13 +209,19 @@ export default function CampaignSelection({
           )}
         </div>
         <div className="flex items-center gap-4 shrink-0 ml-2">
-          <div className="hidden sm:flex flex-col items-end text-mono-ui text-[10px] text-ash-500 leading-tight">
+          {!neutral && <div className="hidden sm:flex flex-col items-end text-mono-ui text-[10px] text-ash-500 leading-tight">
             <span>{t('campaign.node')}</span>
             <span className="text-primary/70 flex items-center gap-1.5">
               <span className="lmb-led text-accent animate-led w-1 h-1" aria-hidden /> {t('campaign.linkActive')}
             </span>
-          </div>
-          <Barcode onClick={() => setOverlays(v => ({ ...v, metadata: true }))} className="text-primary opacity-50 hover:opacity-100 transition-opacity cursor-pointer shrink-0" />
+          </div>}
+          {neutral ? (
+            <button type="button" onClick={() => setOverlays(v => ({ ...v, metadata: true }))} className={iconButtonClass} aria-label={ts('missionArea.about')}>
+              <Info size={20} />
+            </button>
+          ) : (
+            <Barcode onClick={() => setOverlays(v => ({ ...v, metadata: true }))} className="text-primary opacity-50 hover:opacity-100 transition-opacity cursor-pointer shrink-0" />
+          )}
         </div>
       </header>
 
@@ -222,25 +246,40 @@ export default function CampaignSelection({
             style={{ x }} 
             className="absolute inset-0 will-change-transform touch-none"
           >
-            {campaigns.map((c, i) => (
-              <div 
-                key={c.id} 
-                className="absolute top-1/2 left-1/2" 
-                style={{ 
-                  transform: `translate(calc(-50% + ${i * metrics.step}px), -50%)`,
-                  ...(webkitLite ? {} : { perspective: '1200px' }),
-                }}
-              >
-                <CassetteCard campaign={c} device={resolveDevice(c, tablesForAgent(agentGroups, playerData?.activeCharacterId, c.id)[0])} onSelect={onSelect} index={i} dragX={x} cardWidth={metrics.cardWidth} cardHeight={metrics.cardHeight} step={metrics.step} isActive={currentIndex === i} onSnapToSelf={() => snapTo(i)} />
-              </div>
-            ))}
+            {campaigns.map((c, i) => {
+              const device = deviceOf(c);
+              const card = {
+                campaign: c, device, onSelect, index: i, dragX: x, step: metrics.step,
+                cardWidth: metrics.cardWidth, cardHeight: metrics.cardHeight,
+                isActive: currentIndex === i, onSnapToSelf: () => snapTo(i),
+              };
+                            return (
+                <div
+                  key={c.id}
+                  className="absolute top-1/2 left-1/2"
+                  style={{
+                    transform: `translate(calc(-50% + ${i * metrics.step}px), -50%)`,
+                    ...(webkitLite ? {} : { perspective: '1200px' }),
+                  }}
+                >
+                  {device === 'standard' ? <MissionCard {...card} wide={wideCards} /> : <CassetteCard {...card} />}
+                </div>
+              );
+            })}
           </motion.div>
+
+          {campaigns.length === 0 && (
+            <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-8 text-center cursor-default">
+              <p className="text-lg font-semibold text-bone">{ts('missionArea.none')}</p>
+              <p className="max-w-[34ch] text-sm leading-relaxed text-ash-300">{ts('missionArea.noneHint')}</p>
+            </div>
+          )}
 
           {currentIndex > 0 && (
             <button
               type="button"
               onClick={() => snapTo(currentIndex - 1)}
-              aria-label={t('campaign.prevTape')}
+              aria-label={neutral ? ts('missionArea.prev') : t('campaign.prevTape')}
               className="absolute left-3 sm:left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-surface-panel/80 text-primary hover:bg-accent-10 active:translate-y-px transition duration-200 flex items-center justify-center shadow-panel"
             >
               <ChevronLeft size={22} />
@@ -250,7 +289,7 @@ export default function CampaignSelection({
             <button
               type="button"
               onClick={() => snapTo(currentIndex + 1)}
-              aria-label={t('campaign.nextTape')}
+              aria-label={neutral ? ts('missionArea.next') : t('campaign.nextTape')}
               className="absolute right-3 sm:right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-surface-panel/80 text-primary hover:bg-accent-10 active:translate-y-px transition duration-200 flex items-center justify-center shadow-panel"
             >
               <ChevronRight size={22} />
@@ -258,26 +297,25 @@ export default function CampaignSelection({
           )}
         </div>
 
-        <div className="shrink-0 flex justify-center pt-3 pb-4 z-20 relative">
-          {campaigns.length > 0 ? (
-            <TapeProgress total={campaigns.length} current={currentIndex} onChange={snapTo} />
-          ) : (
-            <span className="text-protocol text-ash-500">{t('campaign.noTapes')}</span>
+        <div className={`shrink-0 flex justify-center pt-3 z-20 relative ${neutral ? 'pb-[max(1rem,env(safe-area-inset-bottom))]' : 'pb-4'}`}>
+          {campaigns.length > 0 && (
+            <TapeProgress total={campaigns.length} current={currentIndex} onChange={snapTo} plain={neutral} />
           )}
         </div>
       </main>
 
-      <footer className="px-4 sm:px-8 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex justify-between items-center bg-surface-raised/80 border-t border-border-subtle relative z-30">
+      {!neutral && <footer className="px-4 sm:px-8 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex justify-between items-center bg-surface-raised/80 border-t border-border-subtle relative z-30">
         <div className="flex items-center gap-2 sm:gap-3 text-protocol text-[10px] sm:text-[10px] text-ash-400 truncate">
           <span className="lmb-led text-accent animate-led" aria-hidden />
           {t('campaign.signal')}
         </div>
-      </footer>
+      </footer>}
 
       <AnimatePresence>
         {overlays.menu && (
           <React.Suspense fallback={null}>
             <SecurityMenu 
+              plain={neutral}
               onClose={() => setOverlays(v => ({ ...v, menu: false }))} 
               onLogout={() => { setOverlays(v => ({ ...v, menu: false })); onLogout?.(); }} 
               onShowProfile={() => { setOverlays(v => ({ ...v, menu: false })); onShowProfile?.(); }}
@@ -287,7 +325,7 @@ export default function CampaignSelection({
         )}
         {overlays.metadata && (
           <React.Suspense fallback={null}>
-            <MetadataOverlay onClose={() => setOverlays(v => ({ ...v, metadata: false }))} agent={playerData ? { uid: playerData.uid, characterId: playerData.activeCharacterId, username: playerData.character.codinome, agentId: playerData.character.agentId, agentStatus: playerData.character.agentStatus, dangerLevel: playerData.character.dangerLevel, lastCampaignName: campaigns.find(c => c.id === playerData.character.campaignId)?.name || playerData.character.campaignId } : null} />
+            <MetadataOverlay plain={neutral} onClose={() => setOverlays(v => ({ ...v, metadata: false }))} agent={playerData ? { uid: playerData.uid, characterId: playerData.activeCharacterId, username: playerData.character.codinome, agentId: playerData.character.agentId, agentStatus: playerData.character.agentStatus, dangerLevel: playerData.character.dangerLevel, lastCampaignName: campaigns.find(c => c.id === playerData.character.campaignId)?.name || playerData.character.campaignId } : null} />
           </React.Suspense>
         )}
       </AnimatePresence>

@@ -5,6 +5,7 @@ import { formatDistance } from 'date-fns';
 import { useDateLocale } from '../../../i18n/dateLocale';
 import { activityLogger } from '../../../services/ActivityLogger';
 import { userService } from '../../../services/UserService';
+import { hasSms, resolveDevice, resolveFeatures } from '../../../lib/tableSettings';
 import type { CharacterData } from '../../../types/player';
 import { useSelection } from '../../hooks/useSelection';
 import { adminPath } from '../../lib/adminNavigation';
@@ -12,7 +13,7 @@ import MIcon from '../MIcon';
 import { useToast } from '../ToastProvider';
 import AgentAvatar from './AgentAvatar';
 import TableActionBar from './TableActionBar';
-import type { TableMember } from './tableMembers';
+import { presenceSummary, type TableMember } from './tableMembers';
 import type { TableDeliverKind, TableView } from './tableView';
 
 type AgentStatus = CharacterData['agentStatus'];
@@ -59,14 +60,18 @@ export default function TableAgentsTab({
 
   const quick = [
     { id: 'all', label: t('table.select.all'), members },
+    { id: 'session', label: t('table.inSession'), members: members.filter((m) => m.state === 'session') },
     { id: 'online', label: t('table.select.online'), members: members.filter((m) => m.online) },
     { id: 'alive', label: t('table.select.alive'), members: members.filter((m) => m.character.agentStatus === 'vivo') },
   ];
   const targets = selection.count > 0 ? members.filter((m) => selection.isSelected(m.key)) : members;
   const scopeLabel = selection.count > 0 ? t('table.action.toSelected', { count: targets.length }) : t('table.action.toTable');
+  const smsOff = Boolean(table.campaign)
+    && !hasSms(resolveDevice(table.campaign, group), resolveFeatures(table.campaign, group));
 
   return (
     <div className="space-y-4">
+      <p className="text-[13px] tabular-nums text-ash-300">{presenceSummary(members)}</p>
       <div role="group" aria-label={t('table.select.label')} className="flex flex-wrap items-center gap-2">
         {quick.map((q) => {
           const keys = q.members.map((m) => m.key);
@@ -119,6 +124,7 @@ export default function TableAgentsTab({
 
       <TableActionBar label={scopeLabel}>
         <p className="mb-2 text-[12px] font-semibold text-ash-300" aria-live="polite">{scopeLabel}</p>
+        {smsOff && <p className="mb-2 text-[12px] text-amber-300">{t('table.agents.noSms')}</p>}
         <div className="grid grid-cols-[repeat(5,auto)] gap-1.5 sm:flex">
           {ACTIONS.map((action) => (
             <button
@@ -169,7 +175,7 @@ function AgentCard({
 
   const ago = (ms: number) => formatDistance(Math.min(ms, now), now, { addSuffix: true, locale: dateLocale });
   const seen = member.online
-    ? t('table.online')
+    ? t(member.state === 'session' ? 'table.inSession' : 'table.elsewhere')
     : member.lastSeenMs !== null
       ? t('table.seen', { when: ago(member.lastSeenMs) })
       : member.lastLoginMs !== null
@@ -222,7 +228,7 @@ function AgentCard({
         <span className="min-w-0 flex-1">
           <span className={`block truncate font-display text-sm font-bold ${selected ? 'text-primary' : 'text-bone'}`}>{codinome}</span>
           <span className="block truncate text-[12px] text-ash-400">{member.playerName}</span>
-          <span className={`block truncate text-[12px] ${member.online ? 'text-phosphor-400' : 'text-ash-500'}`}>{seen}</span>
+          <span className={`block truncate text-[12px] ${member.state === 'session' ? 'text-phosphor-400' : member.online ? 'text-ash-200' : 'text-ash-500'}`}>{seen}</span>
         </span>
         <span
           aria-hidden

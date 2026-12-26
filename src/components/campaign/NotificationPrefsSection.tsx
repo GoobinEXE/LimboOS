@@ -1,44 +1,12 @@
-import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { isNative } from '../../lib/native/platform';
-import { pushService, type PushPermission } from '../../services/PushService';
-import type { NotificationPrefs } from '../../types/player';
-
-const CATEGORIES: (keyof NotificationPrefs)[] = [
-  'intel', 'sms', 'achievements', 'oracle', 'gm', 'reminders', 'updates', 'service', 'news',
-];
-/** Novidades dependem de autorização: começam desligadas. As demais começam ligadas. */
-const OPT_IN: ReadonlySet<keyof NotificationPrefs> = new Set(['news']);
-const isOn = (prefs: NotificationPrefs, category: keyof NotificationPrefs) =>
-  (OPT_IN.has(category) ? prefs[category] === true : prefs[category] !== false);
+import { useNotificationPrefs } from '../../player/hooks/useNotificationPrefs';
 
 /** Canais de notificação da conta. Só existe no app nativo. */
 export default function NotificationPrefsSection() {
   const { t } = useTranslation('player');
-  const [prefs, setPrefs] = useState<NotificationPrefs>({});
-  const [permission, setPermission] = useState<PushPermission>('unsupported');
+  const { available, permission, channels, toggle, enable } = useNotificationPrefs();
 
-  useEffect(() => {
-    if (!isNative()) return;
-    void pushService.getPermission().then(setPermission).catch(() => undefined);
-    void pushService.loadPrefs().then(setPrefs).catch((err) => console.warn('[Push] prefs:', err));
-  }, []);
-
-  if (!isNative()) return null;
-
-  const toggle = (category: keyof NotificationPrefs) => {
-    const previous = prefs;
-    const next = { ...prefs, [category]: !isOn(prefs, category) };
-    setPrefs(next);
-    void pushService.savePrefs(next).catch((err) => {
-      console.warn('[Push] salvar prefs:', err);
-      setPrefs(previous);
-    });
-  };
-
-  const enable = async () => {
-    setPermission(await pushService.requestPermission().catch(() => 'prompt' as PushPermission));
-  };
+  if (!available) return null;
 
   return (
     <section className="space-y-3">
@@ -50,9 +18,7 @@ export default function NotificationPrefsSection() {
         </button>
       )}
       <div className="rounded-card bg-surface-raised divide-y divide-border-subtle">
-        {CATEGORIES.map((category) => {
-          const enabled = isOn(prefs, category);
-          return (
+        {channels.map(({ category, enabled }) => (
             <button
               key={category}
               type="button"
@@ -66,8 +32,7 @@ export default function NotificationPrefsSection() {
                 {enabled ? t('push.prefs.on') : t('push.prefs.off')}
               </span>
             </button>
-          );
-        })}
+        ))}
       </div>
       <p className="text-[11px] leading-relaxed text-ash-500">{t('push.prefs.newsNote')}</p>
     </section>

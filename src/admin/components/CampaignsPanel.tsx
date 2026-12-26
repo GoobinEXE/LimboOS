@@ -3,7 +3,12 @@ import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import Screw from '../../components/player/Screw';
 import { onSnapshot } from 'firebase/firestore';
-import { Campaign } from '../../data/campaigns';
+import {
+  DEFAULT_NEW_MISSION_DEVICE,
+  normalizeDevice,
+  type Campaign,
+  type PlayerDeviceType,
+} from '../../data/campaigns';
 import { isOwnerScope, wsDoc } from '../../lib/tenantScope';
 import { campaignService } from '../../services/CampaignService';
 import { groupService } from '../../services/GroupService';
@@ -57,11 +62,18 @@ function createNewCampaignDraft(): Partial<Campaign> {
     description: '',
     location: '',
     year: '2026',
-    rpgSystem: 'Cyberpunk Red',
+    rpgSystem: '',
     status: 'Ativa',
     imageUrl: '',
+    playerType: DEFAULT_NEW_MISSION_DEVICE,
   };
 }
+
+const MISSION_DEVICE_KEYS: Record<PlayerDeviceType, string> = {
+  standard: 'missions.playerType.standard',
+  walkman: 'missions.playerType.deck',
+  nokia: 'missions.playerType.handset',
+};
 
 /** O status gravado é em português; só o rótulo acompanha o idioma. */
 const MISSION_STATUS_KEYS: Record<Campaign['status'], string> = {
@@ -252,8 +264,8 @@ export default function CampaignsPanel({
       rpgSystem: campaign.rpgSystem,
       status: campaign.status,
       imageUrl: campaign.imageUrl,
-      playerType: campaign.playerType,
-      features: campaign.features ? { ...campaign.features } : undefined,
+      playerType: normalizeDevice(campaign.playerType),
+      ...(campaign.features ? { features: { ...campaign.features } } : {}),
       name: `${campaign.name} ${t('common.copySuffix')}`,
     });
     nav.go(adminPath.newMission());
@@ -402,9 +414,11 @@ export default function CampaignsPanel({
                 <div className="absolute bottom-6 left-6 right-6 pointer-events-none">
                   <div className="flex items-center gap-3 mb-2">
                     <span className="lmb-led text-accent animate-led" aria-hidden />
-                    <p className="text-[10px] font-display font-bold text-primary/70 uppercase tracking-[0.1em]">
-                      {campaign.rpgSystem}
-                    </p>
+                    {campaign.rpgSystem && (
+                      <p className="text-[10px] font-display font-bold text-primary/70 uppercase tracking-[0.1em]">
+                        {campaign.rpgSystem}
+                      </p>
+                    )}
                   </div>
                   <h3 className="font-display font-bold text-3xl text-bone uppercase tracking-tighter group-hover:text-primary transition-colors leading-none">
                     {campaign.name}
@@ -424,7 +438,7 @@ export default function CampaignsPanel({
                   </div>
                   <div className="flex items-center gap-2">
                     <MIcon name="devices" className="text-base text-ash-500" />
-                    {campaign.playerType === 'nokia' ? t('missions.playerType.handset') : t('missions.playerType.deck')}
+                    {t(MISSION_DEVICE_KEYS[normalizeDevice(campaign.playerType)])}
                   </div>
                   <span
                     className={`px-3 py-1 rounded-sm font-display font-bold ${

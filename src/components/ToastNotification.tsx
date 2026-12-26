@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { CircleAlert } from 'lucide-react';
 import type { AchievementTier, PlayerPlatform } from '../services/AchievementManager';
 import { EXIT_FAST, SPRING_TOAST } from '../lib/motion';
 
@@ -12,6 +13,8 @@ export interface Toast {
   icon?: string;
   tier?: AchievementTier;
   platform?: PlayerPlatform;
+  /** 'neutral': aviso do aparelho Padrão, sem cabeçalho de protocolo nem efeito de CRT. */
+  variant?: 'neutral';
   /** Ação opcional (ex.: "Tentar de novo"). O toast com ação dura mais e some ao clicar nela. */
   action?: ToastAction;
   /** Duração em ms; padrão 3500 (5500 em conquista, 8000 com ação). */
@@ -25,6 +28,8 @@ export interface ToastAction {
 
 interface ToastNotificationProps {
   toasts: Toast[];
+  /** Layout padrão: todo aviso sai na versão neutra, venha de onde vier. */
+  plain?: boolean;
   onDismiss: (id: string) => void;
 }
 
@@ -91,7 +96,9 @@ function ToastActionButton({ toast, onDismiss, className }: { toast: Toast; onDi
         action.onClick();
         onDismiss(toast.id);
       }}
-      className={`pointer-events-auto shrink-0 min-h-11 min-w-11 px-3 text-[10px] font-bold uppercase tracking-[0.12em] rounded-inset bg-surface-container-high hover:bg-surface-container-highest transition-colors ${className ?? 'text-accent'}`}
+      className={`pointer-events-auto shrink-0 min-h-11 min-w-11 px-3 ${
+        toast.variant === 'neutral' ? 'text-xs font-semibold' : 'text-[10px] font-bold uppercase tracking-[0.12em]'
+      } rounded-inset bg-surface-container-high hover:bg-surface-container-highest transition-colors ${className ?? 'text-accent'}`}
     >
       {action.label}
     </button>
@@ -116,16 +123,20 @@ function ToastIcon({ icon, className }: { icon?: string; className?: string }) {
   return <span className={`shrink-0 ${className || 'text-xl'}`}>{icon}</span>;
 }
 
-export default function ToastNotification({ toasts, onDismiss }: ToastNotificationProps) {
+export default function ToastNotification({ toasts, plain = false, onDismiss }: ToastNotificationProps) {
+  // Só o aviso neutro desce para fora do entalhe; os demais ficam onde sempre estiveram.
+  const neutral = plain || toasts.some((toast) => toast.variant === 'neutral');
   return (
     <div
-      className="fixed top-4 right-4 z-9999 flex flex-col gap-2 pointer-events-none items-end"
+      className={`fixed right-4 z-9999 flex flex-col gap-2 pointer-events-none items-end ${
+        neutral ? 'top-[max(1rem,env(safe-area-inset-top))]' : 'top-4'
+      }`}
       aria-live="polite"
       aria-relevant="additions"
     >
       <AnimatePresence>
         {toasts.map((toast) => (
-          <ToastItem key={toast.id} toast={toast} onDismiss={onDismiss} />
+          <ToastItem key={toast.id} toast={plain ? { ...toast, variant: 'neutral' } : toast} onDismiss={onDismiss} />
         ))}
       </AnimatePresence>
     </div>
@@ -142,6 +153,10 @@ function ToastItem({ toast, onDismiss }: ToastItemProps) {
   const isAchievement = toast.type === 'achievement';
   const duration = toastDuration(toast);
   const { paused, handlers } = useToastLifetime(toast, duration, onDismiss);
+
+  if (toast.variant === 'neutral') {
+    return <NeutralToast toast={toast} onDismiss={onDismiss} handlers={handlers} />;
+  }
 
   if (isAchievement) {
     return <AchievementToast toast={toast} onDismiss={onDismiss} duration={duration} paused={paused} handlers={handlers} />;
@@ -291,6 +306,44 @@ function AchievementToast({
         }`}
         style={{ animation: `toast-countdown ${duration}ms linear forwards`, animationPlayState: paused ? 'paused' : 'running' }}
       />
+    </motion.div>
+  );
+}
+
+function NeutralToast({
+  toast,
+  onDismiss,
+  handlers,
+}: {
+  toast: Toast;
+  onDismiss: (id: string) => void;
+  handlers: ToastHandlers;
+}) {
+  const { t } = useTranslation('common');
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, x: 40 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: 40, transition: EXIT_FAST }}
+      transition={SPRING_TOAST}
+      role="status"
+      className="pointer-events-auto flex min-h-11 w-max max-w-[min(20rem,calc(100vw-2rem))] cursor-pointer items-center gap-3 rounded-card bg-surface-container-high px-4 py-3 font-sans shadow-[0_10px_24px_-10px_rgba(0,0,0,0.9)]"
+      onClick={() => onDismiss(toast.id)}
+      {...handlers}
+    >
+      {toast.type === 'error' && <CircleAlert aria-hidden className="h-5 w-5 shrink-0 text-red-400" />}
+      {isImageIcon(toast.icon) && <ToastIcon icon={toast.icon} className="h-10 w-10" />}
+      <div className="min-w-0 flex-1">
+        {toast.type === 'achievement' && (
+          <p className="text-xs leading-snug text-accent">{t('toast.achievement.plain')}</p>
+        )}
+        <p className="text-sm font-semibold leading-snug text-ash-50 wrap-break-word">{toast.title}</p>
+        {toast.subtitle && (
+          <p className="mt-0.5 text-xs leading-snug text-ash-300 wrap-break-word line-clamp-3">{toast.subtitle}</p>
+        )}
+      </div>
+      <ToastActionButton toast={toast} onDismiss={onDismiss} />
     </motion.div>
   );
 }

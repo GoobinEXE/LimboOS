@@ -18,13 +18,14 @@ O mestre da mesa envia um link de convite. Abra o link no aparelho ou cole-o na 
 
 - **Item recebido:** abra o item e toque em "Denunciar". Para uma fita de áudio, denuncie a mesa e diga no relato qual é a fita.
 - **Mensagem do SMS:** abra a conversa e toque em "Denunciar".
+- **Conversa entre jogadores:** abra a conversa direta com a pessoa e toque em "Denunciar".
 - **Mesa inteira:** abra Perfil → Conta e segurança → Mesas e bloqueios e toque em "Opções" ao lado da mesa.
 
 Analisamos cada denúncia em até 24 horas. Conteúdo proibido pelos [Termos de Uso]({{termsUrl}}) é removido e a conta responsável pode ser suspensa. A pessoa denunciada não fica sabendo quem denunciou.
 
 ## Como bloqueio alguém ou saio de uma mesa?
 
-Na conversa do SMS, "Denunciar" também traz a opção de bloquear o contato: as mensagens dele somem para você. Para sair de uma mesa ou bloqueá-la, abra Perfil → Conta e segurança → Mesas e bloqueios. Na mesma tela você desfaz um bloqueio.
+Na conversa do SMS e na conversa direta com outro jogador, "Denunciar" também traz a opção de bloquear o contato: as mensagens dele somem para você. Para sair de uma mesa ou bloqueá-la, abra Perfil → Conta e segurança → Mesas e bloqueios. Na mesma tela você desfaz um bloqueio.
 
 ## Como apago a minha conta?
 

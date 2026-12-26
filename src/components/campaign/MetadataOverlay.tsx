@@ -18,6 +18,8 @@ interface AgentDossier {
 interface MetadataOverlayProps {
   onClose: () => void;
   agent?: AgentDossier | null;
+  /** Layout padrão: sem prefixo de aparelho no código nem aviso de sigilo. */
+  plain?: boolean;
 }
 
 const STATUS_STYLE = {
@@ -46,7 +48,8 @@ const Row = ({ label, children }: { label: string; children: React.ReactNode }) 
   </div>
 );
 
-export const MetadataOverlay = ({ onClose, agent }: MetadataOverlayProps) => {
+export const MetadataOverlay = ({ onClose, agent, plain = false }: MetadataOverlayProps) => {
+  const prefix = plain ? '' : 'RM-';
   const { t } = useTranslation(['player', 'common']);
   const [agentCode, setAgentCode] = useState<string | null>(agent?.agentId || null);
   const [loading, setLoading] = useState(!agent?.agentId);
@@ -130,11 +133,11 @@ export const MetadataOverlay = ({ onClose, agent }: MetadataOverlayProps) => {
                 <AnimatePresence mode="wait" initial={false}>
                   {revealed ? (
                     <motion.span key="code" initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} className="inline-block">
-                      RM-{agentCode}
+                      {prefix}{agentCode}
                     </motion.span>
                   ) : (
                     <motion.span key="mask" exit={{ opacity: 0, y: -4 }} className="inline-block tracking-wider opacity-60">
-                      RM-{maskedCode}
+                      {prefix}{maskedCode}
                     </motion.span>
                   )}
                 </AnimatePresence>
@@ -169,9 +172,11 @@ export const MetadataOverlay = ({ onClose, agent }: MetadataOverlayProps) => {
             </div>
           </div>
 
-          <p className="pt-4 border-t border-border-subtle text-xs leading-relaxed text-ash-500 italic font-sans">
-            "Informação classificada nível OMEGA. Distribuição não autorizada resulta em eliminação imediata."
-          </p>
+          {!plain && (
+            <p className="pt-4 border-t border-border-subtle text-xs leading-relaxed text-ash-500 italic font-sans">
+              "Informação classificada nível OMEGA. Distribuição não autorizada resulta em eliminação imediata."
+            </p>
+          )}
         </div>
 
         <div className="px-7 pb-7 relative z-10">

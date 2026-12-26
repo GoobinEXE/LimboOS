@@ -85,6 +85,7 @@
     "platform": {
       "walkman": "Runman",
       "nokia": "Nokaute",
+      "standard": "Standard",
       "global": "Agency"
     },
     "category": {
@@ -123,7 +124,8 @@
     },
     "achievement": {
       "header": "LOG // MEDAL UNLOCKED",
-      "class": "CLASS // {{tier}}"
+      "class": "CLASS // {{tier}}",
+      "plain": "Achievement"
     },
     "action": {
       "retry": "RETRY",
@@ -137,7 +139,7 @@
     "reload": "Restart Protocols",
     "miniApp": {
       "title": "CONNECTION LOST",
-      "body": "The system went down. Your tape is still safe in the player.",
+      "body": "The system went down. Your files are still saved.",
       "back": "Back to device"
     }
   },
@@ -562,12 +564,19 @@
     },
     "privacy": "Notices are deleted after 180 days. Adjust each notification type in the agent dossier, under Notifications; news only arrives if you turn it on."
   },
+  "textZoom": {
+    "label": "Text size",
+    "smaller": "Smaller text",
+    "larger": "Larger text"
+  },
   "imageViewer": {
+    "fit": "Fit to screen",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "fail": "The image did not open."
   },
   "pdfViewer": {
+    "zoom": "Enlarge",
     "label": "PDF: {{title}}",
     "loading": "Opening the PDF",
     "progress": "Opening the PDF: {{percent}}%",

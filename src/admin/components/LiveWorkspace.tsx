@@ -9,7 +9,7 @@ import { formatDistanceToNow } from 'date-fns';
 import { AnimatePresence, motion } from 'motion/react';
 import type { MasterAccount, CharacterData, Group } from '../../types/player';
 import type { Campaign } from '../../data/campaigns';
-import { isPresenceOnline } from '../../lib/tableSettings';
+import { isPresenceOnline, presenceStateOf } from '../../lib/tableSettings';
 import type { IntelTransfer } from '../../types/table';
 import type { AdminActiveSession } from '../hooks/useAdminActiveSession';
 import { useToast } from './ToastProvider';
@@ -27,6 +27,7 @@ import JukeboxPanel from './JukeboxPanel';
 import SystemLogPanel from './SystemLogPanel';
 import { ADMIN_FADE, listItem, staggerDelay } from '../lib/motion';
 import MIcon from './MIcon';
+import { presenceSummary } from './table/tableMembers';
 
 interface LiveWorkspaceProps {
   accounts: MasterAccount[];
@@ -46,6 +47,7 @@ interface PresenceRow {
   email?: string;
   /** Sinal do aparelho na mesa ativa; sem ele, vale o último login. */
   live: boolean;
+  inSession: boolean;
   lastSeenMs: number;
   agentName?: string;
   character?: CharacterData;
@@ -115,6 +117,12 @@ export default function LiveWorkspace({
     return map;
   }, [activeGroup, presence, now]);
 
+  /** Situação de cada vaga da mesa em sessão, com a mesma regra da página da mesa. */
+  const sessionStates = useMemo(
+    () => (activeGroup?.characterSlots || []).map((s) => ({ state: presenceStateOf(presence.get(s.characterId), activeGroup, now) })),
+    [activeGroup, presence, now],
+  );
+
   const sessionMemberUids = useMemo(() => [...sessionMemberKeys.keys()], [sessionMemberKeys]);
 
   const allOnlineRows = useMemo(() => {
@@ -139,6 +147,7 @@ export default function LiveWorkspace({
         (preferredId ? agents.find((c) => c.id === preferredId) : undefined) || agents[0];
       online.push({
         uid: acc.uid,
+        inSession: presenceStateOf(signal, activeGroup, now) === 'session',
         label: acc.masterName || acc.displayName || acc.email || acc.uid.slice(0, 8),
         email: acc.email,
         live,
@@ -158,7 +167,22 @@ export default function LiveWorkspace({
       Number(b.live) - Number(a.live) || (a.live ? a.label.localeCompare(b.label, 'pt-BR') : b.lastSeenMs - a.lastSeenMs)
     );
     return online;
-  }, [accounts, characters, sessionMemberKeys, presence, now]);
+  }, [accounts, characters, activeGroup, sessionMemberKeys, presence, now]);
+
+  /** Agentes da mesa em sessão que não estão na lista; `silent` nunca deu sinal de presença. */
+  const absent = useMemo(() => {
+    const listed = new Set(allOnlineRows.map((r) => r.uid));
+    return (activeGroup?.characterSlots || [])
+      .filter((s) => !listed.has(s.uid))
+      .map((s) => ({
+        id: s.characterId,
+        name:
+          characters.find(({ uid, char }) => uid === s.uid && char.id === s.characterId)?.char.codinome
+          || presence.get(s.characterId)?.codinome
+          || t('entity.agentNoCodename'),
+        silent: !presence.has(s.characterId),
+      }));
+  }, [activeGroup, allOnlineRows, characters, presence, t]);
 
   const filteringBySession = Boolean(activeSession?.groupId && sessionOnly && sessionMemberUids.length > 0);
 
@@ -425,7 +449,9 @@ export default function LiveWorkspace({
                 <h2 className="font-display font-bold uppercase tracking-wider text-sm text-bone truncate">
                   {t('live.presence.title')}
                 </h2>
-                <span className="text-mono-ui text-[11px] text-ash-400 tabular-nums">{rows.length}</span>
+                <span className="text-[12px] text-ash-400 tabular-nums">
+                  {filteringBySession ? presenceSummary(sessionStates) : rows.length}
+                </span>
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -569,7 +595,9 @@ export default function LiveWorkspace({
                         </p>
                         <p className="text-[10px] font-mono text-ash-500 truncate mt-0.5">
                           {row.live ? (
-                            <span className="text-phosphor-400">{t('table.online')}</span>
+                            <span className={row.inSession ? 'text-phosphor-400' : 'text-ash-200'}>
+                              {t(row.inSession ? 'table.inSession' : 'table.elsewhere')}
+                            </span>
                           ) : (
                             formatDistanceToNow(row.lastSeenMs, { addSuffix: true, locale: dateLocale })
                           )}
@@ -691,6 +719,14 @@ export default function LiveWorkspace({
               </AnimatePresence>
             </ul>
           </>
+        )}
+        {filteringBySession && absent.length > 0 && (
+          <div className="space-y-1 px-4 py-3 text-[13px] leading-snug text-ash-400 shadow-hairline sm:px-6">
+            <p>{t('live.presence.absent', { names: absent.map((a) => a.name).join(', ') })}</p>
+            {absent.some((a) => a.silent) && (
+              <p>{t('live.presence.silent', { names: absent.filter((a) => a.silent).map((a) => a.name).join(', ') })}</p>
+            )}
+          </div>
         )}
       </section>
 

@@ -11,6 +11,8 @@ import { useToast } from './ToastProvider';
 import { ADMIN_SPRING } from '../lib/motion';
 import { useAdminCampaigns } from '../hooks/useAdminCampaigns';
 import { bindingIncludes, isGlobalBinding } from '../lib/campaignResources';
+import { hasSms, resolveDevice, resolveFeatures } from '../../lib/tableSettings';
+import type { Group } from '../../types/player';
 import MIcon from './MIcon';
 
 /** Destinatário de SMS: o envio exige o esquadrão do agente (thread do grupo). */
@@ -91,6 +93,16 @@ export default function SmsDistributionDrawer({
     );
   }, [enabledContacts, missionId, showAllNpcs]);
   const hiddenNpcCount = enabledContacts.length - visibleContacts.length;
+
+  const [groups, setGroups] = useState<Group[]>([]);
+  useEffect(() => groupService.subscribeToGroups(setGroups), []);
+  /** Recebem a thread mas não a veem: o aparelho ou a mesa está sem SMS. */
+  const withoutSms = targets.filter((target) => {
+    const group = groups.find((g) => g.id === target.groupId);
+    if (!group) return false;
+    const campaign = campaigns.find((c) => c.id === (group.campaignId || missionId));
+    return Boolean(campaign) && !hasSms(resolveDevice(campaign, group), resolveFeatures(campaign, group));
+  });
 
   const ready = useMemo(() => targets.filter((target) => target.groupId), [targets]);
   const missingGroup = useMemo(() => targets.filter((target) => !target.groupId), [targets]);
@@ -256,6 +268,13 @@ export default function SmsDistributionDrawer({
               {t('deliver.sms.noSquad')}
             </p>
             <p className="text-[10px] text-ash-500 mt-1">{missingGroup.map((target) => target.label).join(', ')}</p>
+          </div>
+        )}
+
+        {withoutSms.length > 0 && (
+          <div role="status" className="bg-yellow-500/5 px-4 py-3">
+            <p className="text-[12px] text-amber-300">{t('deliver.sms.noSms')}</p>
+            <p className="text-[10px] text-ash-500 mt-1">{withoutSms.map((target) => target.label).join(', ')}</p>
           </div>
         )}
 

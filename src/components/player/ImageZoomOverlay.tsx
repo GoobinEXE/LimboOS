@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { EXIT_FAST, FADE_FAST } from '../../lib/motion';
 import { useOverlay } from '../../lib/overlayStack';
+import { useOptionalPlayerDevice } from '../../player/context/PlayerDeviceContext';
+import type { PinchPoint } from '../media/usePinch';
 import ZoomableImage from '../media/ZoomableImage';
 import RetroSpinner from './RetroSpinner';
 
@@ -22,6 +24,8 @@ interface ImageZoomOverlayProps {
   /** O que dizer enquanto não há imagem. */
   status?: string;
   pager?: ZoomPager;
+  /** Ponto da miniatura onde a pinça começou: a imagem abre ampliada ali. */
+  focus?: PinchPoint | null;
   onClose: () => void;
 }
 
@@ -31,8 +35,9 @@ const stop = (event: React.SyntheticEvent) => event.stopPropagation();
  * Imagem em tela cheia com zoom, por cima do leitor ou da galeria. Entra na pilha de
  * overlays, então o voltar do Android e o gesto de borda fecham a imagem antes do leitor.
  */
-export default function ImageZoomOverlay({ src, title, status, pager, onClose }: ImageZoomOverlayProps) {
+export default function ImageZoomOverlay({ src, title, status, pager, focus, onClose }: ImageZoomOverlayProps) {
   const { t } = useTranslation('player');
+  const plain = useOptionalPlayerDevice() === 'standard';
   const [zoomed, setZoomed] = useState(false);
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
@@ -79,7 +84,7 @@ export default function ImageZoomOverlay({ src, title, status, pager, onClose }:
       className="fixed inset-0 z-[10005] flex flex-col bg-black text-bone select-none pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)]"
     >
       <div className="flex shrink-0 items-center justify-between gap-3 pl-4">
-        <p className="min-w-0 truncate font-mono text-xs font-bold uppercase tracking-wider">{title}</p>
+        <p className={`min-w-0 truncate ${plain ? 'text-base font-semibold' : 'font-mono text-xs font-bold uppercase tracking-wider'}`}>{title}</p>
         <button
           ref={closeRef}
           type="button"
@@ -91,7 +96,7 @@ export default function ImageZoomOverlay({ src, title, status, pager, onClose }:
         </button>
       </div>
       {src ? (
-        <ZoomableImage src={src} alt={title} className="min-h-0 flex-1" onZoomChange={setZoomed} />
+        <ZoomableImage src={src} alt={title} focus={focus} className="min-h-0 flex-1" onZoomChange={setZoomed} />
       ) : (
         <div role="status" className="flex min-h-0 flex-1 flex-col items-center justify-center gap-4 p-6 text-center font-mono text-xs">
           <RetroSpinner />

@@ -15,6 +15,8 @@ import MIcon from '../MIcon';
 import { previewFromIntel } from '../assets/previews';
 import AssetThumb from '../assets/AssetThumb';
 import { useAssetLightbox } from '../assets/AssetLightbox';
+import { normalizeDevice } from '../../../data/campaigns';
+import { hasSms } from '../../../lib/tableSettings';
 
 interface MissionResourcesTabProps {
   campaign: Partial<Campaign>;
@@ -50,7 +52,9 @@ export default function MissionResourcesTab({
   const { t } = useTranslation('admin');
   const checks = campaignReadiness(campaign, summary);
   const { done, total } = readinessScore(checks);
-  const usesSms = campaign.playerType === 'nokia';
+  const device = normalizeDevice(campaign.playerType);
+  const usesSms = hasSms(device, campaign.features);
+  const isStandard = device === 'standard';
   const [query, setQuery] = useState('');
   const { openAsset, lightbox } = useAssetLightbox();
   const q = query.trim().toLocaleLowerCase('pt-BR');
@@ -93,7 +97,7 @@ export default function MissionResourcesTab({
             ? t(`${k}.partial`, { count: summary.globalAchievementCount })
             : t(`${k}.missing`);
       case 'npcs':
-        if (check.state === 'na') return t(`${k}.na`);
+        if (check.state === 'na') return t(isStandard ? `${k}.naStandard` : `${k}.na`);
         if (check.state === 'ok') {
           return t(`${k}.ok`, { npcs: summary.npcs.length, dialogues: summary.dialogues.length });
         }
@@ -277,9 +281,15 @@ export default function MissionResourcesTab({
             shownCount={npcsShown.length}
             globalCount={summary.globalNpcCount}
             emptyText={
-              usesSms ? t('missions.resources.empty.npcs') : t('missions.resources.empty.npcsWalkman')
+              t(
+                usesSms
+                  ? 'missions.resources.empty.npcs'
+                  : isStandard
+                    ? 'missions.resources.empty.npcsStandard'
+                    : 'missions.resources.empty.npcsWalkman',
+              )
             }
-            note={usesSms ? undefined : t('missions.resources.walkmanSmsNote')}
+            note={usesSms ? undefined : t(isStandard ? 'missions.resources.standardSmsNote' : 'missions.resources.walkmanSmsNote')}
             onView={() => onOpenScoped('sms')}
             onCreate={() => onOpenScoped('sms', true)}
             createLabel={t('missions.resources.action.createNpc')}

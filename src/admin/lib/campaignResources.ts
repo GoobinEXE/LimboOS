@@ -4,6 +4,8 @@ import type { AchievementDef } from '../../types/achievement';
 import type { NpcContact, NpcDialogue } from '../../types/npcSms';
 import type { Group } from '../../types/player';
 import { isLocalIntel } from './intelDisplay';
+import { normalizeDevice } from '../../data/campaigns';
+import { hasSms } from '../../lib/tableSettings';
 
 /**
  * Escopo de campanha usado pelos filtros dos catálogos admin:
@@ -106,10 +108,10 @@ export interface ReadinessCheck {
  * funciona, mas só com recursos globais (nada próprio dela).
  */
 export function campaignReadiness(
-  campaign: Partial<Pick<Campaign, 'description' | 'imageUrl' | 'playerType'>>,
+  campaign: Partial<Pick<Campaign, 'description' | 'imageUrl' | 'playerType' | 'features'>>,
   summary: CampaignResourceSummary,
 ): ReadinessCheck[] {
-  const usesSms = campaign.playerType === 'nokia';
+  const usesSms = hasSms(normalizeDevice(campaign.playerType), campaign.features);
   return [
     { id: 'briefing', state: campaign.description?.trim() ? 'ok' : 'missing' },
     { id: 'cover', state: campaign.imageUrl?.trim() ? 'ok' : 'missing' },

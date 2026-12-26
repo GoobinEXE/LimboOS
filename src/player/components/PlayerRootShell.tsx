@@ -24,6 +24,9 @@ import {
   useIsDesktopViewport,
 } from '../hooks/useDesktopPlayerShortcuts';
 
+const SHELL_PADDING =
+  'p-0 pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] sm:p-4 sm:pt-4 sm:pr-4 sm:pb-4 sm:pl-4 lg:p-6 lg:pt-6 lg:pr-6 lg:pb-6 lg:pl-6';
+
 export default function PlayerRootShell() {
   const { t } = useTranslation('player');
   const session = usePlayerSession();
@@ -98,17 +101,31 @@ export default function PlayerRootShell() {
       : undefined,
   );
 
+  // O layout padrão ocupa a tela inteira, trata a própria área segura e tem abas no lugar do gesto.
+  const isStandard = Boolean(playerData) && device === 'standard';
+  const standardPlayer = isStandard && screen === 'player';
+  const standardFull = isStandard && (screen === 'player' || screen === 'profile' || screen === 'agentDossier' || screen === 'campaignSelection');
+
+  // No Padrão a Ficha é o perfil: atalho ou aparelho trocado na tela de perfil caem nela.
+  useEffect(() => {
+    if (isStandard && screen === 'profile') setScreen('player');
+  }, [isStandard, screen, setScreen]);
+
   const swipeHandlers = useSwipeable({
-    onSwipedLeft: () => {
-      if (isDesktop) return;
-      if (screen === 'player' && playback.playerDataRef.current) setScreen('profile');
-    },
-    onSwipedRight: () => {
-      if (isDesktop) return;
-      if (screen === 'profile' && playback.playerDataRef.current) setScreen('player');
-    },
-    trackMouse: !isDesktop,
-    preventScrollOnSwipe: true,
+    onSwipedLeft: standardPlayer
+      ? undefined
+      : () => {
+          if (isDesktop || evidenceOpen) return;
+          if (screen === 'player' && playback.playerDataRef.current) setScreen('profile');
+        },
+    onSwipedRight: standardPlayer
+      ? undefined
+      : () => {
+          if (isDesktop || evidenceOpen) return;
+          if (screen === 'profile' && playback.playerDataRef.current) setScreen('player');
+        },
+    trackMouse: !isDesktop && !standardPlayer,
+    preventScrollOnSwipe: !standardPlayer,
   });
 
   if (masterAccount === null) {
@@ -124,9 +141,9 @@ export default function PlayerRootShell() {
     <div
       onMouseDown={isDesktop ? undefined : swipeHandlers.onMouseDown}
       ref={isDesktop ? undefined : swipeHandlers.ref}
-      className={`fixed inset-0 player-viewport bg-surface flex items-center justify-center p-0 pt-[env(safe-area-inset-top,0px)] pr-[env(safe-area-inset-right,0px)] pb-[env(safe-area-inset-bottom,0px)] pl-[env(safe-area-inset-left,0px)] sm:p-4 sm:pt-4 sm:pr-4 sm:pb-4 sm:pl-4 lg:p-6 lg:pt-6 lg:pr-6 lg:pb-6 lg:pl-6 overflow-hidden select-none${showNokiaShell ? ' overscroll-none' : ''}${isDesktop ? ' desktop-player-shell' : ''}`}
+      className={`fixed inset-0 player-viewport bg-surface flex items-center justify-center ${standardFull ? 'p-0' : SHELL_PADDING} overflow-hidden select-none${showNokiaShell ? ' overscroll-none' : ''}${isDesktop ? ' desktop-player-shell' : ''}`}
     >
-      {!isNokiaTheme && (
+      {!isNokiaTheme && !isStandard && (
         <>
           {/* Luz ambiente quente atrás do aparelho: assenta o Deck sobre a bancada */}
           <div
@@ -221,7 +238,7 @@ export default function PlayerRootShell() {
         </div>
       )}
 
-      <ToastNotification toasts={playback.toasts} onDismiss={playback.dismissToast} />
+      <ToastNotification plain={isStandard} toasts={playback.toasts} onDismiss={playback.dismissToast} />
     </div>
   );
 }

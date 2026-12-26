@@ -29,6 +29,7 @@ import MIcon from '../MIcon';
 import OverlayPortal from '../OverlayPortal';
 import { useToast } from '../ToastProvider';
 import RetroSpinner from '../../../components/player/RetroSpinner';
+import { DEFAULT_NEW_MISSION_DEVICE } from '../../../data/campaigns';
 
 interface OracleTemplateEditorModalProps {
   open: boolean;
@@ -565,7 +566,7 @@ export default function OracleTemplateEditorModal({
           rpgSystem: draft.rpgSystem.trim() || 'Sistema Livre',
           status: 'Ativa',
           imageUrl: '',
-          playerType: 'walkman',
+          playerType: DEFAULT_NEW_MISSION_DEVICE,
         });
         if (!finalCampaignIds.includes(newCampaignId)) {
           finalCampaignIds.push(newCampaignId);

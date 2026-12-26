@@ -15,7 +15,7 @@ import { ADMIN_FADE, listItem, staggerDelay } from '../lib/motion';
 import { useAdminPanelActive } from './AdminTabPanel';
 import MIcon from './MIcon';
 import CreateTableForm from './table/CreateTableForm';
-import { useTableMembers, type CharacterEntry } from './table/tableMembers';
+import { presenceSummary, useTableMembers, type CharacterEntry } from './table/tableMembers';
 
 interface GroupManagerProps {
   groups: Group[] | null;
@@ -157,7 +157,7 @@ function TableCard({
       <span className="mt-auto flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[12px]">
         <span className={`flex items-center gap-1.5 tabular-nums ${online > 0 ? 'text-phosphor-400' : 'text-ash-500'}`}>
           <span className="lmb-led" aria-hidden />
-          {t('table.onlineOf', { n: online, total: members.length })}
+          {presenceSummary(members) || t('table.agents.empty')}
         </span>
         <span className="flex items-center gap-2.5">
           {STATUS_COUNTS.map((s) => (

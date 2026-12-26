@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import SafetyDialog from '../safety/SafetyDialog';
-import { safetyService, type SafetyTarget } from '../../services/SafetyService';
+import type { SafetyTarget } from '../../services/SafetyService';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'motion/react';
 import { EASE_OUT } from '../../lib/motion';
@@ -11,11 +11,10 @@ import NokiaVideoSurface, { NokiaVideoSurfaceHandle } from './NokiaVideoSurface'
 import { audioEngine } from '../../services/AudioEngine';
 import { useLandscapeLayout } from '../../player/hooks/useLandscapeLayout';
 import type { WalkmanStatus, CharacterData, Group } from '../../types/player';
-import { groupService } from '../../services/GroupService';
-import { pushService } from '../../services/PushService';
-import { analyticsTracker } from '../../services/AnalyticsTracker';
-import { whenScopeReady } from '../../player/lib/whenScopeReady';
-import { AGENT_KEYS, readAgentValue, writeAgentValue, removeAgentValue, type AgentRef } from '../../player/lib/agentPersistence';
+import { useSmsInbox } from '../../player/hooks/useSmsInbox';
+import { generateRandomUSPhoneNumber } from '../../lib/phoneNumber';
+import { useOverlay } from '../../lib/overlayStack';
+import { AGENT_KEYS, readAgentValue, writeAgentValue, type AgentRef } from '../../player/lib/agentPersistence';
 
 // Lazy loaded scanner to keep bundle optimized
 const QrScanner = React.lazy(() => import('../QrScanner'));
@@ -174,13 +173,6 @@ function getSfx(): NokiaAudioFeedback {
   return _sfxInstance;
 }
 
-function generateRandomUSPhoneNumber(): string {
-  const areaCode = Math.floor(100 + Math.random() * 900); // 100-999
-  const exchangeCode = Math.floor(100 + Math.random() * 900); // 100-999
-  const subscriberNumber = Math.floor(1000 + Math.random() * 9000); // 1000-9999
-  return `(${areaCode}) ${exchangeCode}-${subscriberNumber}`;
-}
-
 export default function NokiaPlayer({
   currentIntel,
   status,
@@ -224,7 +216,7 @@ export default function NokiaPlayer({
   const [showVolumeBar, setShowVolumeBar] = useState(false);
   const volumeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // J14: aba e conversa ativas por agente (sessão da aba), sem vazar entre agentes
+  // J14: aba ativa por agente (sessão da aba), sem vazar entre agentes
   const agentRef = useMemo<AgentRef | null>(() => {
     const cid = characterIdProp || activeCharacter?.id;
     return uid && cid ? { uid, characterId: cid } : null;
@@ -233,159 +225,44 @@ export default function NokiaPlayer({
   const [activeTab, setActiveTab] = useState<FilterTab>(() =>
     readAgentValue<FilterTab>(agentRef, AGENT_KEYS.nokiaTab, 'TODOS', 'session'),
   );
-  const [activeConversationId, setActiveConversationId] = useState<string | null>(() =>
-    readAgentValue<string | null>(agentRef, AGENT_KEYS.nokiaConv, null, 'session'),
-  );
 
-  // Trocou de agente sem remontar: relê os valores do novo agente
+  // Trocou de agente sem remontar: relê a aba do novo agente
   const lastAgentKeyRef = useRef(agentRef ? `${agentRef.uid}/${agentRef.characterId}` : '');
   useEffect(() => {
     const key = agentRef ? `${agentRef.uid}/${agentRef.characterId}` : '';
     if (key === lastAgentKeyRef.current) return;
     lastAgentKeyRef.current = key;
     setActiveTab(readAgentValue<FilterTab>(agentRef, AGENT_KEYS.nokiaTab, 'TODOS', 'session'));
-    setActiveConversationId(readAgentValue<string | null>(agentRef, AGENT_KEYS.nokiaConv, null, 'session'));
   }, [agentRef]);
 
-  useEffect(() => {
-    if (activeConversationId) writeAgentValue(agentRef, AGENT_KEYS.nokiaConv, activeConversationId, 'session');
-    else removeAgentValue(agentRef, AGENT_KEYS.nokiaConv, 'session');
-  }, [activeConversationId, agentRef]);
+  const {
+    conversations,
+    activeConversation,
+    activeConversationId,
+    openConversation,
+    closeConversation,
+    isUnread,
+    send,
+  } = useSmsInbox({
+    character: activeCharacter,
+    characterId: characterIdProp,
+    uid,
+    groups: userGroups,
+    storageKey: AGENT_KEYS.nokiaConv,
+  });
 
-  const [groupMessages, setGroupMessages] = useState<any[]>([]);
+  // O voltar do sistema fecha a conversa aberta antes de sair da tela.
+  useOverlay(activeTab === 'SMS' && !!activeConversationId && status !== 'SCANNING', closeConversation, { id: 'nokia-conversation' });
+
   const [newMessageText, setNewMessageText] = useState('');
   const intelListRef = useRef<HTMLDivElement | null>(null);
   const messagesContainerRef = useRef<HTMLDivElement | null>(null);
   const shouldStickToBottomRef = useRef(true);
   const STICK_THRESHOLD = 80;
-  const [readConversationIds, setReadConversationIds] = useState<Set<string>>(() => new Set());
   const videoSurfaceRef = useRef<NokiaVideoSurfaceHandle | null>(null);
 
-  const markConversationRead = useCallback((contactId: string) => {
-    setReadConversationIds((prev) => {
-      if (prev.has(contactId)) return prev;
-      const next = new Set(prev);
-      next.add(contactId);
-      return next;
-    });
-  }, []);
-
-  useEffect(() => {
-    if (activeConversationId) {
-      markConversationRead(activeConversationId);
-      // Primeira abertura de conversa SMS → ACH-SB-SIGNAL (Inbox Fantasma)
-      analyticsTracker.grantAchievement('ACH-SB-SIGNAL');
-    }
-  }, [activeConversationId, markConversationRead]);
-
   const resolvedCharacterId = characterIdProp || activeCharacter?.id;
-  const workspaceId = activeCharacter?.workspaceId;
-
-  // Contatos bloqueados somem da caixa de entrada só para esta conta.
-  const [blockedContacts, setBlockedContacts] = useState<ReadonlySet<string>>(() => new Set());
   const [safetyTarget, setSafetyTarget] = useState<SafetyTarget | null>(null);
-  useEffect(
-    () => safetyService.subscribeBlocks((blocks) => {
-      setBlockedContacts(new Set(blocks.filter((b) => b.kind === 'contact').map((b) => b.targetId)));
-    }),
-    [uid],
-  );
-  useEffect(() => {
-    if (activeConversationId && blockedContacts.has(activeConversationId)) setActiveConversationId(null);
-  }, [activeConversationId, blockedContacts]);
-
-  // Group messages into conversations (mesma lógica do mobile: inbox unificado de todos os grupos)
-  const conversations = useMemo(() => {
-    if (!activeCharacter || !resolvedCharacterId) return [];
-    
-    const relevantMessages = groupMessages.filter(
-      msg => !msg.recipientId || msg.recipientId === resolvedCharacterId || msg.senderId === resolvedCharacterId
-    );
-
-    const convMap = new Map<string, {
-      contactId: string;
-      contactName: string;
-      contactNumber: string;
-      groupId: string;
-      lastMessage: any;
-      messages: any[];
-    }>();
-
-    const sortedMessages = [...relevantMessages].sort((a, b) => {
-      const timeA = a.createdAt?.toMillis() || 0;
-      const timeB = b.createdAt?.toMillis() || 0;
-      return timeA - timeB;
-    });
-
-    sortedMessages.forEach(msg => {
-      let contactId = '';
-
-      if (msg.senderId === resolvedCharacterId) {
-        if (!msg.recipientId) return; 
-        
-        // As of the GroupService fix, player messages now have the NPC correctly set in recipientId
-        contactId = msg.recipientId;
-      } else {
-        contactId = msg.senderId;
-      }
-      if (blockedContacts.has(contactId)) return;
-
-      if (!convMap.has(contactId)) {
-        convMap.set(contactId, {
-          contactId,
-          contactName: t('nokia.unknownContact'),
-          contactNumber: '',
-          groupId: msg._groupId || '',
-          lastMessage: msg,
-          messages: []
-        });
-      }
-
-      const conv = convMap.get(contactId)!;
-      conv.messages.push(msg);
-      
-      if (msg.createdAt && (!conv.lastMessage.createdAt || msg.createdAt.toDate() > conv.lastMessage.createdAt.toDate())) {
-        conv.lastMessage = msg;
-        conv.groupId = msg._groupId || conv.groupId;
-      }
-    });
-
-    for (const conv of convMap.values()) {
-      const receivedMsg = conv.messages.find(m => m.senderId !== resolvedCharacterId);
-      if (receivedMsg) {
-        conv.contactName = receivedMsg.senderName || t('nokia.unknownContact');
-        conv.contactNumber = receivedMsg.senderNumber || '';
-      } else {
-        const msgData = relevantMessages.find(m => m.recipientId === conv.contactId);
-        conv.contactName = msgData?.recipientName || t('nokia.unknownContact');
-        conv.contactNumber = msgData?.recipientNumber || '';
-      }
-    }
-
-    return Array.from(convMap.values()).sort((a, b) => {
-      const dateA = a.lastMessage.createdAt?.toDate() || new Date(0);
-      const dateB = b.lastMessage.createdAt?.toDate() || new Date(0);
-      return dateB.getTime() - dateA.getTime();
-    });
-  }, [groupMessages, activeCharacter, resolvedCharacterId, blockedContacts, t]);
-
-  // Subscribe to messages from all groups (paridade com mobile)
-  useEffect(() => {
-    const groupIds = userGroups.map(g => g.id);
-    if (groupIds.length === 0 || !workspaceId) {
-      setGroupMessages([]);
-      return;
-    }
-    return whenScopeReady(workspaceId, () =>
-      groupService.subscribeToMessagesForGroups(groupIds, msgs => {
-        setGroupMessages(msgs);
-        // Primeira fala recebida (NPC ou outro agente) é o momento de pedir push (P06).
-        if (resolvedCharacterId && msgs.some(m => m.senderId !== resolvedCharacterId)) {
-          pushService.markPushMoment();
-        }
-      }),
-    );
-  }, [userGroups, resolvedCharacterId, workspaceId]);
 
   const scrollMessagesToBottom = useCallback((force = false) => {
     const container = messagesContainerRef.current;
@@ -408,7 +285,7 @@ export default function NokiaPlayer({
   useEffect(() => {
     if (activeTab !== 'SMS' || !activeConversationId) return;
     scrollMessagesToBottom();
-  }, [groupMessages, activeConversationId, activeTab, scrollMessagesToBottom]);
+  }, [conversations, activeConversationId, activeTab, scrollMessagesToBottom]);
 
   // Stick to bottom when opening a conversation
   useEffect(() => {
@@ -432,28 +309,11 @@ export default function NokiaPlayer({
 
   const handleSendMessage = async () => {
     if (!newMessageText.trim() || !activeCharacter || !activeConversationId) return;
-    try {
-      getSfx().playConfirm();
-      const text = newMessageText.trim();
-      setNewMessageText('');
-      shouldStickToBottomRef.current = true;
-      
-      const activeConv = conversations.find(c => c.contactId === activeConversationId);
-      if (!activeConv?.groupId) return;
-      
-      await groupService.sendGroupMessage(
-        activeConv.groupId,
-        resolvedCharacterId,
-        activeCharacter.codinome,
-        activeCharacter.phoneNumber || '',
-        text,
-        activeConv?.contactId,
-        activeConv?.contactName,
-        activeConv?.contactNumber
-      );
-    } catch (error) {
-      console.error('[NokiaPlayer] Error sending message:', error);
-    }
+    getSfx().playConfirm();
+    const text = newMessageText;
+    setNewMessageText('');
+    shouldStickToBottomRef.current = true;
+    await send(text);
   };
 
   // Show back button when in a sub-screen state (e.g., active SMS conversation)
@@ -478,7 +338,7 @@ export default function NokiaPlayer({
         // If viewing an SMS conversation, go back to conversation list
         if (activeConversationId) {
           getSfx().playBack();
-          setActiveConversationId(null);
+          closeConversation();
           return true;
         }
         return false;
@@ -487,7 +347,7 @@ export default function NokiaPlayer({
     return () => {
       if (registerBackHandler) registerBackHandler(null);
     };
-  }, [registerBackHandler, status, showVolumeBar, onCancelScan, activeConversationId]);
+  }, [registerBackHandler, status, showVolumeBar, onCancelScan, activeConversationId, closeConversation]);
 
   const audioItems = useMemo(() => intelItems.filter((item) => item.type === 'AUDIO'), [intelItems]);
   const videoItems = useMemo(() => intelItems.filter((item) => item.type === 'VIDEO'), [intelItems]);
@@ -1105,15 +965,14 @@ export default function NokiaPlayer({
                                 key={conv.contactId}
                                 onClick={() => {
                                   getSfx().playConfirm();
-                                  markConversationRead(conv.contactId);
                                   shouldStickToBottomRef.current = true;
-                                  setActiveConversationId(conv.contactId);
+                                  openConversation(conv.contactId);
                                 }}
                                 className="w-full text-left flex flex-col p-2 border-2 border-lcd-ink bg-lcd-paper hover:bg-lcd-ink/5 active:scale-[0.98] transition shadow-[1px_1px_0px_#111e14]"
                               >
                                 <div className="flex justify-between items-center text-[9px] font-black uppercase mb-1">
                                   <span className="flex items-center gap-1.5 min-w-0">
-                                    {!readConversationIds.has(conv.contactId) && (
+                                    {isUnread(conv.contactId) && (
                                       <span className="w-2 h-2 bg-lcd-ink shrink-0" aria-hidden />
                                     )}
                                     <span className="truncate">{conv.contactName}</span>
@@ -1140,20 +999,20 @@ export default function NokiaPlayer({
                             <button
                               onClick={() => {
                                 getSfx().playBack();
-                                setActiveConversationId(null);
+                                closeConversation();
                               }}
                               className="border border-lcd-ink px-1.5 py-0.5 pointer-coarse:min-h-9 font-black text-[9px] hover:bg-lcd-ink hover:text-lcd-paper active:scale-95 uppercase transition"
                             >
                               {tc('actions.backBracket')}
                             </button>
                             <span className="font-black text-[10px] uppercase truncate">
-                              {conversations.find(c => c.contactId === activeConversationId)?.contactName || t('nokia.unknownContact')}
+                              {activeConversation?.contactName || t('nokia.unknownContact')}
                             </span>
                             {activeCharacter.workspaceId && (
                               <button
                                 type="button"
                                 onClick={() => {
-                                  const conv = conversations.find(c => c.contactId === activeConversationId);
+                                  const conv = activeConversation;
                                   if (!conv || !activeCharacter.workspaceId) return;
                                   setSafetyTarget({
                                     kind: 'contact',
@@ -1177,42 +1036,30 @@ export default function NokiaPlayer({
                             onScroll={handleMessagesScroll}
                             className="flex-grow nokia-scroll-area px-0.5 space-y-2 custom-nokia-scrollbar"
                           >
-                            {(() => {
-                              const activeConv = conversations.find(c => c.contactId === activeConversationId);
-                              if (!activeConv) return null;
-                              
-                              // Sort messages chronologically
-                              const chatMsgs = [...activeConv.messages].sort((a, b) => {
-                                const tA = a.createdAt?.toMillis() || 0;
-                                const tB = b.createdAt?.toMillis() || 0;
-                                return tA - tB;
-                              });
-
-                              return chatMsgs.map((msg) => {
-                                const isMe = msg.senderId === resolvedCharacterId;
-                                const dateStr = msg.createdAt?.toDate 
-                                  ? msg.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-                                  : tc('now');
-                                return (
-                                  <div
-                                    key={msg.id}
-                                    className={`text-[11px] p-2 border-2 border-lcd-ink flex flex-col gap-0.5 shadow-[1px_1px_0px_#111e14] ${
-                                      isMe 
-                                        ? 'bg-lcd-ink text-lcd-paper ml-4' 
-                                        : 'bg-lcd-paper mr-4'
-                                    }`}
-                                  >
-                                    <div className="flex justify-between items-center text-[8px] font-black opacity-70 mb-0.5">
-                                      <span>{isMe ? tc('you') : `${msg.senderName}`}</span>
-                                      <span>{dateStr}</span>
-                                    </div>
-                                    <div className="leading-tight font-bold break-words whitespace-pre-wrap">
-                                      {msg.text}
-                                    </div>
+                            {activeConversation?.messages.map((msg) => {
+                              const isMe = msg.senderId === resolvedCharacterId;
+                              const dateStr = msg.createdAt?.toDate
+                                ? msg.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                                : tc('now');
+                              return (
+                                <div
+                                  key={msg.id}
+                                  className={`text-[11px] p-2 border-2 border-lcd-ink flex flex-col gap-0.5 shadow-[1px_1px_0px_#111e14] ${
+                                    isMe 
+                                      ? 'bg-lcd-ink text-lcd-paper ml-4' 
+                                      : 'bg-lcd-paper mr-4'
+                                  }`}
+                                >
+                                  <div className="flex justify-between items-center text-[8px] font-black opacity-70 mb-0.5">
+                                    <span>{isMe ? tc('you') : `${msg.senderName}`}</span>
+                                    <span>{dateStr}</span>
                                   </div>
-                                );
-                              });
-                            })()}
+                                  <div className="leading-tight font-bold break-words whitespace-pre-wrap">
+                                    {msg.text}
+                                  </div>
+                                </div>
+                              );
+                            })}
                           </div>
 
                           {/* Composer input */}

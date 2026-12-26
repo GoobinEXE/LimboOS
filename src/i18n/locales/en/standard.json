@@ -1,0 +1,231 @@
+{
+  "dossierArea": {
+    "title": "Dossier",
+    "codename": "Codename",
+    "addPhoto": "Add photo",
+    "changePhoto": "Change photo",
+    "uploading": "Uploading",
+    "photoLimit": "Use a JPG, PNG, WebP or GIF image up to 5 MB."
+  },
+  "missionArea": {
+    "prev": "Previous mission",
+    "next": "Next mission",
+    "none": "No mission unlocked",
+    "start": "Start mission",
+    "select": "Select",
+    "locked": "Mission locked",
+    "title": "Missions",
+    "about": "Agent details",
+    "noneHint": "A mission shows up here as soon as the GM unlocks it."
+  },
+  "tabs": {
+    "label": "Areas",
+    "sheet": "Sheet",
+    "archive": "Archive",
+    "newItem": "new item",
+    "newMessage": "unread message"
+  },
+  "scan": "Scan QR",
+  "close": "Close",
+  "back": "Back",
+  "field": {
+    "status": "Status",
+    "danger": "Danger",
+    "agent": "Agent",
+    "mission": "Mission",
+    "location": "Location",
+    "system": "System",
+    "year": "Year"
+  },
+  "status": {
+    "vivo": "Alive",
+    "morto": "Dead",
+    "desaparecido": "Missing"
+  },
+  "dangerOf": "{{n}} of 5",
+  "level": {
+    "1": "Restricted",
+    "2": "Confidential",
+    "3": "Classified",
+    "4": "Top secret"
+  },
+  "type": {
+    "ALL": "All",
+    "AUDIO": "Audio",
+    "VISUAL": "Image",
+    "TEXT": "Text",
+    "VIDEO": "Video",
+    "META": "Record"
+  },
+  "category": {
+    "locais": "Places",
+    "pistas": "Clues",
+    "pessoas": "People",
+    "itens": "Items"
+  },
+  "module": {
+    "messages": "Messages",
+    "terminal": "Terminal",
+    "mac": "Docintosh",
+    "chat": "Chat",
+    "notes": "Notes"
+  },
+  "archiveArea": {
+    "filterLabel": "Filter by type",
+    "categories": "Categories",
+    "listLabel": "Items",
+    "sortLabel": "Sort",
+    "sort": {
+      "recent": "Newest",
+      "title": "Title",
+      "type": "Type",
+      "chapter": "Chapter",
+      "level": "Level"
+    },
+    "today": "Today",
+    "yesterday": "Yesterday",
+    "undated": "No date",
+    "noChapter": "No chapter",
+    "empty": "Nothing received yet. What the game master hands out shows up here.",
+    "noMatch": "No items match this filter.",
+    "showAll": "Show all",
+    "modules": "Messages and devices",
+    "unread_one": "{{count}} unread",
+    "unread_other": "{{count}} unread"
+  },
+  "tableArea": {
+    "readAll": "Read all",
+    "collapse": "Show less",
+    "alone": "Only you at this table for now.",
+    "searching": "Looking for the others…",
+    "unnamed_one": "{{count}} more agent at the table, no signal yet.",
+    "unnamed_other": "{{count}} more agents at the table, no signal yet.",
+    "deliveries": "Deliveries",
+    "to": "To {{name}}",
+    "changeMission": "Change mission",
+    "title": "Table",
+    "noMission": "No mission right now",
+    "chooseMission": "Choose a mission"
+  },
+  "audio": {
+    "title": "Now playing",
+    "expand": "Open player: {{title}}",
+    "play": "Play",
+    "pause": "Pause",
+    "loading": "Loading",
+    "buffering": "Waiting for network",
+    "rewinding": "Going back to the start",
+    "voice": "Voice",
+    "artist": "Artist",
+    "chapter": "Chapter",
+    "level": "Level",
+    "position": "Position",
+    "positionValue": "{{current}} of {{total}}",
+    "restart": "Start",
+    "back10": "Back 10 seconds",
+    "forward10": "Forward 10 seconds",
+    "seconds": "10 s",
+    "mute": "Mute",
+    "volume": "Volume",
+    "remove": "Remove",
+    "iosVolume": "On iPhone and iPad, use the device buttons to change the volume."
+  },
+  "messages": {
+    "title": "Messages",
+    "yourNumber": "Your number",
+    "loading": "Loading conversations",
+    "noTable": "This agent is not in a table yet. Ask the game master for an invite.",
+    "empty": "No messages. When a contact writes to you, the conversation shows up here.",
+    "you": "You: {{text}}",
+    "unread": "Unread",
+    "sending": "Sending",
+    "log": "Conversation with {{name}}",
+    "placeholder": "Message",
+    "send": "Send",
+    "sendFailed": "The message was not sent. Your text is still in the field.",
+    "register": "You need a number to send and receive messages.",
+    "generate": "Generate number",
+    "generating": "Generating",
+    "registerFailed": "The number could not be saved. Try again."
+  },
+  "menu": {
+    "open": "More options",
+    "title": "Options",
+    "dossier": "Dossier",
+    "changeMission": "Change mission",
+    "changeAgent": "Change agent",
+    "security": "Account and security",
+    "console": "Back to console",
+    "logout": "Sign out"
+  },
+  "record": {
+    "label": "Agent record",
+    "seeAll": "See all",
+    "noAchievements": "No achievements yet.",
+    "items": "Items",
+    "achievements": "Achievements",
+    "images": "Images",
+    "phone": "Phone",
+    "phoneEmpty": "No number yet. Generate one to send and receive messages.",
+    "phoneGenerate": "Generate number",
+    "playlist": "Playlist",
+    "playlistEdit": "Edit",
+    "playlistConnect": "Connect Spotify",
+    "playlistFrame": "Spotify playlist"
+  },
+  "openDossier": "Open {{name}}'s dossier",
+  "achievementArea": {
+    "summary": "Achievement summary",
+    "count": "{{n}} of {{total}}",
+    "rare_one": "{{count}} rare",
+    "rare_other": "{{count}} rare",
+    "locked_one": "{{count}} locked",
+    "locked_other": "{{count}} locked"
+  },
+  "presence": {
+    "session": "In the session",
+    "table": "Online, outside the session",
+    "away": "Not in the app",
+    "seen": "Not in the app, seen {{when}}",
+    "count": {
+      "session": "{{count}} in the session",
+      "table": "{{count}} online outside it",
+      "away": "{{count}} not in the app"
+    }
+  },
+  "chat": {
+    "title": "Chat",
+    "everyone": "Everyone at the table reads this",
+    "toTable": "Chat with the table",
+    "write": "Write a message",
+    "openWith": "Open chat with {{name}}",
+    "emptyTable": "Nobody has written yet. What you send here reaches every player at the table.",
+    "emptyDirect": "Only you and {{name}} read this chat."
+  },
+  "notes": {
+    "title": "Notes",
+    "scope": "Which notes",
+    "own": "Only mine",
+    "table": "Table",
+    "ownHint": "Only you read these. The game master has no access.",
+    "tableHint": "Every player at the table reads and edits these.",
+    "loading": "Loading notes",
+    "loadFailed": "The notes did not load. Close and open them again.",
+    "new": "New note",
+    "by": "Edited by {{name}}",
+    "you": "you",
+    "someone": "Someone else",
+    "saving": "Saving",
+    "saved": "Saved",
+    "failed": "Not saved",
+    "retry": "Try again",
+    "blank": "Write something to save",
+    "placeholder": "Write here",
+    "delete": "Delete",
+    "deleteOwn": "Delete this note? This cannot be undone.",
+    "deleteTable": "Delete this note for everyone at the table? This cannot be undone.",
+    "conflict": "{{name}} changed this note while you were writing. The saved version is this:",
+    "takeTheirs": "Use the saved one",
+    "keepMine": "Keep mine"
+  }
+}

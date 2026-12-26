@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Toast } from '../../components/ToastNotification';
+import type { PlayerDeviceType } from '../../data/campaigns';
 import { haptic } from '../../lib/native/haptics';
 import { tableService } from '../../services/TableService';
 import type { Group, PlayerData } from '../../types/player';
@@ -19,6 +20,7 @@ export function useSentTransfers(
   playerData: PlayerData | null,
   tables: readonly Group[],
   addToast: (toast: Omit<Toast, 'id'>) => void,
+  device: PlayerDeviceType,
 ): SentTransfer[] {
   const { t } = useTranslation('player');
   const uid = playerData?.uid;
@@ -35,7 +37,7 @@ export function useSentTransfers(
       type: 'tape',
       title: t(approved ? 'transfer.toast.approved' : 'transfer.toast.denied'),
       subtitle: t('transfer.toast.decidedSub', { name: transfer.toCodinome, title: transfer.intelTitle }),
-      icon: approved ? '[OK]' : '[X]',
+      ...(device === 'standard' ? { variant: 'neutral' as const } : { icon: approved ? '[OK]' : '[X]' }),
     });
   };
 

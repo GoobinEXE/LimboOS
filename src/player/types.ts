@@ -14,6 +14,7 @@ import type {
   Group,
 } from '../types/player';
 import type { IntelTransfer } from '../types/table';
+import type { CampaignFeatures } from '../types/workspace';
 import type { Toast } from '../components/ToastNotification';
 import type { DeviceCapabilities } from './hooks/useActiveCampaign';
 import type { PlayerSyncError } from '../services/PlayerSyncService';
@@ -43,6 +44,8 @@ export interface PlayerSessionValue {
   device: PlayerDeviceType;
   /** Falso enquanto a missão e a mesa não chegaram: a tela mostra o carregamento. */
   deviceReady: boolean;
+  /** Módulos opcionais da missão com as exceções da mesa. */
+  features: CampaignFeatures;
   intelManager: IntelManager | null;
   visualGalleryImages: GalleryImage[];
   isNokiaTheme: boolean;

@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ImageOff, Minus, Plus } from 'lucide-react';
+import type { PinchPoint } from './usePinch';
 
 interface ZoomableImageProps {
   src: string;
   alt: string;
   /** Classes do quadro. Com altura definida a imagem cabe nele; sem altura, o quadro acompanha a imagem. */
   className?: string;
+  /** Abre já ampliada neste ponto da imagem (a pinça que veio da miniatura). */
+  focus?: PinchPoint | null;
   /** Avisa quando a imagem passa do tamanho natural do quadro, e quando volta. */
   onZoomChange?: (zoomed: boolean) => void;
 }
@@ -39,13 +42,15 @@ function isTyping(target: EventTarget | null): boolean {
  * O enquadramento vive num ref e vai direto para o `style`: pinça e arrasto não
  * passam por render do React.
  */
-export default function ZoomableImage({ src, alt, className = '', onZoomChange }: ZoomableImageProps) {
+export default function ZoomableImage({ src, alt, className = '', focus, onZoomChange }: ZoomableImageProps) {
   const { t } = useTranslation('common');
   const stageRef = useRef<HTMLDivElement>(null);
   const imgRef = useRef<HTMLImageElement>(null);
   const view = useRef<View>(REST);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const tap = useRef({ time: 0, x: 0, y: 0, moved: false });
+  const percentRef = useRef<HTMLSpanElement>(null);
+  const focusRef = useRef(focus);
   const [level, setLevel] = useState<'min' | 'mid' | 'max'>('min');
   const [failed, setFailed] = useState(false);
   const zoomed = level !== 'min';
@@ -77,6 +82,7 @@ export default function ZoomableImage({ src, alt, className = '', onZoomChange }
       const smooth = animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       img.style.transition = smooth ? 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)' : 'none';
       img.style.transform = scale === 1 ? 'none' : `translate(${x}px, ${y}px) scale(${scale})`;
+      if (percentRef.current) percentRef.current.textContent = `${Math.round(scale * 100)}%`;
       setLevel(scale <= 1.001 ? 'min' : scale >= max - 0.001 ? 'max' : 'mid');
     },
     [maxScale],
@@ -154,6 +160,14 @@ export default function ZoomableImage({ src, alt, className = '', onZoomChange }
     return () => window.removeEventListener('keydown', onKey);
   }, [apply, zoomTo]);
 
+  const onLoad = () => {
+    const point = focusRef.current;
+    const rect = imgRef.current?.getBoundingClientRect();
+    focusRef.current = null;
+    if (point && rect) zoomTo(TAP_SCALE, { x: rect.left + rect.width * point.x, y: rect.top + rect.height * point.y }, true);
+    else apply(view.current, false);
+  };
+
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -205,7 +219,7 @@ export default function ZoomableImage({ src, alt, className = '', onZoomChange }
   };
 
   const button =
-    'pointer-events-auto flex h-11 w-11 first:rounded-l-control last:rounded-r-control items-center justify-center bg-black/70 text-bone transition-colors hover:bg-black/90 hover:text-primary disabled:text-ash-600 disabled:hover:bg-black/70';
+    'pointer-events-auto flex h-11 w-11 first:rounded-l-control last:rounded-r-control items-center justify-center bg-black/85 text-bone transition-colors hover:bg-black hover:text-primary disabled:text-ash-600 disabled:hover:bg-black/85';
 
   return (
     <div className={`relative overflow-hidden ${className}`}>
@@ -215,9 +229,9 @@ export default function ZoomableImage({ src, alt, className = '', onZoomChange }
         onPointerMove={onPointerMove}
         onPointerUp={onPointerEnd}
         onPointerCancel={onPointerEnd}
-        className={`flex h-full w-full select-none items-center justify-center [-webkit-touch-callout:none] ${
-          // Inteira: o dedo ainda rola a página. Ampliada: o dedo é da imagem
-          zoomed ? 'touch-none cursor-grab active:cursor-grabbing' : '[touch-action:pan-x_pan-y] cursor-zoom-in'
+        className={`flex h-full w-full touch-none select-none items-center justify-center [-webkit-touch-callout:none] ${
+          // O dedo é sempre da imagem: com rolagem liberada o Android cancela a pinça no meio
+          zoomed ? 'cursor-grab active:cursor-grabbing' : 'cursor-zoom-in'
         }`}
       >
         {failed ? (
@@ -232,7 +246,7 @@ export default function ZoomableImage({ src, alt, className = '', onZoomChange }
             alt={alt}
             draggable={false}
             decoding="async"
-            onLoad={() => apply(view.current, false)}
+            onLoad={onLoad}
             onError={() => setFailed(true)}
             className="block max-h-full max-w-full object-contain"
           />
@@ -242,6 +256,9 @@ export default function ZoomableImage({ src, alt, className = '', onZoomChange }
         <div className="pointer-events-none absolute bottom-3 right-3 flex gap-px">
           <button type="button" aria-label={t('imageViewer.zoomOut')} title={t('imageViewer.zoomOut')} disabled={!zoomed} onClick={() => zoomTo(view.current.scale / STEP, null, true)} className={button}>
             <Minus aria-hidden strokeWidth={1.9} className="size-5" />
+          </button>
+          <button type="button" aria-label={t('imageViewer.fit')} title={t('imageViewer.fit')} disabled={!zoomed} onClick={() => apply(REST, true)} className={`${button} w-16! text-[13px] tabular-nums`}>
+            <span ref={percentRef}>100%</span>
           </button>
           <button type="button" aria-label={t('imageViewer.zoomIn')} title={t('imageViewer.zoomIn')} disabled={level === 'max'} onClick={() => zoomTo(view.current.scale * STEP, null, true)} className={button}>
             <Plus aria-hidden strokeWidth={1.9} className="size-5" />

@@ -51,6 +51,11 @@ export const SPRING_TOAST: Transition = { type: 'spring', visualDuration: 0.3, b
 /** Peças físicas do aparelho (teclas, tampa do deck) */
 export const SPRING_MECHANICAL: Transition = { type: 'spring', stiffness: 520, damping: 30, mass: 0.6 };
 
+/** Folha arrastável: mola física, porque `visualDuration` descarta a velocidade do dedo */
+export const SPRING_SHEET: Transition = { type: 'spring', stiffness: 240, damping: 31, mass: 1 };
+/** Folha solta com impulso (acima de 500 px/s) */
+export const SPRING_SHEET_FLICK: Transition = { type: 'spring', stiffness: 305, damping: 30, mass: 1 };
+
 /** Transição padrão injetada via <MotionConfig> na raiz do app */
 export const DEFAULT_TRANSITION: Transition = FADE;
 

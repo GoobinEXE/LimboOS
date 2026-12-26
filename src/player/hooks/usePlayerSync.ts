@@ -5,6 +5,7 @@ import { firebaseAnalytics } from '../../services/FirebaseAnalyticsService';
 import { analyticsTracker } from '../../services/AnalyticsTracker';
 import { playerSyncService, type PlayerSyncError, type TransferArrival } from '../../services/PlayerSyncService';
 import type { AppScreen } from '../../types/player';
+import type { PlayerDeviceType } from '../../data/campaigns';
 import type { Toast } from '../../components/ToastNotification';
 import type { PlayerAuthState } from './usePlayerAuth';
 
@@ -23,7 +24,8 @@ export function usePlayerServicesSync(
     'playerData' | 'localStats' | 'setPlayerData' | 'setLocalStats' | 'setScreen' | 'setLimboStatus'
   >,
   addToast: (toast: Omit<Toast, 'id'>) => void,
-  onTransferReceived: (arrival: TransferArrival) => void
+  onTransferReceived: (arrival: TransferArrival) => void,
+  device: PlayerDeviceType
 ) {
   const { t } = useTranslation('player');
   const { playerData, localStats, setPlayerData, setLocalStats, setScreen, setLimboStatus } = auth;
@@ -38,12 +40,18 @@ export function usePlayerServicesSync(
     const was = prevOnlineRef.current;
     prevOnlineRef.current = online;
     if (was === online) return;
-    if (!online) {
+    if (device === 'standard') {
+      addToast({
+        type: online ? 'tape' : 'error',
+        variant: 'neutral',
+        title: t(online ? 'toast.standard.online' : 'toast.standard.offline'),
+      });
+    } else if (!online) {
       addToast({ type: 'error', title: t('offline.lost', { defaultValue: 'SEM SINAL' }), icon: '[X]' });
     } else {
       addToast({ type: 'tape', title: t('offline.restored', { defaultValue: 'SINAL RESTABELECIDO' }), icon: '[OK]' });
     }
-  }, [online, addToast, t]);
+  }, [online, addToast, t, device]);
 
   const retrySync = useCallback(() => {
     if (!resubscribeRef.current) return;

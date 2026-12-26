@@ -13,7 +13,8 @@
       "dossier": "ABRINDO DOSSIÊ...",
       "mission": "SELECIONANDO MISSÃO...",
       "deck": "INICIALIZANDO DECK...",
-      "handset": "CARREGANDO HANDSET..."
+      "handset": "CARREGANDO HANDSET...",
+      "standard": "Carregando..."
     }
   },
   "login": {
@@ -112,7 +113,6 @@
     "linkActive": "Link ativo",
     "prevTape": "Fita anterior",
     "nextTape": "Próxima fita",
-    "noTapes": "Nenhuma fita autorizada",
     "signal": "Sinal de Rede: Estabilizado",
     "footerSys": "RM-SYS-093 // GRID PROTECTED",
     "progressAria": "Navegação entre campanhas",
@@ -151,7 +151,9 @@
     "logoutSub": "Encerrar sessão no terminal atual",
     "grid": "Grid: RM-NODE-ALPHA",
     "notices": "Avisos",
-    "noticesUnread": "Avisos ({{count}})"
+    "noticesUnread": "Avisos ({{count}})",
+    "plainTitle": "Menu",
+    "plainLogout": "Sair da conta"
   },
   "metadata": {
     "title": "Metadados do Agente",
@@ -270,6 +272,20 @@
     "photoFail": "FALHA AO ENVIAR FOTO"
   },
   "evidence": {
+    "standard": {
+      "close": "Fechar",
+      "type": "Tipo",
+      "level": "Nível",
+      "voice": "Voz",
+      "author": "Autoria",
+      "source": "Fonte",
+      "category": "Categoria",
+      "chapter": "Capítulo",
+      "artist": "Artista",
+      "duration": "Duração",
+      "condition": "Condição",
+      "hint": "Dica"
+    },
     "registry": "REGISTRO DE EVIDÊNCIA",
     "archive": "ARQ//{{id}}",
     "closeAria": "Fechar evidência",
@@ -317,7 +333,25 @@
     },
     "tapeLoadFail": "FITA ILEGÍVEL",
     "tapeLoadFailSub": "Não foi possível ler a fita.",
-    "tapeLoadFailOffline": "Sem sinal. Verifique a conexão."
+    "tapeLoadFailOffline": "Sem sinal. Verifique a conexão.",
+    "standard": {
+      "offline": "Sem conexão",
+      "online": "Conexão restabelecida",
+      "itemUnlocked": "Item desbloqueado",
+      "itemOpen": "Item aberto",
+      "videoOpen": "Vídeo aberto",
+      "videoReceived": "Vídeo recebido",
+      "audioResumed": "Áudio retomado",
+      "audioResumedSub": "Continua de onde você parou.",
+      "audioLoadFail": "Áudio não abriu",
+      "audioLoadFailSub": "Não foi possível ler o arquivo.",
+      "audioLoadFailOffline": "Sem conexão. Verifique a rede.",
+      "unknownCodeSub": "Nenhum item para: {{code}}",
+      "qrError": "Falha ao ler o código",
+      "qrErrorSub": "Tente de novo.",
+      "retry": "Tentar de novo",
+      "scanAgain": "Ler de novo"
+    }
   },
   "loading": {
     "default": "SINTONIZANDO...",
@@ -817,16 +851,19 @@
     "reportAria": "Denunciar {{name}}"
   },
   "transfer": {
+    "elsewhere": "Em outra missão: {{names}}.",
+    "isOnline": "Online",
+    "isAway": "Fora do app",
     "action": "Entregar cópia",
     "actionPending": "Aguardando o mestre: {{n}}",
     "title": "Entregar cópia",
     "close": "Fechar entrega",
     "copyNote": "O agente recebe uma cópia. O seu arquivo continua com você.",
     "approvalNote": "O mestre decide antes da entrega.",
-    "online": "Agentes online",
+    "mates": "Agentes da mesa",
     "searching": "Procurando agentes...",
-    "empty": "Ninguém da mesa está online nesta missão.",
-    "choose": "Escolha um agente",
+    "empty": "Nenhum outro agente da mesa está nesta missão.",
+    "choose": "Marque quem recebe",
     "submit": "Entregar a {{name}}",
     "sending": "Enviando...",
     "requests": "Pedidos deste arquivo",
@@ -837,8 +874,12 @@
       "denied": "Recusado pelo mestre"
     },
     "result": {
-      "pending": "Pedido enviado. O mestre decide se {{name}} recebe a cópia.",
-      "approved": "Cópia entregue a {{name}}."
+      "pending": "Pedido enviado. O mestre decide a entrega a {{name}}.",
+      "approved": "Cópia entregue a {{name}}.",
+      "waits_one": "{{name}} encontra a cópia quando abrir o app.",
+      "waits_other": "{{name}} encontram a cópia quando abrirem o app.",
+      "waitsPending_one": "Se ele liberar, {{name}} encontra a cópia quando abrir o app.",
+      "waitsPending_other": "Se ele liberar, {{name}} encontram a cópia quando abrirem o app."
     },
     "error": {
       "transfers-off": "O mestre desligou a entrega entre agentes nesta mesa.",
@@ -862,6 +903,11 @@
       "receivedSub": "{{name}} entregou: {{title}}",
       "open": "Abrir"
     },
-    "actionAria": "Entregar cópia de {{title}}"
+    "actionAria": "Entregar cópia de {{title}}",
+    "pickAll": "Marcar todos",
+    "clear": "Desmarcar todos",
+    "submitMany_one": "Entregar a {{count}} agente",
+    "submitMany_other": "Entregar a {{count}} agentes",
+    "sendingOf": "Enviando {{at}} de {{of}}..."
   }
 }

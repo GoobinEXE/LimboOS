@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { isPresenceOnline } from '../../../lib/tableSettings';
+import { presenceStateOf, type PresenceState } from '../../../lib/tableSettings';
 import type { CharacterData, Group, MasterAccount } from '../../../types/player';
 import type { PresenceByCharacter } from '../../hooks/useTablePresence';
 import { adminT } from '../../lib/adminText';
@@ -16,6 +16,8 @@ export interface TableMember {
   character: CharacterData;
   codinome: string;
   playerName: string;
+  /** Na sessão, online fora dela ou sem sinal: a mesma regra que os jogadores veem. */
+  state: PresenceState;
   online: boolean;
   /** Último sinal do aparelho nesta mesa; null enquanto o agente nunca deu sinal. */
   lastSeenMs: number | null;
@@ -46,6 +48,7 @@ export function useTableMembers(
       const character = charByKey.get(key);
       if (!character || character.archived) return;
       const signal = presence.get(slot.characterId);
+      const state = presenceStateOf(signal, group, now);
       const account = accountByUid.get(slot.uid);
       members.push({
         key,
@@ -54,7 +57,8 @@ export function useTableMembers(
         character,
         codinome: character.codinome?.trim() || adminT('entity.agentNoCodename'),
         playerName: masterAccountLabel(account, adminT('entity.accountNoName')),
-        online: isPresenceOnline(signal, now),
+        state,
+        online: state !== 'away',
         lastSeenMs: signal ? signal.lastSeenAt?.toMillis() ?? now : null,
         lastLoginMs: account?.lastLogin?.toMillis?.() ?? null,
       });
@@ -68,4 +72,13 @@ export function agentInitials(codinome: string): string {
   const words = codinome.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
   const letters = words.length > 1 ? words[0][0] + words[words.length - 1][0] : (words[0] ?? '?').slice(0, 2);
   return letters.toUpperCase();
+}
+
+/** "2 na sessão, 1 online fora dela, 1 fora", sem os grupos vazios. */
+export function presenceSummary(entries: readonly { state: PresenceState }[]): string {
+  return (['session', 'table', 'away'] as const)
+    .map((state) => ({ state, n: entries.filter((entry) => entry.state === state).length }))
+    .filter(({ n }) => n > 0)
+    .map(({ state, n }) => adminT(`table.presenceCount.${state}`, { n }))
+    .join(', ');
 }

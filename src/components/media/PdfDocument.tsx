@@ -1,12 +1,13 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence } from 'motion/react';
-import { ExternalLink, RotateCw } from 'lucide-react';
+import { ExternalLink, Maximize2, RotateCw } from 'lucide-react';
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { isNative } from '../../lib/native/platform';
 import { openPdf, releaseCanvas, renderPdfPage } from '../../lib/pdfjs';
 import ImageZoomOverlay from '../player/ImageZoomOverlay';
 import RetroSpinner from '../player/RetroSpinner';
+import { usePinchOpen, type PinchPoint } from './usePinch';
 
 /** Página na lista: nítida em tela densa sem estourar a memória com várias abertas. */
 const LIST_MAX_PIXELS = 5_000_000;
@@ -28,7 +29,7 @@ function scrollParent(element: HTMLElement): HTMLElement | null {
 
 /**
  * PDF aberto dentro da tela, uma página abaixo da outra. Só as páginas perto da área
- * visível ficam desenhadas. Tocar numa página amplia; se o documento não abre aqui
+ * visível ficam desenhadas. Tocar numa página ou abrir os dedos sobre ela amplia; se o documento não abre aqui
  * (sem conexão, com senha, WebView antigo), o link leva ao navegador do sistema.
  * As cores vêm do texto em volta.
  */
@@ -39,7 +40,7 @@ export default function PdfDocument({ url, title }: PdfDocumentProps) {
   const [ratio, setRatio] = useState(Math.SQRT2);
   const [percent, setPercent] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
-  const [zoomPage, setZoomPage] = useState<number | null>(null);
+  const [zoom, setZoom] = useState<{ page: number; focus?: PinchPoint } | null>(null);
   const [width, setWidth] = useState(0);
   const frameRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +49,7 @@ export default function PdfDocument({ url, title }: PdfDocumentProps) {
     setDoc(null);
     setPercent(null);
     setFailed(false);
-    setZoomPage(null);
+    setZoom(null);
     void (async () => {
       try {
         const opened = await openPdf(url, {
@@ -134,19 +135,20 @@ export default function PdfDocument({ url, title }: PdfDocumentProps) {
               number={index + 1}
               width={width}
               defaultRatio={ratio}
-              onZoom={() => setZoomPage(index + 1)}
+              onZoom={(focus) => setZoom({ page: index + 1, focus })}
             />
           ))}
       </div>
 
       <AnimatePresence>
-        {doc && zoomPage !== null && (
+        {doc && zoom && (
           <PdfPageZoom
             doc={doc}
             title={title}
-            number={zoomPage}
-            onNumberChange={setZoomPage}
-            onClose={() => setZoomPage(null)}
+            number={zoom.page}
+            focus={zoom.focus}
+            onNumberChange={(page) => setZoom({ page })}
+            onClose={() => setZoom(null)}
           />
         )}
       </AnimatePresence>
@@ -160,7 +162,7 @@ interface PdfPageProps {
   /** Largura da coluna em pixels de CSS. */
   width: number;
   defaultRatio: number;
-  onZoom: () => void;
+  onZoom: (focus?: PinchPoint) => void;
 }
 
 function PdfPage({ doc, number, width, defaultRatio, onZoom }: PdfPageProps) {
@@ -168,6 +170,7 @@ function PdfPage({ doc, number, width, defaultRatio, onZoom }: PdfPageProps) {
   const hostRef = useRef<HTMLButtonElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [near, setNear] = useState(false);
+  usePinchOpen(hostRef, onZoom);
   const [ratio, setRatio] = useState(defaultRatio);
   const [text, setText] = useState('');
   const [failed, setFailed] = useState(false);
@@ -238,7 +241,7 @@ function PdfPage({ doc, number, width, defaultRatio, onZoom }: PdfPageProps) {
       <button
         ref={hostRef}
         type="button"
-        onClick={onZoom}
+        onClick={() => onZoom()}
         aria-label={t('pdfViewer.zoomPage', { page: number })}
         style={{ aspectRatio: `1 / ${ratio}` }}
         className="relative block w-full cursor-zoom-in overflow-hidden bg-current/10 focus-visible:outline-1 focus-visible:outline-current"
@@ -248,6 +251,10 @@ function PdfPage({ doc, number, width, defaultRatio, onZoom }: PdfPageProps) {
             {t('pdfViewer.pageFail')}
           </span>
         )}
+        <span aria-hidden className="absolute bottom-2 right-2 z-1 flex items-center gap-1.5 rounded-control bg-black/75 px-2.5 py-1.5 text-xs text-bone">
+          <Maximize2 size={14} />
+          {t('pdfViewer.zoom')}
+        </span>
       </button>
       {text && <p className="sr-only">{text}</p>}
       {doc.numPages > 1 && (
@@ -263,12 +270,13 @@ interface PdfPageZoomProps {
   doc: PDFDocumentProxy;
   title: string;
   number: number;
+  focus?: PinchPoint;
   onNumberChange: (page: number) => void;
   onClose: () => void;
 }
 
 /** Página em tela cheia, redesenhada em resolução maior para a letra continuar nítida no zoom. */
-function PdfPageZoom({ doc, title, number, onNumberChange, onClose }: PdfPageZoomProps) {
+function PdfPageZoom({ doc, title, number, focus, onNumberChange, onClose }: PdfPageZoomProps) {
   const { t } = useTranslation('common');
   const [src, setSrc] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -306,6 +314,7 @@ function PdfPageZoom({ doc, title, number, onNumberChange, onClose }: PdfPageZoo
     <ImageZoomOverlay
       src={src}
       title={title}
+      focus={focus}
       status={failed ? t('pdfViewer.pageFail') : t('pdfViewer.loading')}
       pager={
         doc.numPages > 1

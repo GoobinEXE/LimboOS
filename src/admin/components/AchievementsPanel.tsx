@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import {
   groupAchievementsByCategory,
   achievementFromDef,
+  effectivePlatforms,
   type AchievementCategory,
   type AchievementTier,
 } from '../../services/AchievementManager';
@@ -320,13 +321,7 @@ export default function AchievementsPanel({
                           </h4>
                           {tierBadge(ach.tier)}
                           <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm text-ash-400">
-                            {PLATFORM_LABELS[
-                              ach.platforms.includes('walkman')
-                                ? 'walkman'
-                                : ach.platforms.includes('nokia')
-                                  ? 'nokia'
-                                  : 'global'
-                            ]}
+                            {effectivePlatforms(ach.id, ach.platforms).map((p) => PLATFORM_LABELS[p]).join(' · ')}
                           </span>
                           {ach.source === 'suggestion' && (
                             <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm text-amber-400/80 bg-accent-10">

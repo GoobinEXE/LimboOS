@@ -24,6 +24,43 @@ export interface TablePresence {
   lastSeenAt: Timestamp | null;
 }
 
+/** Colega de mesa devolvido por `listTableMates`, esteja ou não com o app aberto. */
+export interface TableMateInfo {
+  characterId: string;
+  codinome: string;
+  /** Joga a mesma missão; sem isso o servidor recusa a entrega. */
+  sameMission: boolean;
+}
+
+/** `groups/{g}/chat/{id}`: conversa entre jogadores, fora da ficção. O mestre não lê. */
+export interface TableChatMessage {
+  id: string;
+  groupId: string;
+  /** `['table']` para a mesa toda ou `[uid do autor, uid do destinatário]`. */
+  audience: string[];
+  uid: string;
+  characterId: string;
+  codinome: string;
+  toCharacterId: string | null;
+  text: string;
+  /** Nulo até o servidor confirmar o envio. */
+  createdAt: Timestamp | null;
+}
+
+/** Nota do bloco pessoal (`characters/{c}/notes`) ou da mesa (`groups/{g}/notes`). */
+export interface PlayerNote {
+  id: string;
+  /** Mesa da nota; null no bloco pessoal. */
+  groupId: string | null;
+  text: string;
+  /** Sobe de um em um; o servidor recusa quem editou uma versão velha. */
+  rev: number;
+  /** Último a editar; só nas notas da mesa. */
+  characterId?: string;
+  codinome?: string;
+  updatedAt: Timestamp | null;
+}
+
 export type IntelTransferStatus = 'pending' | 'approved' | 'denied' | 'cancelled';
 
 /** `groups/{g}/transfers/{id}`: só as Functions escrevem. */

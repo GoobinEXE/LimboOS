@@ -23,5 +23,6 @@ export const ACHIEVEMENT_TIER_LABELS: Record<AchievementTier, string> = {
 export const PLATFORM_LABELS: Record<PlayerPlatform, string> = {
   get walkman() { return adminT('achievements.platform.walkman'); },
   get nokia() { return adminT('achievements.platform.nokia'); },
+  get standard() { return adminT('achievement.platform.standard', { ns: 'common' }); },
   get global() { return adminT('achievements.platform.global'); },
 };

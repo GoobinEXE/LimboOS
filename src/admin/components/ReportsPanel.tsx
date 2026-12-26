@@ -18,6 +18,7 @@ export type CampaignMetrics = {
   ativa: number;
   bloqueada: number;
   arquivada: number;
+  standard: number;
   walkman: number;
   nokia: number;
 };
@@ -99,6 +100,7 @@ function OperationalPanorama({
         <StatCard label={t('reports.metric.activeCampaigns')} value={campaigns.ativa} icon="flag" color="primary" onClick={goMissions} />
         <StatCard label={t('reports.metric.blocked')} value={campaigns.bloqueada} icon="lock" color="secondary" onClick={goMissions} />
         <StatCard label={t('reports.metric.archivedCampaigns')} value={campaigns.arquivada} icon="archive" color="secondary" onClick={goMissions} />
+        <StatCard label={t('reports.metric.standard')} value={campaigns.standard} icon="devices" color="tertiary" onClick={goMissions} />
         <StatCard label={t('reports.metric.deck')} value={campaigns.walkman} icon="headphones" color="tertiary" onClick={goMissions} />
         <StatCard label={t('reports.metric.handset')} value={campaigns.nokia} icon="smartphone" color="tertiary" onClick={goMissions} />
       </MetricGroup>

@@ -193,7 +193,7 @@ export default function AccountGate() {
       </AnimatePresence>
       <AnimatePresence>
         {needsConsent && user && (
-          <ConsentDialog key="consent" isUpdate={Boolean(profile?.legal?.termsVersion)} />
+          <ConsentDialog key="consent" isUpdate={Boolean(profile?.legal?.termsVersion)} knownAdult={profile?.legal?.ageBracket === 'adult'} />
         )}
       </AnimatePresence>
       <AnimatePresence>
@@ -211,7 +211,7 @@ export default function AccountGate() {
   );
 }
 
-function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
+function ConsentDialog({ isUpdate, knownAdult }: { isUpdate: boolean; knownAdult: boolean }) {
   const { t } = useTranslation('common');
   const [read, setRead] = useState<Record<LegalDocKind, boolean>>({ terms: false, privacy: false });
   const [reader, setReader] = useState<LegalDocKind | null>(null);
@@ -241,12 +241,16 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
 
   const confirm = async () => {
     setTriedSubmit(true);
-    if (!accepted || ageError(age)) return;
+    if (!accepted || (!knownAdult && ageError(age))) return;
     const teen = ageBracket(age) === 'teen';
     setBusy(true);
     setError(null);
     try {
-      await recordLegalAcceptance({ birthDay: age.day!, birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent });
+      await recordLegalAcceptance(
+        knownAdult
+          ? {}
+          : { birthDay: age.day!, birthMonth: age.month!, birthYear: age.year!, guardianConsent: teen && age.guardianConsent },
+      );
     } catch (err) {
       console.warn('[Legal] Falha ao registrar aceite:', err);
       setError(t('legal.gate.error'));
@@ -307,7 +311,7 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
           <ConsentCheckbox id="consent-accept" checked={accepted} onChange={request}>
             {bothRead ? t('legal.gate.acceptLabel') : t('legal.gate.acceptLabelUnread')}
           </ConsentCheckbox>
-          <AgeFields idPrefix="consent" value={age} onChange={setAge} showErrors={triedSubmit} />
+          {!knownAdult && <AgeFields idPrefix="consent" value={age} onChange={setAge} showErrors={triedSubmit} />}
         </div>
 
         <AuthAlert message={error} />
@@ -319,7 +323,7 @@ function ConsentDialog({ isUpdate }: { isUpdate: boolean }) {
           <button
             type="button"
             onClick={() => void confirm()}
-            disabled={busy || !accepted || ageError(age) === 'underage'}
+            disabled={busy || !accepted || (!knownAdult && ageError(age) === 'underage')}
             className="lmb-btn lmb-btn-solid flex-1 py-3 text-xs font-display font-bold uppercase tracking-[0.1em]"
           >
             {busy ? t('legal.gate.saving') : t('legal.gate.confirm')}

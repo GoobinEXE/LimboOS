@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useMemo, useCallback, useEffect } from 'react';
+import { PlayerDeviceContext } from './PlayerDeviceContext';
 import { usePlayerAuth, usePlayerAuthLoginHandler } from '../hooks/usePlayerAuth';
 import { usePlayerIntel } from '../hooks/usePlayerIntel';
 import { useProfileUpdates } from '../hooks/useProfileUpdates';
@@ -14,7 +15,7 @@ import { useAppScreenHistory } from '../hooks/useAppScreenHistory';
 import { usePushNotifications } from '../hooks/usePushNotifications';
 import { achievementCatalogService } from '../../services/AchievementCatalogService';
 import { openAdminConsole } from '../../lib/adminAccess';
-import { resolveFeatures } from '../../lib/tableSettings';
+import { resolveFeatures, seatsOfAgent } from '../../lib/tableSettings';
 import type { IntelBase } from '../../services/IntelEngine';
 import type { PlayerSessionValue, PlayerPlaybackValue } from '../types';
 import type { CampaignFeatures } from '../../types/workspace';
@@ -75,9 +76,12 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
     activeTable,
     groupsReady
   );
-  const leaveTables = useTablePresence(rawPlayerData, tables);
+  const leaveTables = useTablePresence(
+    rawPlayerData,
+    useMemo(() => seatsOfAgent(agentGroups, rawPlayerData?.activeCharacterId), [agentGroups, rawPlayerData?.activeCharacterId])
+  );
   leaveTablesRef.current = leaveTables;
-  const sentTransfers = useSentTransfers(rawPlayerData, tables, addToast);
+  const sentTransfers = useSentTransfers(rawPlayerData, tables, addToast, device);
 
   // Mini-apps são ligados por missão, com as exceções da mesa: sem o recurso, o atalho
   // some e a tela fecha.
@@ -108,6 +112,7 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
     addToast,
     deviceCapabilities,
     deviceReady,
+    device,
   });
 
   playbackRef.current = { resetPlayback: playback.resetPlayback };
@@ -169,7 +174,8 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
     rawPlayerData?.activeCharacterId,
     intelManager,
     addToast,
-    openReceivedIntel
+    openReceivedIntel,
+    device
   );
 
   const showNokiaShell = useShowNokiaShell(isNokiaTheme, screen);
@@ -195,6 +201,7 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
   usePushNotifications({
     masterAccount,
     playerData: rawPlayerData,
+    device,
     addToast,
     setScreen,
     handleCharacterSelect,
@@ -203,7 +210,8 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
   const { syncError, syncRetrying, retrySync } = usePlayerServicesSync(
     auth,
     addToast,
-    handleTransferReceived
+    handleTransferReceived,
+    device
   );
   usePlayerScreenAnalytics(screen);
 
@@ -225,6 +233,7 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
       sentTransfers,
       device,
       deviceReady,
+      features,
       intelManager,
       visualGalleryImages,
       isNokiaTheme,
@@ -264,6 +273,7 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
       sentTransfers,
       device,
       deviceReady,
+      features,
       intelManager,
       visualGalleryImages,
       isNokiaTheme,
@@ -366,7 +376,9 @@ function PlayerProvidersInner({ children }: { children: React.ReactNode }) {
 
   return (
     <PlayerSessionContext.Provider value={sessionValue}>
-      <PlayerPlaybackContext.Provider value={playbackValue}>{children}</PlayerPlaybackContext.Provider>
+      <PlayerPlaybackContext.Provider value={playbackValue}>
+        <PlayerDeviceContext.Provider value={device}>{children}</PlayerDeviceContext.Provider>
+      </PlayerPlaybackContext.Provider>
     </PlayerSessionContext.Provider>
   );
 }

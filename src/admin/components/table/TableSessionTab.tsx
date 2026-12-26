@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useIntlLocale } from '../../../i18n/dateLocale';
-import { resolveFeatures } from '../../../lib/tableSettings';
+import { resolveDevice, resolveFeatures } from '../../../lib/tableSettings';
 import type { CampaignFeatures } from '../../../types/workspace';
 import { adminPath } from '../../lib/adminNavigation';
 import MIcon from '../MIcon';
@@ -11,7 +11,7 @@ import SystemLogPanel from '../SystemLogPanel';
 import SegmentedControl from './SegmentedControl';
 import { usePatchTable, type TableView } from './tableView';
 
-const FEATURES: (keyof CampaignFeatures)[] = ['bios', 'limbo', 'win95', 'terminal', 'mac', 'diskRepair'];
+const FEATURES: (keyof CampaignFeatures)[] = ['bios', 'limbo', 'win95', 'terminal', 'mac', 'diskRepair', 'sms'];
 type FeatureChoice = 'follow' | 'on' | 'off';
 
 const heading = 'font-display text-sm font-bold text-bone';
@@ -55,6 +55,8 @@ function TableApps({ table: { group, campaign } }: { table: TableView }) {
   const [saving, setSaving] = useState(false);
   const effective = resolveFeatures(campaign, group);
 
+  const visible = FEATURES.filter((key) => key !== 'sms' || resolveDevice(campaign, group) === 'standard');
+
   const choose = async (key: keyof CampaignFeatures, choice: FeatureChoice) => {
     const features = { ...(group.features ?? {}) };
     if (choice === 'follow') delete features[key];
@@ -68,13 +70,14 @@ function TableApps({ table: { group, campaign } }: { table: TableView }) {
     <section className="space-y-3">
       <h3 className={heading}>{t('table.sessionTab.apps')}</h3>
       <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
-        {FEATURES.map((key) => {
+        {visible.map((key) => {
           const own = group.features?.[key];
           const on = effective[key];
           return (
             <li key={key} className="flex flex-col gap-2.5 rounded-card bg-surface-container-low p-3 sm:flex-row sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-semibold text-bone">{t(`apps.feature.${key}`)}</p>
+                {key === 'sms' && <p className="text-[12px] text-ash-500">{t('apps.featureHint.sms')}</p>}
                 <p className={`flex items-center gap-1.5 text-[12px] ${on ? 'text-phosphor-400' : 'text-ash-500'}`}>
                   <span className={`lmb-led ${on ? '' : 'text-ash-600'}`} aria-hidden />
                   {t(on ? 'table.sessionTab.appOn' : 'table.sessionTab.appOff')}

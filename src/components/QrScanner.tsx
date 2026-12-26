@@ -10,6 +10,8 @@ NimiqQrScanner.WORKER_PATH = qrScannerWorkerPath;
 interface QrScannerProps {
   onDetected: (code: string) => void;
   onCancel: () => void;
+  /** Aparelho Padrão: moldura parada, sem linha de varredura. */
+  plain?: boolean;
 }
 
 function calculateScanRegion(video: HTMLVideoElement): NimiqQrScanner.ScanRegion {
@@ -62,7 +64,7 @@ function cameraErrorMessage(err: unknown, t: (key: string) => string): string {
   return t('qr.cameraFailed');
 }
 
-export default function QrScanner({ onDetected, onCancel }: QrScannerProps) {
+export default function QrScanner({ onDetected, onCancel, plain = false }: QrScannerProps) {
   const { t } = useTranslation('player');
   const onDetectedRef = useRef(onDetected);
   const onCancelRef = useRef(onCancel);
@@ -175,6 +177,8 @@ export default function QrScanner({ onDetected, onCancel }: QrScannerProps) {
       <video
         ref={videoRef}
         className="qr-scanner-video"
+        // Sem câmera, o WebView do Android desenha um play gigante no lugar do vídeo.
+        style={error ? { visibility: 'hidden' } : undefined}
         muted
         playsInline
         autoPlay
@@ -195,13 +199,17 @@ export default function QrScanner({ onDetected, onCancel }: QrScannerProps) {
             textAlign: 'center',
           }}
         >
-          <p className="text-accent text-[11px] font-bold uppercase tracking-wider leading-relaxed">
+          <p className={plain ? 'max-w-[32ch] font-sans text-[15px] leading-relaxed text-bone' : 'text-accent text-[11px] font-bold uppercase tracking-wider leading-relaxed'}>
             {error}
           </p>
           <button
             type="button"
             onClick={() => setRetryToken((n) => n + 1)}
-            className="px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-sm text-accent hover:bg-accent/10"
+            className={
+              plain
+                ? 'min-h-11 rounded-[4px] bg-surface-container-highest px-4 font-sans text-[15px] font-semibold text-bone'
+                : 'px-4 py-2 text-[10px] font-bold uppercase tracking-wider rounded-sm text-accent hover:bg-accent/10'
+            }
           >
             {t('qr.retry')}
           </button>
@@ -272,19 +280,21 @@ export default function QrScanner({ onDetected, onCancel }: QrScannerProps) {
                 borderRight: '4px solid var(--color-accent, #ff8c00)',
               }}
             />
-            <motion.div
-              animate={{ y: [0, scanBoxSize - 2, 0] }}
-              transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
-              style={{
-                position: 'absolute',
-                left: 4,
-                right: 4,
-                height: '2px',
-                background: 'var(--color-accent, #ff8c00)',
-                boxShadow: '0 0 12px rgba(255, 140, 0, 0.8)',
-                top: 0,
-              }}
-            />
+            {!plain && (
+              <motion.div
+                animate={{ y: [0, scanBoxSize - 2, 0] }}
+                transition={{ repeat: Infinity, duration: 2.2, ease: 'easeInOut' }}
+                style={{
+                  position: 'absolute',
+                  left: 4,
+                  right: 4,
+                  height: '2px',
+                  background: 'var(--color-accent, #ff8c00)',
+                  boxShadow: '0 0 12px rgba(255, 140, 0, 0.8)',
+                  top: 0,
+                }}
+              />
+            )}
           </div>
         </div>
       )}
@@ -292,7 +302,7 @@ export default function QrScanner({ onDetected, onCancel }: QrScannerProps) {
         type="button"
         onClick={onCancel}
         aria-label={t('qr.cancelAria')}
-        className="absolute bottom-5 right-5 w-10 h-10 z-30 flex items-center justify-center rounded-full cursor-pointer bg-black/80 text-bone transition-colors duration-150 hover:text-accent active:bg-black/80"
+        className={`absolute bottom-5 right-5 ${plain ? 'w-11 h-11' : 'w-10 h-10'} z-30 flex items-center justify-center rounded-full cursor-pointer bg-black/80 text-bone transition-colors duration-150 hover:text-accent active:bg-black/80`}
       >
         <X size={24} />
       </button>

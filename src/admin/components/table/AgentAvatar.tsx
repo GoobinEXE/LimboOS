@@ -19,8 +19,8 @@ export default function AgentAvatar({ member, size = 'md' }: { member: TableMemb
       {member.online && (
         <span
           role="img"
-          aria-label={t('table.online')}
-          className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-phosphor-500 ring-2 ring-surface"
+          aria-label={t(member.state === 'session' ? 'table.inSession' : 'table.elsewhere')}
+          className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-surface ${member.state === 'session' ? 'bg-phosphor-500' : 'border-2 border-phosphor-500 bg-surface'}`}
         />
       )}
     </span>

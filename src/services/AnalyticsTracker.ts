@@ -236,7 +236,7 @@ export class AnalyticsTracker {
         subtitle: ach.description,
         icon: ach.icon,
         tier: ach.tier,
-        platform: ach.primaryPlatform,
+        platform: ach.displayPlatform(this.resolveGrantScope().platform),
       });
     }
     firebaseAnalytics.logAchievementUnlocked(ach.id);
@@ -282,7 +282,7 @@ export class AnalyticsTracker {
 
     firestoreGrantAchievements(this.playerData.uid, this.playerData.activeCharacterId, [id], {
       campaignId,
-      platform: ach?.primaryPlatform || platform,
+      platform: ach?.displayPlatform(platform) || platform,
     }).catch((err) => console.warn('[AnalyticsTracker] Failed to grant achievement:', err));
 
     this.playerData.achievementIds = [...this.playerData.achievementIds, grantId];

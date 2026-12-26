@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, LogOut, Trophy, Music, Pencil, Check, X, ExternalLink, Image, Map as MapIcon, User, Phone, ChevronRight, IdCard, MonitorCog, Info, ShieldCheck } from 'lucide-react';
@@ -8,9 +8,8 @@ import PlayerGallery from './PlayerGallery';
 import { AchievementCatalog } from './achievements/AchievementCatalog';
 import LanguageSelector from './LanguageSelector';
 import { useLandscapeLayout } from '../player/hooks/useLandscapeLayout';
-import { useAchievementCatalog } from '../hooks/useAchievementCatalog';
+import { useProfileActions } from '../player/hooks/useProfileActions';
 import type { GalleryImage, PlayerData } from '../types/player';
-import { extractSpotifyEmbedUrl } from '../lib/spotify';
 import { SectionLabel, Stat } from './campaign/AgentReadouts';
 
 interface ProfileScreenProps {
@@ -45,13 +44,6 @@ const STATUS_LABEL_KEY: Record<AgentStatusKey, 'ativo' | 'eliminado' | 'desapare
 };
 
 const DANGER_KEYS = ['none', 'baixo', 'moderado', 'elevado', 'alto', 'critico'] as const;
-
-export function generateRandomUSPhoneNumber(): string {
-  const areaCode = Math.floor(100 + Math.random() * 900); // 100-999
-  const exchangeCode = Math.floor(100 + Math.random() * 900); // 100-999
-  const subscriberNumber = Math.floor(1000 + Math.random() * 9000); // 1000-9999
-  return `(${areaCode}) ${exchangeCode}-${subscriberNumber}`;
-}
 
 /* ─── Peças do tema Deck (escuro) ─────────────────────────────── */
 
@@ -126,15 +118,24 @@ export default function ProfileScreen({
   variant = 'default'
 }: ProfileScreenProps) {
   const { t } = useTranslation('player');
-  const { achievements } = useAchievementCatalog();
   const { t: tCommon } = useTranslation('common');
   const { isLandscape } = useLandscapeLayout();
-
-  const [aboutOpen, setAboutOpen] = useState(false);
-  const [securityOpen, setSecurityOpen] = useState(false);
-  const [isEditingSpotify, setIsEditingSpotify] = useState(false);
-  const [spotifyInput, setSpotifyInput] = useState(profile.character.spotifyPlaylistUrl || '');
-  const [spotifyError, setSpotifyError] = useState('');
+  const {
+    achievementsTotal,
+    aboutOpen,
+    setAboutOpen,
+    securityOpen,
+    setSecurityOpen,
+    embedUrl,
+    isEditingSpotify,
+    spotifyInput,
+    spotifyError,
+    changeSpotifyInput,
+    handleSaveSpotify,
+    handleCancelEdit,
+    startEditingSpotify,
+    handleGeneratePhone,
+  } = useProfileActions({ profile, onUpdateSpotify, onUpdatePhoneNumber });
 
   const initials = profile.character.codinome
     .split(/[\s\-_]+/)
@@ -142,7 +143,6 @@ export default function ProfileScreen({
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
-  const embedUrl = extractSpotifyEmbedUrl(profile.character.spotifyPlaylistUrl || '');
   const agentStatus = (profile.character.agentStatus || 'vivo') as AgentStatusKey;
   const statusStyle = STATUS_STYLE.get(agentStatus) ?? DEFAULT_STATUS_STYLE;
   const statusLabel = tCommon(`status.${STATUS_LABEL_KEY[agentStatus] ?? 'ativo'}`);
@@ -150,30 +150,6 @@ export default function ProfileScreen({
   const dangerLevel = profile.character.dangerLevel || 0;
   const dangerLabel = tCommon(`danger.${DANGER_KEYS[dangerLevel] ?? 'none'}`);
   const agentCode = `RM-${profile.character.agentId || 'XXXX'}`;
-
-  const handleSaveSpotify = () => {
-    const trimmed = spotifyInput.trim();
-    if (trimmed && !extractSpotifyEmbedUrl(trimmed)) {
-      setSpotifyError(t('profile.deck.error'));
-      return;
-    }
-    setSpotifyError('');
-    onUpdateSpotify?.(trimmed);
-    setIsEditingSpotify(false);
-  };
-
-  const handleCancelEdit = () => {
-    setSpotifyInput(profile.character.spotifyPlaylistUrl || '');
-    setSpotifyError('');
-    setIsEditingSpotify(false);
-  };
-
-  const startEditingSpotify = () => {
-    setIsEditingSpotify(true);
-    setSpotifyInput(profile.character.spotifyPlaylistUrl || '');
-  };
-
-  const handleGeneratePhone = () => onUpdatePhoneNumber?.(generateRandomUSPhoneNumber());
 
   if (variant === 'nokia') {
     return (
@@ -297,7 +273,7 @@ export default function ProfileScreen({
                 <input
                   type="url"
                   value={spotifyInput}
-                  onChange={(e) => { setSpotifyInput(e.target.value); setSpotifyError(''); }}
+                  onChange={(e) => changeSpotifyInput(e.target.value)}
                   placeholder={t('profile.deck.placeholderNokia')}
                   className="w-full bg-lcd-paper border border-lcd-ink px-1 py-1 text-[9px] text-lcd-ink focus:outline-none placeholder:text-lcd-ink/50"
                   autoFocus
@@ -342,7 +318,7 @@ export default function ProfileScreen({
           </NokiaSection>
 
           {/* Conquistas */}
-          <NokiaSection  title={t('profile.achievements.nokia')} action={<span className="text-[10px] opacity-60">{profile.achievementIds.length}/{achievements.length}</span>}>
+          <NokiaSection  title={t('profile.achievements.nokia')} action={<span className="text-[10px] opacity-60">{profile.achievementIds.length}/{achievementsTotal}</span>}>
             <AchievementCatalog
               grantDocIds={profile.achievementIds}
               campaignId={profile.character.campaignId}
@@ -500,7 +476,7 @@ export default function ProfileScreen({
                     <input
                       type="url"
                       value={spotifyInput}
-                      onChange={(e) => { setSpotifyInput(e.target.value); setSpotifyError(''); }}
+                      onChange={(e) => changeSpotifyInput(e.target.value)}
                       placeholder={t('profile.deck.placeholder')}
                       className="w-full bg-surface-sunken rounded-control px-3 py-2 text-base text-white placeholder:text-ash-500 focus:outline-none transition-colors font-mono"
                       autoFocus
@@ -562,7 +538,7 @@ export default function ProfileScreen({
                   {onUpdateSpotify && (
                     <button
                       type="button"
-                      onClick={() => setIsEditingSpotify(true)}
+                      onClick={startEditingSpotify}
                       className="mt-4 inline-flex min-h-11 items-center gap-1.5 px-4 py-2 rounded-control bg-[#1DB954]/15 text-[#1DB954] text-protocol text-[10px] hover:bg-[#1DB954]/25 transition-colors"
                     >
                       <ExternalLink size={10} />
@@ -612,7 +588,7 @@ export default function ProfileScreen({
           <section className="px-4 pt-5 pb-6">
             <SectionLabel as="h2" className="mb-3" title={t('profile.achievements.title')}
               Icon={Trophy}
-              action={<span className="text-mono-ui text-[10px] text-ash-500">{profile.achievementIds.length}/{achievements.length}</span>}
+              action={<span className="text-mono-ui text-[10px] text-ash-500">{profile.achievementIds.length}/{achievementsTotal}</span>}
             />
             <AchievementCatalog
               grantDocIds={profile.achievementIds}

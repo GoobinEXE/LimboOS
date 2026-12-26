@@ -1,0 +1,231 @@
+{
+  "dossierArea": {
+    "title": "Dossiê",
+    "codename": "Codinome",
+    "addPhoto": "Adicionar foto",
+    "changePhoto": "Trocar foto",
+    "uploading": "Enviando",
+    "photoLimit": "Use uma imagem JPG, PNG, WebP ou GIF de até 5 MB."
+  },
+  "missionArea": {
+    "prev": "Missão anterior",
+    "next": "Próxima missão",
+    "none": "Nenhuma missão liberada",
+    "start": "Iniciar missão",
+    "select": "Selecionar",
+    "locked": "Missão bloqueada",
+    "title": "Missões",
+    "about": "Dados do agente",
+    "noneHint": "A missão aparece aqui assim que o mestre liberar."
+  },
+  "tabs": {
+    "label": "Áreas",
+    "sheet": "Ficha",
+    "archive": "Arquivo",
+    "newItem": "item novo",
+    "newMessage": "mensagem não lida"
+  },
+  "scan": "Ler QR",
+  "close": "Fechar",
+  "back": "Voltar",
+  "field": {
+    "status": "Situação",
+    "danger": "Perigo",
+    "agent": "Agente",
+    "mission": "Missão",
+    "location": "Local",
+    "system": "Sistema",
+    "year": "Ano"
+  },
+  "status": {
+    "vivo": "Vivo",
+    "morto": "Morto",
+    "desaparecido": "Desaparecido"
+  },
+  "dangerOf": "{{n}} de 5",
+  "level": {
+    "1": "Restrito",
+    "2": "Confidencial",
+    "3": "Sigiloso",
+    "4": "Top secret"
+  },
+  "type": {
+    "ALL": "Todos",
+    "AUDIO": "Áudio",
+    "VISUAL": "Imagem",
+    "TEXT": "Texto",
+    "VIDEO": "Vídeo",
+    "META": "Registro"
+  },
+  "category": {
+    "locais": "Locais",
+    "pistas": "Pistas",
+    "pessoas": "Pessoas",
+    "itens": "Itens"
+  },
+  "module": {
+    "messages": "Mensagens",
+    "terminal": "Terminal",
+    "mac": "Docintosh",
+    "chat": "Conversa",
+    "notes": "Notas"
+  },
+  "archiveArea": {
+    "filterLabel": "Filtrar por tipo",
+    "categories": "Categorias",
+    "listLabel": "Itens",
+    "sortLabel": "Ordenar",
+    "sort": {
+      "recent": "Mais recentes",
+      "title": "Título",
+      "type": "Tipo",
+      "chapter": "Capítulo",
+      "level": "Nível"
+    },
+    "today": "Hoje",
+    "yesterday": "Ontem",
+    "undated": "Sem data",
+    "noChapter": "Sem capítulo",
+    "empty": "Nada recebido ainda. O que o mestre entregar aparece aqui.",
+    "noMatch": "Nenhum item neste filtro.",
+    "showAll": "Ver todos",
+    "modules": "Mensagens e aparelhos",
+    "unread_one": "{{count}} não lida",
+    "unread_other": "{{count}} não lidas"
+  },
+  "tableArea": {
+    "readAll": "Ler tudo",
+    "collapse": "Recolher",
+    "alone": "Só você nesta mesa por enquanto.",
+    "searching": "Procurando colegas…",
+    "unnamed_one": "Mais {{count}} agente na mesa, ainda sem sinal.",
+    "unnamed_other": "Mais {{count}} agentes na mesa, ainda sem sinal.",
+    "deliveries": "Entregas",
+    "to": "Para {{name}}",
+    "changeMission": "Trocar missão",
+    "title": "Mesa",
+    "noMission": "Sem missão no momento",
+    "chooseMission": "Escolher missão"
+  },
+  "audio": {
+    "title": "Tocando",
+    "expand": "Abrir o player: {{title}}",
+    "play": "Tocar",
+    "pause": "Pausar",
+    "loading": "Carregando",
+    "buffering": "Aguardando a rede",
+    "rewinding": "Voltando ao início",
+    "voice": "Voz",
+    "artist": "Artista",
+    "chapter": "Capítulo",
+    "level": "Nível",
+    "position": "Posição",
+    "positionValue": "{{current}} de {{total}}",
+    "restart": "Início",
+    "back10": "Voltar 10 segundos",
+    "forward10": "Avançar 10 segundos",
+    "seconds": "10 s",
+    "mute": "Mudo",
+    "volume": "Volume",
+    "remove": "Remover",
+    "iosVolume": "No iPhone e no iPad, ajuste o volume pelos botões do aparelho."
+  },
+  "messages": {
+    "title": "Mensagens",
+    "yourNumber": "Seu número",
+    "loading": "Carregando conversas",
+    "noTable": "Este agente ainda não está em uma mesa. Peça um convite ao mestre.",
+    "empty": "Nenhuma mensagem. Quando um contato escrever, a conversa aparece aqui.",
+    "you": "Você: {{text}}",
+    "unread": "Não lida",
+    "sending": "Enviando",
+    "log": "Conversa com {{name}}",
+    "placeholder": "Mensagem",
+    "send": "Enviar",
+    "sendFailed": "A mensagem não foi enviada. O texto continua no campo.",
+    "register": "Você precisa de um número para trocar mensagens.",
+    "generate": "Gerar número",
+    "generating": "Gerando",
+    "registerFailed": "Não deu para salvar o número. Tente de novo."
+  },
+  "menu": {
+    "open": "Mais opções",
+    "title": "Opções",
+    "dossier": "Dossiê",
+    "changeMission": "Trocar missão",
+    "changeAgent": "Trocar agente",
+    "security": "Conta e segurança",
+    "console": "Voltar ao console",
+    "logout": "Sair da conta"
+  },
+  "record": {
+    "label": "Registro do agente",
+    "seeAll": "Ver todas",
+    "noAchievements": "Nenhuma conquista ainda.",
+    "items": "Itens",
+    "achievements": "Conquistas",
+    "images": "Imagens",
+    "phone": "Telefone",
+    "phoneEmpty": "Sem número. Gere um para receber e enviar mensagens.",
+    "phoneGenerate": "Gerar número",
+    "playlist": "Playlist",
+    "playlistEdit": "Editar",
+    "playlistConnect": "Conectar Spotify",
+    "playlistFrame": "Playlist do Spotify"
+  },
+  "openDossier": "Abrir dossiê de {{name}}",
+  "achievementArea": {
+    "summary": "Resumo das conquistas",
+    "count": "{{n}} de {{total}}",
+    "rare_one": "{{count}} rara",
+    "rare_other": "{{count}} raras",
+    "locked_one": "{{count}} bloqueada",
+    "locked_other": "{{count}} bloqueadas"
+  },
+  "presence": {
+    "session": "Na sessão",
+    "table": "Online, fora da sessão",
+    "away": "Fora do app",
+    "seen": "Fora do app, visto {{when}}",
+    "count": {
+      "session": "{{count}} na sessão",
+      "table": "{{count}} online fora da sessão",
+      "away": "{{count}} fora do app"
+    }
+  },
+  "chat": {
+    "title": "Conversa",
+    "everyone": "Todos da mesa leem",
+    "toTable": "Conversar com a mesa",
+    "write": "Escrever mensagem",
+    "openWith": "Abrir conversa com {{name}}",
+    "emptyTable": "Ninguém escreveu ainda. O que você mandar aqui chega a todos os jogadores da mesa.",
+    "emptyDirect": "Só você e {{name}} leem esta conversa."
+  },
+  "notes": {
+    "title": "Notas",
+    "scope": "Qual bloco",
+    "own": "Só minhas",
+    "table": "Da mesa",
+    "ownHint": "Só você lê. O mestre não tem acesso.",
+    "tableHint": "Todos os jogadores da mesa leem e editam.",
+    "loading": "Carregando notas",
+    "loadFailed": "As notas não carregaram. Feche e abra de novo.",
+    "new": "Nova nota",
+    "by": "Editada por {{name}}",
+    "you": "você",
+    "someone": "Outra pessoa",
+    "saving": "Salvando",
+    "saved": "Salvo",
+    "failed": "Não salvou",
+    "retry": "Tentar de novo",
+    "blank": "Escreva algo para salvar",
+    "placeholder": "Escreva aqui",
+    "delete": "Apagar",
+    "deleteOwn": "Apagar esta nota? Não dá para desfazer.",
+    "deleteTable": "Apagar esta nota para todos da mesa? Não dá para desfazer.",
+    "conflict": "{{name}} mudou esta nota enquanto você escrevia. A versão salva é esta:",
+    "takeTheirs": "Usar a salva",
+    "keepMine": "Ficar com a minha"
+  }
+}

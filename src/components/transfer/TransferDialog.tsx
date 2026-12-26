@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
+import { Check, X } from 'lucide-react';
 import type { PlayerDeviceType } from '../../data/campaigns';
 import { isNetworkError, useOnlineStatus } from '../../lib/connectivity';
 import { EXIT_FAST, FADE_FAST, dialogPop } from '../../lib/motion';
@@ -13,7 +14,7 @@ import type { SentTransfer } from '../../player/types';
 import type { IntelBase } from '../../services/IntelEngine';
 import { tableService } from '../../services/TableService';
 import type { Group } from '../../types/player';
-import type { TablePresence, TransferErrorReason } from '../../types/table';
+import type { TableMateInfo, TablePresence, TransferErrorReason } from '../../types/table';
 
 interface TransferDialogProps {
   evidence: IntelBase;
@@ -28,10 +29,23 @@ interface TransferDialogProps {
   onClose: () => void;
 }
 
+/** Resultado de uma rodada de envio; quem falhou continua marcado para tentar de novo. */
+interface Outcome {
+  approved: Recipient[];
+  pending: Recipient[];
+  /** Pedidos que ainda dependem do mestre. */
+  waiting: string[];
+  failed: { name: string; key: string }[];
+}
+
+/** Motivos que valem para a mesa toda: insistir com o próximo daria no mesmo. */
+const STOP_KEYS: ReadonlySet<string> = new Set(['transfers-off', 'too-many', 'not-owned', 'not-transferable', 'offline']);
+
 interface Recipient {
   groupId: string;
   characterId: string;
   codinome: string;
+  online: boolean;
 }
 
 /** A presença vence pelo relógio: sem snapshot novo, só reavaliar tira da lista quem sumiu. */
@@ -69,10 +83,16 @@ interface Skin {
   rowOff: string;
   rowStatic: string;
   hint: string;
+  /** "Marcar todos", ao lado do rótulo da lista. */
+  all: string;
   primary: string;
   cancel: string;
   ok: string;
   error: string;
+  body: string;
+  /** Envoltório do aviso e das listas; só o Padrão os separa em células. */
+  cell: string;
+  footer: string;
 }
 
 /** O mesmo diálogo na carcaça do Runman e na tela LCD do Nokaute. */
@@ -92,10 +112,14 @@ const SKINS: Record<PlayerDeviceType, Skin> = {
     rowOff: 'text-on-background hover:bg-surface-container active:bg-surface-container-high',
     rowStatic: 'flex min-h-11 items-center justify-between gap-3 border-b border-border-subtle px-3 py-1 text-xs font-bold text-on-background',
     hint: 'shrink-0 text-[11px] font-normal text-ash-400',
+    all: 'min-h-11 px-2 text-xs font-bold text-ash-300 hover:text-white focus-visible:outline-1 focus-visible:outline-accent',
     primary: 'lmb-btn lmb-btn-solid min-h-11 w-full whitespace-normal py-2',
     cancel: 'lmb-btn min-h-11 shrink-0',
     ok: 'text-xs leading-relaxed text-phosphor-300',
     error: 'text-xs leading-relaxed text-error',
+    body: 'min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3',
+    cell: '',
+    footer: 'shrink-0 space-y-3 p-3 pt-0',
   },
   nokia: {
     panel: 'nokia-theme-active rounded-xl border-4 border-lcd-ink bg-lcd-paper text-lcd-ink',
@@ -110,16 +134,57 @@ const SKINS: Record<PlayerDeviceType, Skin> = {
     rowOff: '',
     rowStatic: 'flex min-h-11 items-center justify-between gap-3 border-b border-lcd-ink/20 px-2 text-[13px] font-bold uppercase',
     hint: 'shrink-0 text-[12px]',
+    all: 'min-h-11 text-[12px]',
     primary: 'bg-lcd-ink min-h-11 w-full text-[13px]',
     cancel: 'min-h-11 shrink-0 text-[12px]',
     ok: 'text-[13px] font-bold leading-snug',
     error: 'text-[13px] font-bold leading-snug',
+    body: 'min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3',
+    cell: '',
+    footer: 'shrink-0 space-y-3 p-3 pt-0',
+  },
+  standard: {
+    panel: 'gap-0.5 rounded-[10px] bg-surface-container-lowest font-sans text-bone shadow-panel',
+    header: 'rounded-[2px] bg-surface-container py-2 pl-3.5 pr-1',
+    title: 'text-base font-semibold',
+    close:
+      'flex size-11 items-center justify-center rounded-[4px] text-[#b3aba0] hover:text-bone focus-visible:outline-2 focus-visible:outline-accent',
+    note: 'text-[13px] leading-snug text-[#b3aba0]',
+    label: 'mb-2 text-xs text-[#b3aba0]',
+    well: 'flex flex-col gap-0.5',
+    row: 'flex min-h-12 w-full items-center justify-between gap-3 rounded-[2px] px-3 py-2 text-left text-[15px] font-semibold focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+    rowOn: 'bg-[#3a2508] text-accent',
+    rowOff: 'bg-surface-container-high active:bg-surface-container-highest',
+    rowStatic: 'flex min-h-12 items-center justify-between gap-3 rounded-[2px] bg-surface-container-high px-3 py-1 text-[15px] font-semibold',
+    hint: 'shrink-0 text-[13px] font-normal text-[#b3aba0]',
+    all: 'min-h-11 rounded-[4px] px-2 text-sm font-semibold text-[#b3aba0] hover:text-bone focus-visible:outline-2 focus-visible:outline-accent',
+    primary:
+      'min-h-12 w-full rounded-[4px] bg-accent px-4 py-2 text-[15px] font-semibold text-surface focus-visible:outline-2 focus-visible:outline-bone disabled:bg-surface-container-high disabled:text-[#b3aba0]',
+    cancel: 'min-h-11 shrink-0 rounded-[4px] bg-surface-container-highest px-3 text-sm font-semibold',
+    ok: 'text-[13px] leading-snug',
+    error: 'text-[13px] leading-snug text-error',
+    body: 'flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain',
+    cell: 'rounded-[2px] bg-surface-container px-3.5 py-3',
+    footer: 'shrink-0 space-y-2 rounded-[2px] bg-surface-container p-3',
   },
 };
 
+/** Caixa de marcar na linguagem de cada aparelho. */
+function CheckMark({ device, on }: { device: PlayerDeviceType; on: boolean }) {
+  if (device === 'nokia') return <span aria-hidden className="shrink-0 whitespace-pre">{on ? '[x]' : '[ ]'}</span>;
+  return (
+    <span
+      aria-hidden
+      className={`flex size-5 shrink-0 items-center justify-center rounded-[3px] ${on ? 'bg-accent text-surface' : 'bg-surface-container-lowest shadow-[inset_0_0_0_1.5px_#7d756b]'}`}
+    >
+      {on && <Check size={15} strokeWidth={3} />}
+    </span>
+  );
+}
+
 const stop = (event: React.SyntheticEvent) => event.stopPropagation();
 
-/** Entrega uma cópia do documento aberto a outro agente da mesa que está online. */
+/** Entrega uma cópia do documento aberto a outro agente da mesa. Quem está fora do app a encontra ao voltar. */
 export default function TransferDialog({
   evidence,
   wsId,
@@ -130,15 +195,19 @@ export default function TransferDialog({
   device,
   onClose,
 }: TransferDialogProps) {
-  const { t } = useTranslation('player');
+  const { t, i18n } = useTranslation('player');
   const skin = SKINS[device];
   const online = useOnlineStatus();
   const [presence, setPresence] = useState<Record<string, Map<string, TablePresence>>>({});
+  /** Colegas por mesa; ausente enquanto carrega, `null` quando a consulta falha. */
+  const [mates, setMates] = useState<Record<string, TableMateInfo[] | null>>({});
   const [now, setNow] = useState(() => Date.now());
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [picked, setPicked] = useState<ReadonlySet<string>>(() => new Set());
+  /** Destinatário da vez, para o botão contar o andamento. */
+  const [progress, setProgress] = useState<{ at: number; of: number } | null>(null);
+  const busy = progress !== null;
   const [cancelling, setCancelling] = useState<string | null>(null);
-  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string; waiting?: string } | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
@@ -156,6 +225,26 @@ export default function TransferDialog({
     );
     return () => stops.forEach((end) => end());
   }, [wsId, tableKey]);
+
+  useEffect(() => {
+    let live = true;
+    const stops = tableKey.split(',').map((groupId) =>
+      whenScopeReady(wsId, () => {
+        tableService
+          .listMates(groupId, characterId)
+          .catch((err) => {
+            console.warn('[TransferDialog] mates:', err);
+            return null;
+          })
+          .then((list) => live && setMates((prev) => ({ ...prev, [groupId]: list })));
+        return () => {};
+      }),
+    );
+    return () => {
+      live = false;
+      stops.forEach((end) => end());
+    };
+  }, [wsId, tableKey, characterId]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), CLOCK_TICK_MS);
@@ -187,23 +276,35 @@ export default function TransferDialog({
     };
   }, []);
 
-  const recipients = useMemo(() => {
+  /** Todos da mesa na mesma missão, online primeiro; os de outra missão só são citados. */
+  const { recipients, elsewhere } = useMemo(() => {
     const byId = new Map<string, Recipient>();
+    const others = new Map<string, string>();
     for (const table of tables) {
+      const listed = mates[table.id];
       // A presença guarda quem já saiu da mesa; as vagas dizem quem joga nela hoje.
       for (const slot of table.characterSlots || []) {
-        const signal = presence[table.id]?.get(slot.characterId);
-        if (!signal || slot.characterId === characterId || byId.has(slot.characterId)) continue;
-        if (signal.campaignId !== campaignId || !isPresenceOnline(signal, now)) continue;
-        byId.set(slot.characterId, {
-          groupId: table.id,
-          characterId: slot.characterId,
-          codinome: signal.codinome || t('unknown', { ns: 'common' }),
-        });
+        const id = slot.characterId;
+        if (id === characterId || byId.has(id)) continue;
+        const signal = presence[table.id]?.get(id);
+        const mate = listed?.find((m) => m.characterId === id);
+        // Lista do servidor fora do ar: vale quem já deu sinal nesta mesa.
+        if (listed ? !mate : !signal) continue;
+        const codinome = mate?.codinome || signal?.codinome || t('unknown', { ns: 'common' });
+        const here = isPresenceOnline(signal, now);
+        // Online, a missão do sinal é mais nova que a da lista.
+        if (here && signal ? signal.campaignId !== campaignId : mate ? !mate.sameMission : signal?.campaignId !== campaignId) {
+          others.set(id, codinome);
+          continue;
+        }
+        byId.set(id, { groupId: table.id, characterId: id, codinome, online: here });
       }
     }
-    return [...byId.values()].sort((a, b) => a.codinome.localeCompare(b.codinome));
-  }, [tables, presence, now, characterId, campaignId, t]);
+    return {
+      recipients: [...byId.values()].sort((a, b) => Number(b.online) - Number(a.online) || a.codinome.localeCompare(b.codinome)),
+      elsewhere: [...others].filter(([id]) => !byId.has(id)).map(([, name]) => name).sort((a, b) => a.localeCompare(b)),
+    };
+  }, [tables, mates, presence, now, characterId, campaignId, t]);
 
   /** Último pedido por destinatário; cancelado não aparece. */
   const requests = useMemo(() => {
@@ -216,48 +317,91 @@ export default function TransferDialog({
 
   const waitingFor = new Set(requests.filter((r) => r.status === 'pending').map((r) => r.toCharacterId));
   const deliveredTo = new Set(requests.filter((r) => r.status === 'approved').map((r) => r.toCharacterId));
-  // "O mestre decide" deixa de valer quando ele decide com o diálogo aberto.
-  const decided = Boolean(message?.waiting) && sent.some((s) => s.id === message?.waiting && s.status !== 'pending');
-  const searching = tables.some((table) => !presence[table.id]);
-  const selected = recipients.find((r) => r.characterId === selectedId && !waitingFor.has(r.characterId)) ?? null;
-  const policyTable = tables.find((table) => table.id === selected?.groupId) ?? tables[0];
-  const needsApproval = transferPolicyOf(policyTable) === 'approval';
+  const searching = tables.some((table) => !presence[table.id] || mates[table.id] === undefined);
+  // Quem já espera o mestre não pode ser marcado de novo.
+  const available = recipients.filter((r) => !waitingFor.has(r.characterId));
+  const selected = available.filter((r) => picked.has(r.characterId));
+  const chosen = selected.length > 0 ? selected : recipients;
+  const needsApproval = tables.some(
+    (table) =>
+      transferPolicyOf(table) === 'approval' && (chosen.length === 0 || chosen.some((r) => r.groupId === table.id)),
+  );
+  // "Marcar todos" deixa de fora quem já recebeu; essa pessoa ainda pode ser marcada à mão.
+  const everyone = available.filter((r) => !deliveredTo.has(r.characterId));
+  const allPicked = everyone.length > 0 && everyone.every((r) => picked.has(r.characterId));
+
+  const toggle = (id: string) => {
+    setOutcome(null);
+    setPicked((prev) => {
+      const next = new Set(prev);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  };
 
   const deliver = async () => {
-    if (!selected || busy) return;
-    setMessage(null);
-    setBusy(true);
-    try {
-      const { transferId, status } = await tableService.requestTransfer({
-        groupId: selected.groupId,
-        fromCharacterId: characterId,
-        toCharacterId: selected.characterId,
-        intelId: evidence.id,
-      });
-      haptic('medium');
-      setSelectedId(null);
-      setMessage({
-        tone: 'ok',
-        text: t(status === 'approved' ? 'transfer.result.approved' : 'transfer.result.pending', { name: selected.codinome }),
-        ...(status === 'pending' ? { waiting: transferId } : {}),
-      });
-    } catch (err) {
-      console.warn('[TransferDialog] request:', err);
-      setMessage({ tone: 'error', text: t(errorKey(err), { name: selected.codinome }) });
-    } finally {
-      setBusy(false);
+    if (selected.length === 0 || busy) return;
+    const queue = selected;
+    const result: Outcome = { approved: [], pending: [], waiting: [], failed: [] };
+    setOutcome(null);
+    // Um por vez: os pedidos do mesmo agente disputam a mesma transação no servidor.
+    for (const [index, recipient] of queue.entries()) {
+      setProgress({ at: index + 1, of: queue.length });
+      try {
+        const { transferId, status } = await tableService.requestTransfer({
+          groupId: recipient.groupId,
+          fromCharacterId: characterId,
+          toCharacterId: recipient.characterId,
+          intelId: evidence.id,
+        });
+        if (status === 'approved') result.approved.push(recipient);
+        else {
+          result.pending.push(recipient);
+          result.waiting.push(transferId);
+        }
+      } catch (err) {
+        console.warn('[TransferDialog] request:', err);
+        const key = errorKey(err);
+        result.failed.push({ name: recipient.codinome, key });
+        if (STOP_KEYS.has(key.replace('transfer.error.', ''))) break;
+      }
     }
+    const sentIds = new Set([...result.approved, ...result.pending].map((r) => r.characterId));
+    if (sentIds.size > 0) haptic('medium');
+    setPicked((prev) => new Set([...prev].filter((id) => !sentIds.has(id))));
+    setOutcome(result);
+    setProgress(null);
   };
+
+  /** "Vela, Pardal e Tique", no idioma do app. */
+  const names = (list: Recipient[]) =>
+    new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(list.map((r) => r.codinome));
+  // "O mestre decide" deixa de valer quando ele decide com o diálogo aberto.
+  const undecided = outcome?.waiting.some((id) => !sent.some((s) => s.id === id && s.status !== 'pending'));
+  const notes: string[] = [];
+  if (outcome) {
+    const away = (list: Recipient[]) => list.filter((r) => !r.online);
+    if (outcome.approved.length > 0) {
+      notes.push(t('transfer.result.approved', { name: names(outcome.approved) }));
+      const later = away(outcome.approved);
+      if (later.length > 0) notes.push(t('transfer.result.waits', { count: later.length, name: names(later) }));
+    }
+    if (outcome.pending.length > 0 && undecided) {
+      notes.push(t('transfer.result.pending', { name: names(outcome.pending) }));
+      const later = away(outcome.pending);
+      if (later.length > 0) notes.push(t('transfer.result.waitsPending', { count: later.length, name: names(later) }));
+    }
+  }
 
   const cancel = async (transfer: SentTransfer) => {
     if (cancelling) return;
-    setMessage(null);
+    setOutcome(null);
     setCancelling(transfer.id);
     try {
       await tableService.cancelTransfer(transfer.groupId, transfer.id);
     } catch (err) {
       console.warn('[TransferDialog] cancel:', err);
-      setMessage({ tone: 'error', text: t(errorKey(err), { name: transfer.toCodinome }) });
+      setOutcome({ approved: [], pending: [], waiting: [], failed: [{ name: transfer.toCodinome, key: errorKey(err) }] });
     } finally {
       setCancelling(null);
     }
@@ -290,18 +434,33 @@ export default function TransferDialog({
             <p className={`truncate ${skin.note}`}>{evidence.title}</p>
           </div>
           <button ref={closeRef} type="button" onClick={onClose} aria-label={t('transfer.close')} className={`shrink-0 ${skin.close}`}>
-            {t('actions.x', { ns: 'common' })}
+            {device === 'standard' ? <X size={22} aria-hidden /> : t('actions.x', { ns: 'common' })}
           </button>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-3">
-          <p className={skin.note}>
+        <div className={skin.body}>
+          <p className={`${skin.note} ${skin.cell}`}>
             {t('transfer.copyNote')}
             {needsApproval && ` ${t('transfer.approvalNote')}`}
           </p>
 
-          <section aria-labelledby="transfer-online">
-            <h3 id="transfer-online" className={skin.label}>{t('transfer.online')}</h3>
+          <section aria-labelledby="transfer-mates" className={skin.cell}>
+            <div className="flex items-center justify-between gap-3">
+              <h3 id="transfer-mates" className={skin.label}>{t('transfer.mates')}</h3>
+              {everyone.length > 1 && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  className={`-mt-2 shrink-0 ${skin.all}`}
+                  onClick={() => {
+                    setOutcome(null);
+                    setPicked(new Set(allPicked ? [] : everyone.map((r) => r.characterId)));
+                  }}
+                >
+                  {t(allPicked ? 'transfer.clear' : 'transfer.pickAll')}
+                </button>
+              )}
+            </div>
             {recipients.length > 0 ? (
               <ul className={skin.well}>
                 {recipients.map((recipient) => (
@@ -314,19 +473,19 @@ export default function TransferDialog({
                     ) : (
                       <button
                         type="button"
-                        aria-pressed={selected?.characterId === recipient.characterId}
-                        onClick={() => {
-                          setMessage(null);
-                          setSelectedId(recipient.characterId);
-                        }}
-                        className={`${skin.row} ${selected?.characterId === recipient.characterId ? skin.rowOn : skin.rowOff}`}
+                        role="checkbox"
+                        aria-checked={picked.has(recipient.characterId)}
+                        disabled={busy}
+                        onClick={() => toggle(recipient.characterId)}
+                        className={`${skin.row} ${picked.has(recipient.characterId) ? skin.rowOn : skin.rowOff}`}
                       >
-                        <span className="min-w-0 truncate">{recipient.codinome}</span>
-                        {selected?.characterId === recipient.characterId ? (
-                          <span aria-hidden>&lt;&lt;</span>
-                        ) : (
-                          deliveredTo.has(recipient.characterId) && <span className={skin.hint}>{t('transfer.status.approved')}</span>
-                        )}
+                        <span className="flex min-w-0 items-center gap-3">
+                          <CheckMark device={device} on={picked.has(recipient.characterId)} />
+                          <span className="min-w-0 truncate">{recipient.codinome}</span>
+                        </span>
+                        <span className={skin.hint}>
+                          {t(deliveredTo.has(recipient.characterId) ? 'transfer.status.approved' : recipient.online ? 'transfer.isOnline' : 'transfer.isAway')}
+                        </span>
                       </button>
                     )}
                   </li>
@@ -337,10 +496,11 @@ export default function TransferDialog({
                 {t(!online ? 'transfer.error.offline' : searching ? 'transfer.searching' : 'transfer.empty')}
               </p>
             )}
+            {elsewhere.length > 0 && <p className={`mt-2 ${skin.note}`}>{t('transfer.elsewhere', { names: elsewhere.join(', ') })}</p>}
           </section>
 
           {requests.length > 0 && (
-            <section aria-labelledby="transfer-requests">
+            <section aria-labelledby="transfer-requests" className={skin.cell}>
               <h3 id="transfer-requests" className={skin.label}>{t('transfer.requests')}</h3>
               <ul className={skin.well}>
                 {requests.map((transfer) => (
@@ -367,17 +527,23 @@ export default function TransferDialog({
           )}
         </div>
 
-        <footer className="shrink-0 space-y-3 p-3 pt-0">
+        {/* No Padrão o rodapé é uma célula: vazio, ela não aparece, mas a região de aviso continua */}
+        <footer className={device === 'standard' && recipients.length === 0 && !outcome ? 'sr-only' : skin.footer}>
           <div aria-live="polite">
-            {message && !decided && <p className={message.tone === 'ok' ? skin.ok : skin.error}>{message.text}</p>}
+            {notes.length > 0 && <p className={skin.ok}>{notes.join(' ')}</p>}
+            {outcome?.failed.map(({ name, key }) => (
+              <p key={`${name}${key}`} className={skin.error}>{t(key, { name })}</p>
+            ))}
           </div>
-          {recipients.length > 0 && (
-            <button type="button" onClick={() => void deliver()} disabled={!selected || busy || !online} className={skin.primary}>
-              {busy
-                ? t('transfer.sending')
-                : selected
-                  ? t('transfer.submit', { name: selected.codinome })
-                  : t('transfer.choose')}
+          {available.length > 0 && (
+            <button type="button" onClick={() => void deliver()} disabled={selected.length === 0 || busy || !online} className={skin.primary}>
+              {progress
+                ? progress.of > 1 ? t('transfer.sendingOf', progress) : t('transfer.sending')
+                : selected.length > 1
+                  ? t('transfer.submitMany', { count: selected.length })
+                  : selected.length === 1
+                    ? t('transfer.submit', { name: selected[0].codinome })
+                    : t('transfer.choose')}
             </button>
           )}
         </footer>

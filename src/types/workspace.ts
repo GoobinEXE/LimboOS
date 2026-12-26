@@ -73,7 +73,7 @@ export interface InvitePreview {
   reason?: 'expired' | 'revoked' | 'exhausted' | 'not-found';
 }
 
-/** Mini-apps narrativos que o mestre liga por campanha. */
+/** Módulos opcionais que o mestre liga por campanha. */
 export interface CampaignFeatures {
   bios: boolean;
   limbo: boolean;
@@ -81,6 +81,8 @@ export interface CampaignFeatures {
   terminal: boolean;
   mac: boolean;
   diskRepair: boolean;
+  /** Mensagens no layout padrão. O Nokaute sempre tem SMS e o Runman nunca tem. */
+  sms: boolean;
 }
 
 export const DEFAULT_CAMPAIGN_FEATURES: CampaignFeatures = {
@@ -90,6 +92,7 @@ export const DEFAULT_CAMPAIGN_FEATURES: CampaignFeatures = {
   terminal: false,
   mac: false,
   diskRepair: false,
+  sms: false,
 };
 
 /** `workspaces/{wsId}/campaigns/{c}/state/live`: antigo `system/limboState` + `system/gameEvents`. */

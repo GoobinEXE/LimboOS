@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Toast } from '../../components/ToastNotification';
+import type { PlayerDeviceType } from '../../data/campaigns';
 import { isNative } from '../../lib/native/platform';
 import { pushService, type PushTapData } from '../../services/PushService';
 import { fetchCharacters } from '../../store/firestore';
@@ -9,6 +10,7 @@ import type { AppScreen, CharacterData, MasterAccount, PlayerData } from '../../
 interface UsePushNotificationsOptions {
   masterAccount: MasterAccount | null | undefined;
   playerData: PlayerData | null;
+  device: PlayerDeviceType;
   addToast: (toast: Omit<Toast, 'id'>) => void;
   setScreen: Dispatch<SetStateAction<AppScreen>>;
   handleCharacterSelect: (character: CharacterData) => Promise<void>;
@@ -39,7 +41,13 @@ export function usePushNotifications(options: UsePushNotificationsOptions): void
       // Desbloqueio ou conquista do próprio jogador: o jogo já mostrou o aviso dele.
       // Entrega entre agentes: a sincronização avisa com o nome de quem entregou.
       if (data.source === 'player' || data.source === 'transfer') return true;
-      optionsRef.current.addToast({ type: 'tape', title, subtitle: body, icon: '📡' });
+      const { addToast, device } = optionsRef.current;
+      addToast({
+        type: 'tape',
+        title,
+        subtitle: body,
+        ...(device === 'standard' ? { variant: 'neutral' as const } : { icon: '📡' }),
+      });
       return true;
     });
   }, []);

@@ -7,11 +7,13 @@ interface TapeProgressProps {
   total: number;
   current: number;
   onChange?: (index: number) => void;
+  /** Sem o rótulo "Registros" do terminal. */
+  plain?: boolean;
 }
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export const TapeProgress = ({ total, current, onChange }: TapeProgressProps) => {
+export const TapeProgress = ({ total, current, onChange, plain = false }: TapeProgressProps) => {
   const { t } = useTranslation('player');
   const barRef = useRef<HTMLDivElement>(null);
 
@@ -99,7 +101,7 @@ export const TapeProgress = ({ total, current, onChange }: TapeProgressProps) =>
         <span className="text-primary/80">{pad(Math.min(current + 1, Math.max(total, 1)))}</span>
         <span className="opacity-50">/</span>
         <span>{pad(total)}</span>
-        <span className="text-protocol text-[10px] ml-2 text-ash-500">{t('campaign.progressRecords')}</span>
+        {!plain && <span className="text-protocol text-[10px] ml-2 text-ash-500">{t('campaign.progressRecords')}</span>}
       </div>
     </div>
   );
